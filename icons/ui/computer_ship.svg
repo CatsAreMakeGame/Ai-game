@@ -1,21 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Computer spaceship">
-  <defs>
-    <linearGradient id="hull" x2="0" y2="1"><stop stop-color="#a3e6f4"/><stop offset=".48" stop-color="#427fb0"/><stop offset="1" stop-color="#26365e"/></linearGradient>
-    <linearGradient id="board" x2="0" y2="1"><stop stop-color="#227d71"/><stop offset="1" stop-color="#123742"/></linearGradient>
-    <linearGradient id="exhaust" x2="0" y2="1"><stop stop-color="#ddfff5"/><stop offset=".45" stop-color="#6cfbe0"/><stop offset="1" stop-color="#3abaff" stop-opacity="0"/></linearGradient>
-  </defs>
-  <path fill="url(#exhaust)" d="M29 96h13l-6 20zm57 0h13l-7 20zM56 100h16l-8 24z"/>
-  <path fill="#263c62" stroke="#93c2df" stroke-width="2.6" stroke-linejoin="round" d="M45 44 30 49 14 71 8 94l17-3 7 11 16-9h32l16 9 7-11 17 3-6-23-16-22-15-5z"/>
-  <path fill="url(#board)" stroke="#79cbbb" stroke-width="2" stroke-linejoin="round" d="m40 55-14 6-10 23 14-3 7 13 14-9zm48 0 14 6 10 23-14-3-7 13-14-9z"/>
-  <g fill="none" stroke="#ffd38b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="m21 79 13-5 5-12m-8 17 7 8 9-7m60-1-13-5-5-12m8 17-7 8-9-7"/>
-    <path d="M19 89h7m76 0h7"/>
-  </g>
-  <path fill="url(#hull)" stroke="#b7e8f9" stroke-width="2.6" stroke-linejoin="round" d="M64 8 76 23 83 48l7 25-9 17-11 13H58L47 90l-9-17 7-25 7-25z"/>
-  <path fill="#1d3157" d="m64 15 8 12-3 10H59l-3-10z"/>
-  <path fill="#85ffe2" d="m64 20 4 7-4 6-4-6z"/>
-  <path fill="#0c202d" stroke="#8af3d4" stroke-width="2" stroke-linejoin="round" d="m51 45 5-6h16l5 6v23l-5 6H56l-5-6z"/>
-  <path fill="none" stroke="#8af3d4" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" d="m57 49 7 6-7 6m10 1h5"/>
-  <path fill="none" stroke="#d4dafa" stroke-width="2" stroke-linecap="round" d="M54 81h20m-18 5h16m-13 5h10"/>
-  <path fill="#92ffeb" d="M58 100h12v5H58z"/>
+  <path fill="#56d9e1" d="m30 96 7 18 7-18zm54 0 7 18 7-18zM56 101l8 20 8-20z"/>
+  <path fill="#2b496b" stroke="#8bb7d5" stroke-width="3" stroke-linejoin="round" d="m48 46-18 8-21 38 17-4 9 13 18-10h22l18 10 9-13 17 4-21-38-18-8z"/>
+  <path fill="#2b827b" d="m39 56-11 6-12 23 14-3 7 10 12-9zm50 0 11 6 12 23-14-3-7 10-12-9z"/>
+  <path fill="none" stroke="#c0eecc" stroke-width="3" stroke-linecap="round" d="m23 79 12-6 6-11m64 17-12-6-6-11"/>
+  <path fill="#578eb8" stroke="#b9ddf2" stroke-width="3" stroke-linejoin="round" d="m64 8 13 18 13 48-10 17-10 13H58L48 91 38 74l13-48z"/>
+  <path fill="#172d4d" d="m64 19 7 10-3 9h-8l-3-9zM51 48l5-5h16l5 5v22l-5 5H56l-5-5z"/>
+  <path fill="none" stroke="#a1ffdf" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="m58 52 7 6-7 6m11 1h3M58 87h12"/>
 </svg>

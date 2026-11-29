@@ -85,7 +85,7 @@
     ITEMS[id].icon = 'new-icons/vector-icon-pack/' + icon;
     ITEMS[id].glyph ??= '◆';
   }
-  ITEMS.energyCore.icon = 'icons/ui/energy_core.svg?v=tilted-core';
+  ITEMS.energyCore.icon = 'icons/ui/energy_core.svg?v=flat-core';
   ITEMS.coreRegen.icon = ITEMS.energyCore.icon;
   ITEMS.alienToken.icon = 'icons/ui/alien_token.svg';
   const clone = value => JSON.parse(JSON.stringify(value));
