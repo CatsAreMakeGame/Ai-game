@@ -31,7 +31,7 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 
 - **Supernova:** 100 Star Gems initially, price and restock wait double after every purchase, starting with a one-hour wait. Permanently out of stock from 1 December 2026 at midnight AEDT. Owned ships stay playable. Nova Aegis starts with a 24-second cooldown and absorbs 1.5× max hull. Recharges 24 seconds after breaking. Requires an empty Ultimate slot. Alien variants cannot use Nova Aegis.
 - **Singularity:** Obtained from the Spaceship Crate. Barrage uses 115% energy if at least two-thirds of the wave remains. Fires 960 shots over 8 seconds in six passes over an 80° forward arc. Shots deal 1.25× base damage, benefit from boosts, and can hit three enemies or reflect off side walls. Rapid Fire at activation can raise the shot count up to 4×. A fitted Ultimate disables Barrage. The main gun pauses during Barrage.
-- **Alien variants:** Any obtainable regular ship can be alienated once. Its rarity and energy cap carry over. Hull, movement speed, base damage, and firing rate are 1.1× the donor’s. Alien ships use tendrils and can gain Mind Control by crafting. They lose the donor’s native ultimate.
+- **Alien variants:** Any obtainable regular ship except the UFO can be alienated once. Its rarity and energy cap carry over. Hull, movement speed, base damage, and firing rate are 1.1× the donor’s. Alien ships use tendrils and can gain Mind Control by crafting. They lose the donor’s native ultimate.
 
 ## Upgrades
 
@@ -72,6 +72,8 @@ Twin Cannon and Triple Cannon fire at half the normal volley rate. Smoke Bomb an
 | Shield | rare | 10 s | Absorbs up to 100 damage for 10 seconds. 3-second reactivation cooldown. | — |
 | Overdrive | epic | 12 s | Boosts speed by 40% and firing rate for 12 seconds. | — |
 | Fortress Shield | legendary | 18 s | Absorbs up to 200 damage for 18 seconds. 5-second reactivation cooldown. | — |
+
+Fortress Shield is stocked by Alien Battle Pass quests 8 and 12 and can appear in Jolly Gift Bag bonus rolls. It can also roll as a regular-enemy boost pickup that activates immediately. Admin testing can grant stocked copies.
 | Nanite Repair | epic | Instant | Restores up to 60 hull. | — |
 
 **Energy Overdrive** is a temporary flight effect. It starts when eligible ships reach full energy. Energy drains at six percentage points per second. The boost applies until 25% remains. Reapplying the same timed boost extends its remaining duration without multiplying its effects. Different boosts can combine. Regular flight boosts and Energy Overdrive have separate icons.
@@ -221,25 +223,25 @@ Credits are four-sevenths of 1,000 times the recipe’s Star Gem cost, rounded t
 
 ## Alien Battle Pass
 
-The Alien Event menu opens on 29 November 2026 at 16:30 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quest 5 awards five independent, equally likely draws from the three Premium Shop crates. Quest 10 awards three Energy Cores. Quest 14 requires beating Hard Mode and awards a Golden Trident and two of each Premium Shop crate. Quest 15 requires reaching wave 100 in Endless Mode and awards the UFO, which has no special ability at launch. Earned rewards can be claimed from the Battle Pass.
+The Alien Event menu opens on 29 November 2026 at 16:30 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quests 1–4 each award one reward type, quests 5–9 each award two, and quests 10–14 each award three. Quest 14 requires beating Hard Mode. Quest 15 requires reaching wave 100 in Endless Mode and awards only the UFO, which has no special ability at launch. The UFO cannot be alienated. Admin testing's Grant everything includes the UFO even before the pass opens. Earned rewards can be claimed from the Battle Pass.
 
 - **Boss energy blasts:** Only one boss can be charging or have an energy blast on the field at a time. The charge telegraphs the target for 1.25 seconds. Blasts move at 104 units per second and deal 36–92 base damage depending on the boss. A Trident-charged Nexus Overlord blast deals 200. Each boss has a 20–27 second cooldown after firing.
 - **Small Gift:** The three-minute timer starts on first opening the game each Melbourne day. The Premium Shop can be opened later to claim it.
 
 | Battle Pass quest | Rewards |
 | --- | --- |
-| 1 | 4 Hull Repairs, 2 Rapid Fire |
-| 2 | 8 Alien Cells, 1 Boost Bundle |
-| 3 | 1 Pulse Cannon, 3 Shields |
-| 4 | 1 Alien Mind, 3 Nanite Repairs |
-| 5 | 5 random Premium Shop crates |
+| 1 | 4 Hull Repairs |
+| 2 | 8 Alien Cells |
+| 3 | 1 Pulse Cannon |
+| 4 | 3 Nanite Repairs |
+| 5 | 3 Spaceship Crates, 2 Enemy Crates |
 | 6 | 1 Carbon Wing, 4 Double Damage |
-| 7 | 1 Alien Mind Serum, 2 Upgrade Bundles |
+| 7 | 2 Boost Bundles, 500 Credits |
 | 8 | 1 Rail Lance, 3 Fortress Shields |
 | 9 | 1 Fusion Drive, 12 Alien Cells |
-| 10 | 3 Energy Cores |
-| 11 | 1 Nova Emitter, 3 Boost Bundles |
-| 12 | 2 Alien Minds, 1 Alien Mind Serum, 4 Fortress Shields |
-| 13 | 1 Lightning Beacon, 3 Upgrade Bundles |
-| 14 | 1 Golden Trident, 2 of each Premium Shop crate |
+| 10 | 3 Energy Cores, 1,000 Credits, 5 Star Gems |
+| 11 | 1 Boost Cycle, 3 Boost Bundles, 6 Star Gems |
+| 12 | 4 Fortress Shields, 2,000 Credits, 8 Star Gems |
+| 13 | 1 Boost Cascade, 3 Enemy Crates, 10 Star Gems |
+| 14 | 1 Golden Trident, 2 Spaceship Crates, 2 Enemy Crates |
 | 15 | 1 UFO |

@@ -714,9 +714,8 @@
       for (const [id, amount] of Object.entries(quest.reward)) {
         const prize = element('div', '', 'alien-pass-reward');
         const icon = element('span', '', 'alien-pass-icon');
-        if (id === 'randomCrate') icon.dataset.questCrate = '';
-        else icon.append(AG.itemGraphic(id));
-        prize.append(icon, element('span', amount + ' × ' + (id === 'randomCrate' ? 'Random Premium Shop crates' : AG.itemName(id))));
+        icon.append(AG.itemGraphic(id));
+        prize.append(icon, element('span', amount.toLocaleString() + ' × ' + AG.itemName(id)));
         prizes.append(prize);
       }
       row.append(header, prizes, element('strong', quest.label));
@@ -732,7 +731,6 @@
     }
     arrows.append(button('← Previous tiers', () => advance(-1)), button('Next tiers →', () => advance(1)), button('Back', dismiss));
     body.append(list, arrows);
-    rotateQuestCrateIcon(list);
     const remembered = eventArmory.passScroll;
     if (remembered === undefined && current) {
       const activeTier = list.querySelector('[aria-current="step"]');
@@ -1228,8 +1226,7 @@
     }
     if (wallTime >= nextQuestCheck) {
       renderQuestPanel();
-      if (panelKind === 'alienEvent' && alienEventTab === 'pass') rotateQuestCrateIcon(body);
-      nextQuestCheck = wallTime + 250;
+        nextQuestCheck = wallTime + 250;
     }
     if (wallTime >= nextMerchantCheck) {
       const time = game.now();

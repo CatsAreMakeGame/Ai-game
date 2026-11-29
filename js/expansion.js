@@ -250,7 +250,7 @@
 
     const rates = { common: 1, rare: .6, epic: .3, legendary: .12, mythical: .05, godly: .015 };
     const newAliens = Object.entries(BASE_SHIPS).filter(([, ship]) =>
-      ['mythical', 'godly'].includes(ship.rarity) &&
+      canAlienateShip(ship) && ['mythical', 'godly'].includes(ship.rarity) &&
       !Object.values(profile?.alienShips ?? {}).some(alien => alien.donor === ship.name));
     const tiers = Object.entries(rates).flatMap(([rarity, rate]) => {
       const items = Object.entries(ITEMS)
@@ -288,6 +288,8 @@
     Object.assign(SHIPS, profile.alienShips);
     Object.assign(ITEMS, profile.alienShips);
   }
+
+  const canAlienateShip = ship => Boolean(ship && !ship.alien && ship.frame !== 'ufo');
 
   function createAlien(donor) {
     const name = 'Alien ' + donor.name;
@@ -379,7 +381,7 @@
       if (items.alienCell >= 9 && RECIPES.mind.pattern.every((id, index) => grid[index] === id)) return 'mind';
       if (items.alienMind > 0 && items.alienCell >= 8 && RECIPES.serum.pattern.every((id, index) => grid[index] === id)) return 'serum';
       if (this.controlRecipeShip(grid)) return 'control';
-      if (this.shipCount(donor) && !SHIPS[donor].alien && items.alienMind > 0 && items.alienSerum > 0 && items.alienCell >= 6 &&
+      if (this.shipCount(donor) && canAlienateShip(SHIPS[donor]) && items.alienMind > 0 && items.alienSerum > 0 && items.alienCell >= 6 &&
           RECIPES.ship.pattern.every((id, index) => grid[index] === (id === 'donor' ? donor : id))) return 'ship';
       if (!AG.contentActive()) return '';
       const placed = Array.from(grid, id => id || '');
@@ -407,7 +409,7 @@
     },
 
     addAlien(donor) {
-      if (!donor || donor.alien) return '';
+      if (!canAlienateShip(donor)) return '';
       let nextId = 1;
       while (this.profile.alienShips['alien-' + nextId]) nextId++;
       const id = 'alien-' + nextId;
@@ -455,6 +457,7 @@
         return id;
       }
       const id = this.addAlien(SHIPS[donor]);
+      if (!id) return '';
       pay();
       profile.materials.alienMind--;
       profile.materials.alienSerum--;
@@ -484,9 +487,11 @@
 
     grantEverything() {
       if (!this.testing) return false;
+      // Testing can grant the UFO before the Battle Pass opens.
+      if (!this.shipCount('ufo')) this.addItem('ufo', 1);
       for (const id of Object.keys(BASE_SHIPS).filter(id => AG.itemAvailable(id, this.now()))) if (!this.shipCount(id)) this.grantItem(id);
       for (const [id, ship] of Object.entries(BASE_SHIPS)) {
-        if (!AG.itemAvailable(id, this.now())) continue;
+        if (!canAlienateShip(ship) || !AG.itemAvailable(id, this.now())) continue;
         if (!Object.values(this.profile.alienShips).some(alien => alien.donor === ship.name)) {
           this.grantItem(this.addAlien(ship));
         }
@@ -816,5 +821,5 @@
     }
   });
 
-  Object.assign(AG, { createAlien, MODES, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, alienChestRewards, syncShips });
+  Object.assign(AG, { createAlien, canAlienateShip, MODES, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, alienChestRewards, syncShips });
 })();

@@ -23,20 +23,20 @@
   });
 
   const ALIEN_QUESTS = [
-    ['kills', 100, 'Defeat 100 enemies', { heal: 4, rapidFire: 2 }],
-    ['pickups', 80, 'Collect 80 items', { alienCell: 8, boostBundle: 1 }],
-    ['waves', 18, 'Clear 18 waves', { cannon: 1, shield: 3 }],
-    ['bosses', 5, 'Defeat 5 bosses', { alienMind: 1, nanites: 3 }],
-    ['depth', 30, 'Clear wave 30', { randomCrate: 5 }],
+    ['kills', 100, 'Defeat 100 enemies', { heal: 4 }],
+    ['pickups', 80, 'Collect 80 items', { alienCell: 8 }],
+    ['waves', 18, 'Clear 18 waves', { cannon: 1 }],
+    ['bosses', 5, 'Defeat 5 bosses', { nanites: 3 }],
+    ['depth', 30, 'Clear wave 30', { shipCrate: 3, enemyCrate: 2 }],
     ['kills', 225, 'Defeat 225 enemies', { carbon: 1, doubleDamage: 4 }],
-    ['pickups', 170, 'Collect 170 items', { alienSerum: 1, upgradeBundle: 2 }],
+    ['pickups', 170, 'Collect 170 items', { boostBundle: 2, credit: 500 }],
     ['waves', 25, 'Clear 25 waves', { rail: 1, fortress: 3 }],
     ['bosses', 12, 'Defeat 12 bosses', { fusion: 1, alienCell: 12 }],
-    ['depth', 40, 'Clear wave 40', { energyCore: 3 }],
-    ['kills', 400, 'Defeat 400 enemies', { nova: 1, boostBundle: 3 }],
-    ['pickups', 250, 'Collect 250 items', { alienMind: 2, alienSerum: 1, fortress: 4 }],
-    ['bosses', 20, 'Defeat 20 bosses', { beacon: 1, upgradeBundle: 3 }],
-    ['hardWin', 1, 'Beat Hard Mode', { goldenTrident: 1, shipCrate: 2, upgradeCrate: 2, enemyCrate: 2 }],
+    ['depth', 40, 'Clear wave 40', { energyCore: 3, credit: 1000, gem: 5 }],
+    ['kills', 400, 'Defeat 400 enemies', { boostRelay: 1, boostBundle: 3, gem: 6 }],
+    ['pickups', 250, 'Collect 250 items', { fortress: 4, credit: 2000, gem: 8 }],
+    ['bosses', 20, 'Defeat 20 bosses', { boostCascade: 1, enemyCrate: 3, gem: 10 }],
+    ['hardWin', 1, 'Beat Hard Mode', { goldenTrident: 1, shipCrate: 2, enemyCrate: 2 }],
     ['endlessWave', 100, 'Reach wave 100 in Endless Mode', { ufo: 1 }]
   ].map(([key, target, label, reward], i) => ({ id: i + 1, key, target, label, reward }));
 
@@ -78,15 +78,7 @@
       const quest = ALIEN_QUESTS[id - 1];
       const pass = this.alienPassProgress();
       if (!quest?.reward || id > pass.completed || pass.claimed.includes(id)) return false;
-      const rewards = { ...quest.reward };
-      if (rewards.randomCrate) {
-        for (let i = 0; i < rewards.randomCrate; i++) {
-          const type = this.rewardPick(QUEST_CRATES);
-          rewards[type] = (rewards[type] ?? 0) + 1;
-        }
-        delete rewards.randomCrate;
-      }
-      const entries = Object.entries(rewards);
+      const entries = Object.entries(quest.reward);
       if (entries.some(([item, count]) => !Number.isSafeInteger(this.itemCount(item) + count))) return false;
       pass.claimed.push(id);
       for (const [item, count] of entries) this.grantItem(item, count);

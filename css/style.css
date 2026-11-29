@@ -861,22 +861,35 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
   #alien-event-open:enabled:hover { transform: none; }
 }
 
-.panel:has(.alien-pass-list) { width: min(100%, 900px); }
+.overlay:has(.alien-pass-list) {
+  grid-template-columns: minmax(0, 1fr); align-items: safe center;
+  padding: clamp(8px, 2vw, 18px); overflow-x: hidden;
+}
+.panel:has(.alien-pass-list) {
+  width: min(100%, 900px); min-width: 0; margin: 0 auto;
+  padding: clamp(10px, 2vw, 18px);
+}
+.panel:has(.alien-pass-list) .panel-head { margin-bottom: 6px; }
+.panel:has(.alien-pass-list) .inventory-tabs { margin-bottom: 8px; }
+.panel:has(.alien-pass-list) button {
+  min-height: 34px; padding: 5px 9px; font-size: .84rem;
+}
 .alien-pass-summary {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 10px;
-  padding: 13px; border: 1px solid #365956; border-radius: 12px;
+  padding: 8px 10px; border: 1px solid #365956; border-radius: 12px;
   background: linear-gradient(110deg, #173b40, #23274a);
 }
 .alien-pass-summary h3, .alien-pass-summary p { margin: 0; }
 .alien-pass-summary progress, .alien-pass-summary p { grid-column: 1 / -1; }
 .alien-pass-summary progress { accent-color: #a6f97c; }
 .alien-pass-list {
-  display: grid; grid-auto-flow: column; grid-auto-columns: clamp(155px, 25vw, 200px);
-  gap: 9px; overflow-x: auto; scroll-snap-type: x proximity;
-  list-style: none; margin: 10px 0; padding: 3px 2px 9px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: clamp(145px, 23%, 188px);
+  min-width: 0; max-width: 100%; gap: 8px; overflow-x: auto;
+  overscroll-behavior-inline: contain; scroll-snap-type: x proximity;
+  list-style: none; margin: 8px 0; padding: 2px 2px 6px;
 }
 .alien-pass-row {
-  display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 10px;
+  display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 8px;
   scroll-snap-align: start; border: 1px solid #375763; border-radius: 11px; background: #142631;
 }
 .alien-pass-row[aria-current="step"] { border-color: #a6f97c; box-shadow: inset 0 0 0 1px #a6f97650; }
@@ -885,9 +898,12 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 .alien-pass-tier { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
 .alien-pass-tier b { font-size: 1.35rem; color: #d4fabb; }
 .alien-pass-tier small { color: #b9c9d9; font-size: .72rem; }
-.alien-pass-prizes { flex: 1; display: grid; gap: 5px; align-content: start; }
+.alien-pass-prizes { flex: 1; display: grid; gap: 4px; align-content: start; }
 .alien-pass-reward { display: flex; align-items: center; gap: 6px; font-size: .77rem; }
-.alien-pass-icon { flex: 0 0 31px; width: 31px; }
-.alien-pass-icon :is(.item-icon, .ship-graphic, img) { width: 31px; height: 31px; }
+.alien-pass-reward > :last-child { min-width: 0; overflow-wrap: anywhere; }
+.alien-pass-icon { flex: 0 0 28px; width: 28px; display: grid; place-items: center; }
+.alien-pass-icon .item-icon { width: 28px; height: 28px; font-size: .95rem; }
+.alien-pass-icon :is(.item-icon img, .ship-graphic) { width: 19px; height: 19px; }
+.alien-pass-row > strong { font-size: .92rem; line-height: 1.25; }
 .alien-pass-row > button { margin-top: auto; }
-.alien-pass-nav { justify-content: flex-start; }
+.alien-pass-nav { justify-content: flex-start; gap: 6px; }

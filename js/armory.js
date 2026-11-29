@@ -298,7 +298,8 @@
     const available = id => AG.itemAvailable(id) ? game.itemCount(id) : 0;
     const recipesAvailable = Object.entries(AG.RECIPES).filter(([, spec]) => (!spec.available || spec.available(game)) && (spec.event || AG.contentActive()));
     const parts = new Set(recipesAvailable.flatMap(([, recipe]) => recipe.pattern ?? recipe.ingredients));
-    const choices = [...game.profile.unlocked, ...parts].filter(id => ITEMS[id] && available(id));
+    const choices = [...game.profile.unlocked, ...parts].filter(id =>
+      ITEMS[id] && available(id) && (!SHIPS[id] || SHIPS[id].alien || AG.canAlienateShip(SHIPS[id])));
     const category = state.ingredientTab ?? 'items';
     const categoryFor = id => SHIPS[id] ? 'ships' : UPGRADES[id] ? 'upgrades' : 'items';
     const grid = element('div', '', 'craft-grid');
@@ -361,7 +362,7 @@
       ships.setAttribute('aria-label', 'Spaceship for recipe');
       function shipChoices() {
         const mode = recipes.value;
-        const eligible = game.profile.unlocked.filter(id => mode === 'ship' ? !SHIPS[id].alien : SHIPS[id].alien && !SHIPS[id].mindControl);
+        const eligible = game.profile.unlocked.filter(id => mode === 'ship' ? AG.canAlienateShip(SHIPS[id]) : SHIPS[id].alien && !SHIPS[id].mindControl);
         ships.hidden = !['ship', 'control'].includes(mode);
         ships.replaceChildren();
         for (const id of eligible) {
@@ -429,7 +430,7 @@
     const text = key === 'ship' ? 'Alien Ship ×1' : key === 'control' ? 'Mind Control added to the Alien ship' : recipe.name + ' ×1';
     const copy = element('div');
     copy.append(element('small', 'Output'), element('strong', text));
-    if (key === 'ship') copy.append(element('small', 'Donor ship is converted to an Alien ship.'));
+    if (key === 'ship') copy.append(element('small', 'The donor ship is converted to an Alien ship. UFO is ineligible.'));
     if (id && ITEMS[id]) result.append(graphic(id));
     result.append(copy);
     return result;
@@ -458,7 +459,7 @@
     }
     const list = element('div', '', 'recipe-list');
     body.append(tabs, list);
-    const ships = Object.keys(AG.BASE_SHIPS).filter(id => AG.itemAvailable(id));
+    const ships = Object.keys(AG.BASE_SHIPS).filter(id => AG.itemAvailable(id) && AG.canAlienateShip(SHIPS[id]));
     const example = ships.includes(game.profile.ship) ? game.profile.ship : ships[0];
     const alienExample = game.profile.unlocked.find(id => SHIPS[id].alien) ?? example;
     const ingredients = {
