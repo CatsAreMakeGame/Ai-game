@@ -27,11 +27,16 @@
   let reloading = false;
   const isFlight = state => ['playing', 'intermission', 'paused'].includes(state);
 
+  function atMainMenu() {
+    return game.state === 'home' && !panelKind &&
+      (!game.liveSession || game.liveSession.state === 'home');
+  }
+
   async function applyPendingRelease() {
-    if (!pendingRelease || reloading || isFlight(game.state) || isFlight(game.liveSession?.state)) return;
+    if (!pendingRelease || reloading || !atMainMenu()) return;
     reloading = true;
     await game.storage.flush();
-    if (!pendingRelease || isFlight(game.state) || isFlight(game.liveSession?.state)) { reloading = false; return; }
+    if (!pendingRelease || !atMainMenu()) { reloading = false; return; }
     const url = new URL(location.href);
     url.searchParams.set('build', pendingRelease.revision);
     url.searchParams.set('checked', Date.now());
@@ -636,6 +641,8 @@
     $('home').hidden = false;
     refreshRecord();
     $('launch').focus();
+    if (pendingRelease) applyPendingRelease();
+    else checkForRelease();
   }
 
   function start() {
