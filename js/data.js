@@ -74,7 +74,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 28, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-11-30-shop-checklist-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-11-30-shop-checklist-2","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -274,8 +274,8 @@ window.AG = (() => {
   });
   const updateGiftDay = now => giftCalendar.format(now);
   const SHOP_ACCESS = {
-    premiumShopAccess: { name: 'Premium Shop Access', level: 5, cost: 2500 },
-    vipShopAccess: { name: 'VIP Shopper', level: 10, cost: 7500 }
+    premiumShopAccess: { name: 'Premium Shop Access', level: 5, cost: 5000 },
+    vipShopAccess: { name: 'VIP Shopper', level: 10, cost: 12500 }
   };
   const newGemPrices = { shipCrate: 16, upgradeCrate: 12, enemyCrate: 12, supernova: 400,
     boostOverdrive: 300, bubbleTrail: 80, rainbowTrail: 140 };
