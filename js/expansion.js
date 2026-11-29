@@ -297,7 +297,7 @@
       !Object.values(profile?.alienShips ?? {}).some(alien => alien.donor === ship.name));
     const tiers = Object.entries(rates).flatMap(([rarity, rate]) => {
       const items = Object.entries(ITEMS)
-        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'alienChest', 'alienEgg', 'alienToken', 'ufo'].includes(id) && item.donor !== 'UFO' &&
+        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'alienChest', 'alienEgg', 'alienToken', 'alienCore', 'ufo'].includes(id) && item.donor !== 'UFO' &&
           (!BOOSTS[id]?.storePickup || AG.snowSeason(now)) &&
           (!AG.TRAILS[id] || id === 'christmasTrail') && AG.itemAvailable(id, now) && (item.rarity ?? 'common') === rarity)
         .map(([id]) => id);
