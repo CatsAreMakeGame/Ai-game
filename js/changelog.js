@@ -1,4 +1,5 @@
 window.AG.CHANGELOG = [
+  ["2026-11-29T14:28:07.078Z","Admin loadouts and Siege rewards\nAdded six Admin presets, rebalanced Hard and Siege rewards, and made the Alien Energy Core a repeatable victory reward.",null],
   ["2026-11-29T14:03:14.333Z","Alien Siege Defense challenge\nRaised siege difficulty, added the Alien King's rotating laser, tripled Alien Chest odds and fixed sound activation.",null],
   ["2026-11-29T13:52:25.192Z","Safer game updates and saves\nShortened wave breaks, hid the Index during flight, deferred reloads until runs end, and added downloadable save backups.",null],
   ["2026-11-29T13:45:08.135Z","Siege and menu polish\nAdded mode reward previews, VIP shop decorations, clearer Battle Pass objectives, and Admin quest shortcuts.",null],

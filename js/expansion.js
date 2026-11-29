@@ -3,11 +3,12 @@
   const AG = window.AG;
   const { Game, SHIPS, BOSSES, BOOSTS, ITEMS, WIDTH, HEIGHT, MAX_WAVE, clamp } = AG;
   const MODES = { easy: 20, medium: 30, hard: 50, endless: MAX_WAVE, alienSiege: 30 };
+  const ADMIN_PRESET_SHIPS = ['supernova', 'singularity', 'snowman'];
   const EVENT_END = Date.parse('2026-12-01T00:00:00+11:00');
   const MATERIALS = {
     alienToken: { name: 'Alien Token', rarity: 'godly', glyph: '◈', description: 'Redeem one of each eligible Star Gem shop option free per Melbourne calendar day for 72 hours. Skips daily gift timers and bypasses each eligible shop cooldown once per day. Supernova retirement still applies.' },
     energyCore: { name: 'Energy Core', rarity: 'mythical', glyph: '◉', description: 'Redeem it for Supernova in Quests, or use it to fill your energy and regenerate 4 hull per second for 15 seconds.' },
-    alienCore: { name: 'Alien Energy Core', rarity: 'mythical', icon: 'icons/game-icons/items/alien_energy_core.svg', glyph: '◆', description: 'A 50% drop from The Alien King. Quest 15 consumes one each time you complete the Alien Battle Pass.' },
+    alienCore: { name: 'Alien Energy Core', rarity: 'mythical', icon: 'icons/game-icons/items/alien_energy_core.svg', glyph: '◆', description: 'A 50% reward on every Alien Siege Defense victory. Quest 15 consumes one each time you complete the Alien Battle Pass.' },
     snowflake: { name: 'Snowflake', rarity: 'common', glyph: '❄', description: 'Craft five into a Snow Crystal, or use one in flight for a 5% combat stat boost for 5 seconds. Energy is unaffected.' },
     slime: { name: 'Slime', rarity: 'common', glyph: '●', description: 'Dropped by green Grunts. Used to craft a Slime Cannon.' },
     uranium: { name: 'Uranium Ore', rarity: 'epic', glyph: '◆', description: 'Found in green asteroids. Used to craft a Radioactive Smoke Bomb.' },
@@ -538,6 +539,33 @@
       return this.alienTokenFree('supernova') ? 0 : this.premiumWait(this.profile.flagshipTime, this.profile.flagshipPurchases);
     },
 
+    applyAdminLoadout(donorId, alienated = false) {
+      if (!this.testing || !this.canVisitBase() || !ADMIN_PRESET_SHIPS.includes(donorId)) return '';
+      const donor = BASE_SHIPS[donorId];
+      const id = alienated ? Object.keys(this.profile.alienShips).find(key =>
+        this.profile.alienShips[key].donor === donor.name && this.shipCount(key)) || this.addAlien(donor) : donorId;
+      const upgrades = { nose: 'tripleCannon', ability1: 'magnet', ability2: 'boostOverdrive',
+        leftWing: 'carbon', rightWing: 'carbon', engine1: 'vector', engine2: 'radioactiveSmoke',
+        engine3: 'radioactiveSmoke', special: 'beacon' };
+      const slots = ['goldenTrident', 'snowCrystal', 'overdrive'];
+      const supplies = { [id]: 1, tripleCannon: 1, magnet: 1, boostOverdrive: 1, carbon: 2,
+        vector: 1, radioactiveSmoke: 2, beacon: 1, goldenTrident: 1, snowCrystal: 1, overdrive: 150 };
+      for (const [item, count] of Object.entries(supplies)) {
+        const missing = count - this.itemCount(item);
+        if (missing > 0) this.addItem(item, missing);
+        this.discoverItem(item, false);
+      }
+      this.saveShipLoadout(id, 1, AG.fitLoadout(SHIPS[id], upgrades, this.profile.upgrades));
+      const { capacity } = AG.UPGRADES.boostOverdrive.boostRelay;
+      this.profile.boostReserves.boostOverdrive = { rapidFire: capacity, doubleDamage: capacity, fortress: capacity };
+      this.profile.boostSlots = slots;
+      if (this.profile.bestPilotLevel < 10) {
+        this.profile.bestPilotLevel = 10;
+        this.profile.pilotXp = 0;
+      }
+      return this.equip(id) ? id : '';
+    },
+
     grantEverything() {
       if (!this.testing) return false;
       // Testing can grant the UFO before the Battle Pass opens.
@@ -876,5 +904,5 @@
     }
   });
 
-  Object.assign(AG, { createAlien, canAlienateShip, MODES, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, craftRecipeAvailable, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, alienEggTotals, alienChestRewards, sealedAlienChestTotals, syncShips });
+  Object.assign(AG, { createAlien, canAlienateShip, MODES, ADMIN_PRESET_SHIPS, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, craftRecipeAvailable, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, alienEggTotals, alienChestRewards, sealedAlienChestTotals, syncShips });
 })();

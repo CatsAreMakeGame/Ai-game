@@ -240,6 +240,21 @@
     actions(items, ...itemActions);
     actions(items, button('Grant everything', () => { game.grantEverything(); refresh(); }, { primary: true }));
     items.append(feedback);
+    const loadouts = group('Preset loadouts');
+    loadouts.append(element('p', flight ? 'Apply a preset between runs.' :
+      'Equip a ship, its upgrades, full Boost Overdrive reserves and all three item slots for the next launch.', 'panel-note'));
+    const loadoutStatus = element('p', '', 'admin-status');
+    loadoutStatus.setAttribute('role', 'status');
+    for (const id of AG.ADMIN_PRESET_SHIPS) {
+      const load = alienated => {
+        const equipped = game.applyAdminLoadout(id, alienated);
+        loadoutStatus.textContent = equipped ? AG.itemName(equipped) + ' equipped with its test preset.' : 'Preset could not be applied.';
+      };
+      const name = AG.itemName(id);
+      actions(loadouts, button(name, () => load(false), { disabled: flight }),
+        button('Alien ' + name, () => load(true), { disabled: flight }));
+    }
+    loadouts.append(loadoutStatus);
     const wave = group('Wave controls');
     const speedLabel = element('label', 'Game speed multiplier');
     const speed = element('input');

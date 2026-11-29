@@ -6,6 +6,7 @@
     ENEMIES, SUPPLIES, clamp, difficultyFor, xpForLevel } = AG;
   const MOVE = { arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0],
     arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] };
+  const MODE_PAYOUT_SCALE = { hard: .75, alienSiege: 1.4 };
   const FLIGHT_LANE = HEIGHT - 58;
   const touches = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < (a.size + b.size) ** 2;
 
@@ -237,15 +238,34 @@
       };
       const progress = Math.min(mode === 'endless' ? 1000 : 1, wave / (mode === 'endless' ? 50 : AG.MODES[mode]));
       const timeFactor = Math.min(1, activeSeconds / Math.max(30, wave * 3));
+      const scale = MODE_PAYOUT_SCALE[mode] ?? 1;
       return Object.fromEntries(Object.entries(packs[mode] ?? packs.hard)
-        .map(([id, count]) => [id, Math.floor(count * progress * timeFactor)])
+        .map(([id, count]) => [id, Math.floor(count * progress * timeFactor * scale)])
         .filter(([, count]) => count > 0));
     }
 
     waveMilestoneRewards(wave, mode) {
+      if (mode === 'alienSiege' && wave <= 30) {
+        const through = Math.floor(wave * 5 / 30);
+        const previous = Math.floor((wave - 10) * 5 / 30);
+        const totals = {};
+        const earlier = {};
+        for (let mark = 1; mark <= through; mark++) {
+          for (const [id, count] of Object.entries(this.waveRewards(mark * 10, .5))) {
+            totals[id] = (totals[id] ?? 0) + count;
+            if (mark <= previous) earlier[id] = (earlier[id] ?? 0) + count;
+          }
+        }
+        const scale = MODE_PAYOUT_SCALE.alienSiege;
+        return Object.fromEntries(Object.entries(totals).map(([id, count]) =>
+          [id, Math.floor(count * scale) - Math.floor((earlier[id] ?? 0) * scale)]).filter(([, count]) => count > 0));
+      }
       if (wave % 100 !== 0) {
         const scale = mode === 'endless' ? Math.min(12, .5 + wave / 100) : .5;
-        return this.waveRewards(wave, scale);
+        const rewards = this.waveRewards(wave, scale);
+        if (mode !== 'hard') return rewards;
+        return Object.fromEntries(Object.entries(rewards).map(([id, count]) =>
+          [id, Math.floor(count * MODE_PAYOUT_SCALE.hard)]).filter(([, count]) => count > 0));
       }
       // The wave-100 milestone pays 2.5 times the full Hard wave-50 run plus its five milestones.
       const hardTotal = this.waveRewards(50);
@@ -300,11 +320,31 @@
       return pool[Math.floor(this.random() * pool.length)] ?? pool[0];
     }
 
+    pendingRewardQuantity(id, amount) {
+      return amount * (id === 'alienCell' ? 3 : 1);
+    }
+
+    rewardDivisor(id) {
+      return id === 'credit' || id === 'gem' || CRATES[id]?.outcomes ? 4 : 1;
+    }
+
+    modeRewardPreview(mode, wave) {
+      const totals = this.runFinishRewards(wave, mode, wave * 3);
+      for (let mark = 10; mark <= wave; mark += 10) {
+        for (const [id, count] of Object.entries(this.waveMilestoneRewards(mark, mode))) {
+          totals[id] = (totals[id] ?? 0) + count;
+        }
+      }
+      return Object.fromEntries(Object.entries(totals).map(([id, count]) =>
+        [id, Math.floor(this.pendingRewardQuantity(id, count) / this.rewardDivisor(id))])
+        .filter(([, count]) => count > 0));
+    }
+
     queueRewards(rewards, reduce = true) {
       const pending = this.profile.pendingMilestones;
       for (const [id, amount] of Object.entries(rewards)) {
         const quantity = reduce ? Math.max(1, Math.round(amount * 2 / 3)) : amount;
-        pending[id] = Math.min(Number.MAX_SAFE_INTEGER, (pending[id] ?? 0) + quantity * (id === 'alienCell' ? 3 : 1));
+        pending[id] = Math.min(Number.MAX_SAFE_INTEGER, (pending[id] ?? 0) + this.pendingRewardQuantity(id, quantity));
       }
     }
 
@@ -358,7 +398,7 @@
       this.profile.pendingMilestones = {};
       for (const [id, amount] of earned) {
         const room = Number.MAX_SAFE_INTEGER - this.itemCount(id);
-        const divisor = id === 'credit' || id === 'gem' || CRATES[id]?.outcomes ? 4 : 1;
+        const divisor = this.rewardDivisor(id);
         const payout = Math.floor(amount / divisor);
         const payable = Math.min(payout, room);
         if (payable < payout) this.profile.pendingMilestones[id] = (payout - payable) * divisor;
@@ -366,6 +406,7 @@
         this.addItem(id, payable);
         this.discoverItem(id);
         settled.push([id, payable]);
+        if (id === 'alienCore') this.recordAlienQuest('alienCore');
       }
       return settled;
     }
@@ -405,9 +446,10 @@
       this.profile.checkpoint = null;
       this.releaseInput();
       this.state = state;
-      if (state === 'victory' && !run.unlimitedTest && run.mode !== 'endless') {
+      if (state === 'victory' && !run.unlimitedTest && !run.practice && !run.lifetimeWinRecorded && run.mode !== 'endless') {
         this.recordQuest(run.mode + 'Win');
-        if (!run.lifetimeWinRecorded) this.recordLifetime('wins');
+        if (run.mode === 'alienSiege' && run.wave === AG.MODES.alienSiege && this.random() < .5) this.queueRewards({ alienCore: 1 }, false);
+        this.recordLifetime('wins');
         run.lifetimeWinRecorded = true;
       }
       if (AG.balanceActive() && !run.practice) this.queueRewards(this.runFinishRewards(run.wave, run.mode, run.activeSeconds), false);
@@ -2132,10 +2174,6 @@
       if (!enemy.allied) this.recordLifetime('kills');
       this.recordQuest('kills');
       if (boss) this.recordQuest('bosses');
-      if (enemy.type === 'alienKing' && run.mode === 'alienSiege' && this.random() < .5) {
-        this.dropItem('alienCore', enemy.x, enemy.y);
-        run.drops.at(-1).chestReward = true;
-      }
       if (enemy.coreCharged) {
         this.dropEnergyCore(enemy);
         const center = clamp(enemy.x, 100, WIDTH - 100);

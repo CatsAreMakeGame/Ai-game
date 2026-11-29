@@ -815,12 +815,6 @@
     const wave = endless ? 100 : AG.MODES[mode.id];
     body.append(element('p', endless ? 'Preview through wave 100. Rewards continue to scale after that.' :
       'Preview through wave ' + wave + '.', 'panel-note'));
-    const milestones = {};
-    for (let mark = 10; mark <= wave; mark += 10) {
-      for (const [id, count] of Object.entries(game.waveMilestoneRewards(mark, mode.id))) {
-        milestones[id] = (milestones[id] ?? 0) + count;
-      }
-    }
     const panels = element('div', '', 'mode-reward-panels');
     function addRewards(name, totals) {
       const section = element('section', '', 'mode-reward-section');
@@ -833,10 +827,9 @@
       section.append(element('h3', name), rows);
       panels.append(section);
     }
-    addRewards('Run payout', game.runFinishRewards(wave, mode.id, wave * 3));
-    addRewards('Wave milestones', milestones);
+    addRewards('Run and milestone payouts', game.modeRewardPreview(mode.id, wave));
     body.append(panels, element('p', 'Payouts depend on progress, time played, and how many enemies escape. Enemy drops and random bonuses are extra.', 'panel-note'));
-    if (mode.id === 'alienSiege') body.append(element('p', 'Alien Chests drop at triple odds. The Alien King has a 50% chance to drop 1 Alien Energy Core.', 'panel-note'));
+    if (mode.id === 'alienSiege') body.append(element('p', 'Alien Chests drop at triple odds. Every clear has a 50% chance to award 1 Alien Energy Core.', 'panel-note'));
     body.append(button('Back to modes', dismiss));
   }
 
