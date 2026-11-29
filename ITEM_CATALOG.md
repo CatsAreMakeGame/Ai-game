@@ -160,7 +160,7 @@ The Trails Update starts 28 November 2026 at 10:53 p.m. AEDT. Trails are cosmeti
 | Trail | Rarity | Source |
 | --- | --- | --- |
 | Wisp Trail | Rare | 0.5% per enemy defeated |
-| Rocket Trail | Epic | Merchant, 1,500 Credits when in stock |
+| Rocket Trail | Epic | Merchant, 1,500 Credits |
 | Bubble Trail | Exclusive | Premium Shop, 20 Star Gems |
 | Rainbow Trail | Exclusive | Premium Shop, 35 Star Gems |
 | Christmas Trail | Legendary | Jolly Gift Bag |
@@ -185,3 +185,24 @@ The Trails Update starts 28 November 2026 at 10:53 p.m. AEDT. Trails are cosmeti
 
 - **Alien Mind Serum flight use:** Arm from a flight item slot and select an enemy. Consumes one Serum after a valid target is controlled. The current wave's lead boss is immune. Returning bosses remain controlled for eight seconds.
 - **Energy Core flight use:** Consume from a flight item slot to fill the ship’s energy meter.
+
+## Workshop Update
+
+- **Cosmetic Trails:** Rocket, Bubble and Rainbow each have one stock. A purchase starts a 15-minute restock timer for that trail. Credit and Star Gem list prices stay fixed.
+- **Merchant:** Paid restocks cost 250, 500 and 1,000 Credits. The three-purchase allowance resets at the top of each Melbourne hour. Automatic restocks continue independently. Paid restocks do not affect trail stock.
+- **Snowflake:** Equip from Items and consume one for 5 seconds of +5% max hull, movement speed, firing rate, projectile speed and final damage, after applicable equipment and boost modifiers. Energy is unaffected.
+- **Energy Core:** Refills energy and grants 15 seconds of regeneration at 4 hull per second when used in a flight item slot. It can still be redeemed for Supernova.
+
+| Recipe | Star Gems | Credits |
+| --- | ---: | ---: |
+| Snow Crystal | 0 | 0 |
+| Slime Cannon | 3 | 1,714 |
+| Alien Mind | 5 | 2,857 |
+| Mind Control | 10 | 5,500 |
+| Alien Mind Serum | 12 | 7,000 |
+| Twin Cannon | 15 | 8,500 |
+| Radioactive Smoke Bomb | 15 | 8,500 |
+| Triple Cannon | 35 | 20,000 |
+| Alien Ship | 60 | 35,000 |
+
+Credits are four-sevenths of 1,000 times the recipe’s Star Gem cost, rounded to the nearest Credit below 10 Gems, nearest 500 at 10–19 Gems, and nearest 5,000 at 20 Gems or above.

@@ -6,8 +6,8 @@
   const EVENT_END = Date.parse('2026-12-01T00:00:00+11:00');
   const MATERIALS = {
     alienToken: { name: 'Alien Token', rarity: 'godly', glyph: '◈', description: 'Redeem one of each eligible Star Gem shop option free per Melbourne calendar day for 72 hours. Shop stock and purchase cooldowns still apply.' },
-    energyCore: { name: 'Energy Core', rarity: 'mythical', glyph: '◉', description: 'Redeem it for Supernova in Quests, or consume it from an item slot to fill your energy bar.' },
-    snowflake: { name: 'Snowflake', rarity: 'common', glyph: '❄', description: 'Catch during snowfall. Craft five into a Snow Crystal.' },
+    energyCore: { name: 'Energy Core', rarity: 'mythical', glyph: '◉', description: 'Redeem it for Supernova in Quests, or use it to fill your energy and regenerate 4 hull per second for 15 seconds.' },
+    snowflake: { name: 'Snowflake', rarity: 'common', glyph: '❄', description: 'Craft five into a Snow Crystal, or use one in flight for a 5% combat stat boost for 5 seconds. Energy is unaffected.' },
     slime: { name: 'Slime', rarity: 'common', glyph: '●', description: 'Dropped by green Grunts. Used to craft a Slime Cannon.' },
     uranium: { name: 'Uranium Ore', rarity: 'epic', glyph: '◆', description: 'Found in green asteroids. Used to craft a Radioactive Smoke Bomb.' },
     alienCell: { name: 'Alien Cell', rarity: 'rare', description: 'Used in both Alien recipes.' },
@@ -23,7 +23,7 @@
     ship: { name: 'Alien Ship', event: true, gems: 60, pattern: ['alienCell', 'alienSerum', 'alienCell', 'alienCell', 'donor', 'alienCell', 'alienCell', 'alienMind', 'alienCell'] },
     mind: { name: 'Alien Mind', event: true, gems: 5, pattern: Array(9).fill('alienCell') },
     serum: { name: 'Alien Mind Serum', event: true, gems: 12, pattern: ['alienCell', 'alienCell', 'alienCell', 'alienCell', 'alienMind', 'alienCell', 'alienCell', 'alienCell', 'alienCell'] },
-    control: { name: 'Mind Control', event: true, ingredients: ['alienShip', 'alienSerum', 'alienMind'] }
+    control: { name: 'Mind Control', event: true, gems: 10, ingredients: ['alienShip', 'alienSerum', 'alienMind'] }
   };
   const BASE_SHIPS = { ...SHIPS };
   Object.assign(ITEMS, MATERIALS);
@@ -42,6 +42,11 @@
   "overdrive": "General/Lightning Bolt/Lightning Bolt Yellow 256.png",
   "energyCore": "General/Power Cell/Power Cell 1 256.png",
   "snowflake": "Nature/Snowflake/Snowflake 256.png",
+  "wispTrail": "Nature/Cloud/Cloud 256.png",
+  "rocketTrail": "Transport/Rocket/Rocket 2 256.png",
+  "bubbleTrail": "Nature/Bubble/Bubble Blue 256.png",
+  "rainbowTrail": "Nature/Rainbow/Rainbow 256.png",
+  "christmasTrail": "Holiday/Candy Cane/Candy Cane 256.png",
   "snowCrystal": "Materials/Ice/Ice 256.png",
   "goldenTrident": "Weapons/Trident/Trident 256.png",
   "energyOverdrive": "General/Lightning Bolt/Lightning Bolt Purple 256.png",
@@ -80,6 +85,7 @@
     ITEMS[id].icon = 'new-icons/vector-icon-pack/' + icon;
     ITEMS[id].glyph ??= '◆';
   }
+  ITEMS.coreRegen.icon = ITEMS.energyCore.icon;
   ITEMS.alienToken.icon = 'icons/ui/alien_token.svg';
   const clone = value => JSON.parse(JSON.stringify(value));
   const checkpointKeys = ['level', 'xp', 'score', 'energy', 'total', 'spawned', 'resolved', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
@@ -214,7 +220,7 @@
       !Object.values(profile?.alienShips ?? {}).some(alien => alien.donor === ship.name));
     const tiers = Object.entries(rates).flatMap(([rarity, rate]) => {
       const items = Object.entries(ITEMS)
-        .filter(([id, item]) => !['energyOverdrive', 'alienChest', 'alienToken'].includes(id) &&
+        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'alienChest', 'alienToken'].includes(id) &&
           (!BOOSTS[id]?.storePickup || AG.snowSeason(now)) &&
           (!AG.TRAILS[id] || id === 'christmasTrail') && AG.itemAvailable(id, now) && (item.rarity ?? 'common') === rarity)
         .map(([id]) => id);
@@ -230,6 +236,12 @@
       totals[id] = (totals[id] ?? 0) + quantity;
     }
     return totals;
+  }
+
+  function recipeCost(id) {
+    const gems = RECIPES[id]?.gems ?? 0;
+    const step = gems >= 20 ? 5000 : gems >= 10 ? 500 : 1;
+    return { gems, credits: Math.round(4000 * gems / (7 * step)) * step };
   }
 
   function syncShips(profile) {
@@ -368,11 +380,12 @@
       const profile = this.profile;
       const donor = grid[4];
       const output = RECIPES[recipe].output;
-      const price = RECIPES[recipe].gems ?? 0;
-      if (profile.gems < price) return '';
+      const { gems, credits } = recipeCost(recipe);
+      if (profile.gems < gems || profile.credits < credits) return '';
+      const pay = () => { profile.gems -= gems; profile.credits -= credits; };
       if (output) {
         if (!Number.isSafeInteger(this.itemCount(output) + 1)) return '';
-        this.profile.gems -= price;
+        pay();
         for (const part of grid.filter(Boolean)) this.itemStock(part)[part]--;
         for (const [id, mounts] of Object.entries(profile.loadouts)) {
           profile.loadouts[id] = AG.fitLoadout(SHIPS[id], mounts, profile.upgrades);
@@ -383,7 +396,7 @@
       if (recipe === 'mind' || recipe === 'serum') {
         const id = recipe === 'mind' ? 'alienMind' : 'alienSerum';
         if (!Number.isSafeInteger(this.itemCount(id) + 1)) return '';
-        profile.gems -= price;
+        pay();
         profile.materials.alienCell -= recipe === 'mind' ? 9 : 8;
         if (recipe === 'serum') profile.materials.alienMind--;
         this.grantItem(id);
@@ -391,6 +404,7 @@
       }
       if (recipe === 'control') {
         const id = this.controlRecipeShip(grid);
+        pay();
         profile.materials.alienSerum--;
         profile.materials.alienMind--;
         profile.alienShips[id].mindControl = true;
@@ -399,7 +413,7 @@
         return id;
       }
       const id = this.addAlien(SHIPS[donor]);
-      profile.gems -= price;
+      pay();
       profile.materials.alienMind--;
       profile.materials.alienSerum--;
       profile.materials.alienCell -= 6;
@@ -753,5 +767,5 @@
     }
   });
 
-  Object.assign(AG, { createAlien, MODES, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, eventActive, mainBoss, crateRoll, crateTotals, bundleTotals, jollyGiftTotals, alienChestRewards, syncShips });
+  Object.assign(AG, { createAlien, MODES, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, bundleTotals, jollyGiftTotals, alienChestRewards, syncShips });
 })();

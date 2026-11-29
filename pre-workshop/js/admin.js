@@ -1,0 +1,362 @@
+(() => {
+  'use strict';
+
+  const AG = window.AG;
+  const UNLOCK_CODE = 'ADMIN99';
+
+  function renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting, refresh, shop, inventory }) {
+    if (!game.testing) {
+      const form = element('form', '', 'admin-group');
+      const label = element('label', 'Access code');
+      const input = element('input');
+      input.type = 'text';
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.required = true;
+      label.append(input);
+      const submit = button('Unlock testing', () => {}, { primary: true });
+      submit.type = 'submit';
+      const status = element('p', '', 'admin-status');
+      status.setAttribute('role', 'status');
+      const actions = element('div', '', 'admin-actions');
+      actions.append(submit);
+      form.append(label, actions, status);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (input.value.trim() !== UNLOCK_CODE) {
+          status.textContent = 'Incorrect access code.';
+          input.focus();
+          return;
+        }
+        enterTesting();
+      });
+      body.append(form);
+      return;
+    }
+
+    const intro = element('p', 'Changes in testing mode stay out of your saved game.', 'panel-note');
+    const status = element('p', '', 'admin-status');
+    status.setAttribute('role', 'status');
+    const phase = game.state === 'paused' ? game.resumeState : game.state;
+    const flight = ['playing', 'intermission'].includes(phase);
+    const run = flight ? game.run : null;
+
+    function group(name) {
+      const section = element('section', '', 'admin-group');
+      section.append(element('h3', name));
+      body.append(section);
+      return section;
+    }
+
+    function actions(section, ...buttons) {
+      const row = element('div', '', 'admin-actions');
+      row.append(...buttons);
+      section.append(row);
+    }
+
+    function select(section, name, choices) {
+      const label = element('label', name);
+      const field = element('select');
+      for (const [value, text] of choices) {
+        const option = element('option', text);
+        option.value = value;
+        field.append(option);
+      }
+      label.append(field);
+      section.append(label);
+      return field;
+    }
+
+    function waveJump(number) {
+      if (!flight) game.start();
+      const current = game.run;
+      current.enemies = [];
+      current.drops = [];
+      current.unlimitedTest = number > AG.MODES[current.mode];
+      game.beginWave(number);
+      resumeFlight();
+    }
+
+    body.append(intro);
+    if (AG.questsActive(game.now())) {
+      const quests = group('Quest testing');
+      const questStatus = element('p', '', 'admin-status');
+      quests.append(questStatus);
+      actions(quests, button('Finished 1 quest', () => {
+        questStatus.textContent = game.finishTestQuest() ? 'Completed ' + game.questDay().completed + ' quests today.' : 'No unlocked quest remaining.';
+      }));
+    }
+    const timeGroup = group('Test clock');
+    const hours = element('input');
+    hours.type = 'number';
+    hours.min = '.1';
+    hours.max = '8760';
+    hours.step = '.1';
+    hours.value = '1';
+    hours.setAttribute('aria-label', 'Hours to skip');
+    const clock = element('p', new Date(game.now()).toLocaleString(), 'admin-status');
+    clock.setAttribute('role', 'status');
+    const showClock = () => { clock.textContent = new Date(game.now()).toLocaleString(); };
+    const cooldowns = element('label');
+    const skipCooldowns = element('input');
+    skipCooldowns.type = 'checkbox';
+    skipCooldowns.checked = game.itemCooldownsSkipped();
+    skipCooldowns.addEventListener('change', () => { game.skipItemCooldowns = skipCooldowns.checked; });
+    cooldowns.append(skipCooldowns, element('span', ' Skip item cooldowns'));
+    timeGroup.append(hours, clock, cooldowns);
+    actions(timeGroup, button('Skip hours', () => {
+      const milliseconds = Math.round(hours.valueAsNumber * 3600000);
+      if (milliseconds > 0 && game.advanceTestClock(milliseconds)) showClock();
+      else clock.textContent = 'Enter a number from 0.1 to 8,760 hours.';
+    }), button('Jump to event end', () => {
+      const remaining = AG.EVENT_END - game.now();
+      if (remaining > 0) game.advanceTestClock(remaining + 1000);
+      showClock();
+    }), button('Reset clock', () => { game.testTimeOffset = 0; showClock(); }));
+
+    const cosmetics = group('Trails and Alien Tokens');
+    function jumpTo(target) {
+      game.testTimeOffset = 0;
+      if (target > game.now()) game.advanceTestClock(target - game.now() + 1000);
+      refresh();
+    }
+    actions(cosmetics, button('Jump to Trails release', () => jumpTo(AG.TRAILS_START)),
+      button('Jump to Alien Token release', () => jumpTo(AG.ALIEN_TOKEN_START)),
+      button('Jump to Alien Chest event end', () => jumpTo(AG.SNOW_END)),
+      button('Grant all trails', () => {
+        for (const id of Object.keys(AG.TRAILS)) if (!game.itemCount(id)) game.grantItem(id);
+        refresh();
+      }, { disabled: !AG.trailsActive(game.now()) }),
+      button('Grant Alien Token', () => { game.grantItem('alienToken'); refresh(); }, { disabled: !AG.alienTokenActive(game.now()) }));
+    if (run) actions(cosmetics, button('Spawn Alien Chest pickup', () => {
+      game.dropItem('alienChest', run.player.x, run.player.y - 90);
+      resumeFlight();
+    }, { disabled: !AG.alienTokenActive(game.now()) }));
+
+    const items = group('Give yourself an item');
+    const categories = [
+      ['Ship', AG.SHIPS], ['Upgrade', AG.UPGRADES], ['Boost', AG.BOOSTS], ['Crate', AG.CRATES], ['Item', AG.MATERIALS], ['Trail', AG.TRAILS],
+      ['Currency', { credit: AG.ITEMS.credit, gem: AG.ITEMS.gem }]
+    ];
+    const choices = categories.flatMap(([category, catalog]) => Object.entries(catalog)
+      .filter(([id]) => AG.itemAvailable(id, game.now()))
+      .sort(([, a], [, b]) => a.name.localeCompare(b.name))
+      .map(([id, spec]) => [id, category + ' · ' + AG.itemName(id)]));
+    const item = select(items, 'Item', choices);
+    const amountLabel = element('label', 'Quantity');
+    const amount = element('input');
+    amount.type = 'number';
+    amount.min = '1';
+    amount.step = '1';
+    amount.value = '1';
+    amountLabel.append(amount);
+    items.append(amountLabel);
+    const feedback = element('p', '', 'admin-status');
+    feedback.setAttribute('role', 'status');
+    item.addEventListener('change', () => { feedback.textContent = ''; });
+
+    function quantity() {
+      const count = amount.valueAsNumber;
+      const owned = game.itemCount(item.value);
+      if (Number.isSafeInteger(count) && count >= 1 && Number.isSafeInteger(owned + count)) return count;
+      feedback.textContent = 'Enter a positive whole quantity that keeps your total within the safe number range.';
+      amount.focus();
+      return null;
+    }
+
+    const itemActions = [button('Grant item', () => {
+      const count = quantity();
+      if (count === null) return;
+      const id = item.value;
+      const name = AG.itemName(id);
+      feedback.textContent = game.grantItem(id, count)
+        ? name + ' ×' + count.toLocaleString() + ' added.'
+        : 'Could not grant ' + name + '.';
+    }, { primary: true }), button('Open Inventory', inventory)];
+    if (run) itemActions.push(button('Spawn item pickup', () => {
+      const count = quantity();
+      if (count === null) return;
+      if (Object.hasOwn(AG.BOOSTS, item.value) && count > 100) {
+        feedback.textContent = 'Spawn up to 100 boosts at a time.';
+        return;
+      }
+      game.dropItem(item.value, run.player.x, run.player.y - 100, count);
+      feedback.textContent = AG.ITEMS[item.value].name + ' dropped in the flight lane.';
+    }));
+    actions(items, ...itemActions);
+    actions(items, button('Grant everything', () => { game.grantEverything(); refresh(); }, { primary: true }));
+    items.append(feedback);
+
+    const wave = group('Wave controls');
+    const speedLabel = element('label', 'Game speed multiplier');
+    const speed = element('input');
+    speed.type = 'number';
+    speed.min = '.25';
+    speed.max = '1000';
+    speed.step = 'any';
+    speed.value = String(game.simulationSpeed);
+    speedLabel.append(speed);
+    const speedStatus = element('p', 'Current speed · ' + game.simulationSpeed + '×', 'panel-note');
+    speedStatus.setAttribute('role', 'status');
+    wave.append(speedLabel, speedStatus, element('p', 'Very high speeds are limited by browser performance.', 'panel-note'));
+    actions(wave, button('Apply speed', () => {
+      speedStatus.textContent = game.setTestSpeed(speed.valueAsNumber)
+        ? 'Current speed · ' + game.simulationSpeed + '×' : 'Enter a multiplier from 0.25× to 1,000×.';
+    }), button('Reset to 1×', () => {
+      game.setTestSpeed(1);
+      speed.value = '1';
+      speedStatus.textContent = 'Current speed · 1×';
+    }));
+    const label = element('label', 'Wave number');
+    const number = element('input');
+    number.type = 'number';
+    number.min = '1';
+    number.value = String(run?.wave ?? 1);
+    number.step = '1';
+    label.append(number);
+    wave.append(label);
+    actions(wave, button('Jump to wave', () => {
+      if (Number.isInteger(number.valueAsNumber) && number.valueAsNumber >= 1) waveJump(Math.min(AG.MAX_WAVE, number.valueAsNumber));
+      else {
+        status.textContent = 'Enter a positive whole wave number.';
+        number.focus();
+      }
+    }), button('Fresh test run', () => { game.start(); resumeFlight(); }));
+
+    if (run) {
+      actions(wave, button('Clear wave', () => {
+        for (const type of run.pending) if (AG.BOSSES[type]) game.spawn(type);
+        run.pending.length = 0;
+        while (run.enemies.length) game.removeEnemy(0, true);
+        run.resolved = run.total;
+        game.finishWave();
+        dismiss();
+      }, { disabled: phase !== 'playing' }), button('Test game over', () => {
+        game.finish('gameover');
+        dismiss();
+      }));
+
+      const pilot = group('Pilot and currency');
+      const god = button('Invulnerability', () => {
+        run.godMode = !run.godMode;
+        god.setAttribute('aria-pressed', String(run.godMode));
+      });
+      god.setAttribute('aria-pressed', String(Boolean(run.godMode)));
+      actions(pilot, god, button('Restore hull', () => {
+        game.repair(run.ship.hull);
+        status.textContent = 'Hull restored.';
+      }), button('Set hull to 25%', () => {
+        run.player.hp = Math.ceil(run.ship.hull / 4);
+        status.textContent = 'Hull reduced to 25%.';
+      }), button('Level up', () => {
+        if (run.level < 50) game.gainXp(AG.xpForLevel(run.level) - run.xp);
+        status.textContent = 'Pilot level ' + run.level + '.';
+      }), button('+1,000 Credits', () => {
+        game.grantItem('credit', 1000);
+        status.textContent = game.credits + ' Credits available.';
+      }));
+
+      const damage = group('Shot damage');
+      const damageLabel = element('label', 'Damage per shot');
+      const damageInput = element('input');
+      damageInput.type = 'number';
+      damageInput.min = '0';
+      damageInput.step = '1';
+      damageInput.value = String(game.shotDamage());
+      damageLabel.append(damageInput);
+      const damageStatus = element('p', run.testDamage == null ? 'Automatic damage' : 'Testing override active', 'admin-status');
+      damageStatus.setAttribute('role', 'status');
+      damage.append(damageLabel);
+      actions(damage, button('Set damage', () => {
+        if (!game.setTestDamage(damageInput.valueAsNumber)) {
+          damageStatus.textContent = 'Enter a whole number of zero or more.';
+          damageInput.focus();
+          return;
+        }
+        damageStatus.textContent = 'Each shot now deals ' + game.shotDamage().toLocaleString() + ' damage.';
+      }), button('Reset damage', () => {
+        game.setTestDamage(null);
+        damageInput.value = String(game.shotDamage());
+        damageStatus.textContent = 'Automatic damage restored.';
+      }));
+      damage.append(damageStatus);
+
+      const energy = group('Ship energy');
+      const energyLabel = element('label', 'Custom energy percentage');
+      const energyInput = element('input');
+      energyInput.type = 'number';
+      energyInput.min = '0';
+      energyInput.step = 'any';
+      energyInput.value = String(run.energy);
+      energyLabel.append(energyInput);
+      energy.append(energyLabel);
+      if (game.hasSingularityBarrage()) energy.append(element('p', 'Barrage needs 115% energy and at least two-thirds of the wave remaining.', 'panel-note'));
+      actions(energy, button('Set custom energy', () => {
+        const value = energyInput.valueAsNumber;
+        if (!game.setTestEnergy(value)) {
+          status.textContent = 'Enter a valid non-negative percentage, such as 5000.';
+          energyInput.focus();
+          return;
+        }
+        status.textContent = 'Ship energy set to ' + value + '%.';
+      }), button('Charge to full', () => {
+        game.setTestEnergy(run.energyCap);
+        energyInput.value = String(run.energyCap);
+        status.textContent = 'Ship fully charged.';
+      }));
+
+      const combat = group('Enemy testing');
+      const enemy = select(combat, 'Enemy type', Object.keys(AG.ENEMIES)
+        .map(id => [id, AG.BOSSES[id]?.name ?? (id[0].toUpperCase() + id.slice(1))]));
+      if (AG.contentActive()) actions(combat, button('Summon asteroid field', () => {
+        if (game.summonAsteroidField()) {
+          game.state = phase;
+          resumeFlight();
+        }
+        else status.textContent = 'An asteroid field is already active or flight is unavailable.';
+      }));
+      actions(combat, button('Spawn enemy', () => {
+        game.spawn(enemy.value, true);
+        status.textContent = 'Enemy spawned.';
+      }, { disabled: phase !== 'playing' }));
+    }
+
+    if (!run) {
+      const progression = group('Pilot progression');
+      const level = element('p', 'Level ' + game.profile.bestPilotLevel, 'panel-note');
+      progression.append(level);
+      actions(progression, button('+1 pilot level', () => {
+        if (game.grantTestLevel()) level.textContent = 'Level ' + game.profile.bestPilotLevel;
+      }));
+    }
+
+    const profile = group('Shop testing');
+    actions(profile, button('Reset Merchant', () => {
+      const stock = game.resetMerchant();
+      if (stock) status.textContent = 'New stock · ' + stock.ids.map(id => AG.ITEMS[id].name).join(' · ');
+    }));
+    actions(profile, button('+5 Star Gems', () => {
+      game.grantItem('gem', 5);
+      status.textContent = game.profile.gems + ' Star Gems available.';
+    }), button('+5,000 Credits', () => {
+      game.grantItem('credit', 5000);
+      status.textContent = game.credits + ' Credits available.';
+    }));
+    if (!flight) actions(profile, button('Open Shop', shop));
+    const reset = group('Testing data');
+    actions(reset, button('Clear all testing data', () => {
+      reset.replaceChildren(element('h3', 'Delete all testing progress?'),
+        element('p', 'This clears the testing run, ships, inventory and currency. Normal progress stays saved.', 'panel-note'));
+      actions(reset, button('Clear testing data', () => {
+        game.clearTestingData();
+        refresh();
+      }), button('Cancel', refresh));
+    }));
+    const leave = element('div', '', 'admin-actions');
+    leave.append(button(flight ? 'Back to flight' : 'Back', dismiss, { primary: true }),
+      button('Exit testing', exitTesting));
+    body.append(status, leave);
+  }
+
+  AG.renderAdmin = renderAdmin;
+})();

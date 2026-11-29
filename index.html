@@ -1,21 +1,30 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script>
+    (() => {
+      if (Date.now() >= 1795914720000) return;
+      const preview = new URL('pre-workshop/', window.location.href);
+      preview.search = location.search;
+      preview.hash = location.hash;
+      window.location.replace(preview);
+    })();
+  </script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=responsive-home">
-  <script defer src="js/data.js?v=game-audit-1128"></script>
-  <script defer src="js/game.js?v=game-audit-1128"></script>
-  <script defer src="js/expansion.js?v=game-audit-1128"></script>
+  <link rel="stylesheet" href="css/style.css?v=workshop">
+  <script defer src="js/data.js?v=workshop-1212"></script>
+  <script defer src="js/game.js?v=workshop"></script>
+  <script defer src="js/expansion.js?v=workshop"></script>
   <script defer src="js/quests.js?v=game-audit-1128"></script>
   <script defer src="js/flight-view.js?v=seasonal-chest"></script>
-  <script defer src="js/admin.js?v=seasonal-chest"></script>
-  <script defer src="js/armory.js?v=home-quests"></script>
-  <script defer src="js/changelog.js?v=game-audit-1128"></script>
+  <script defer src="js/admin.js?v=workshop"></script>
+  <script defer src="js/armory.js?v=workshop"></script>
+  <script defer src="js/changelog.js?v=workshop-1212"></script>
   <script defer src="js/save-storage.js?v=durable-save"></script>
-  <script defer src="js/main.js?v=durable-save"></script>
+  <script defer src="js/main.js?v=workshop"></script>
 </head>
 <body>
   <main class="console">
@@ -69,6 +78,7 @@
             </div>
           </div>
           <div class="home-events">
+          <aside id="workshop-banner" class="update-banner workshop-banner" hidden><img class="menu-icon" src="new-icons/vector-icon-pack/Tools/Wrench/Wrench%20256.png" alt=""><strong>Workshop Update</strong></aside>
           <aside class="update-banner christmas-banner">
             <img class="menu-icon" src="new-icons/vector-icon-pack/Holiday/Christmas%20Tree/Christmas%20Tree%20256.png" alt="">
             <div><strong>Christmas Event</strong><time id="update-time" datetime="2026-12-01T00:00:00+11:00">Starts 1 December</time></div>
@@ -83,10 +93,10 @@
             <button id="launch" class="primary">Launch <span aria-hidden="true">↗</span></button>
           </div>
           <div class="home-actions">
-            <button id="hangar-open"><img class="menu-icon" src="new-icons/vector-icon-pack/Transport/Rocket/Rocket%20256.png" alt="">Hangar</button>
+            <button id="hangar-open"><img class="menu-icon" src="new-icons/vector-icon-pack/Transport/Rocket/Rocket%20256.png" alt="">Spaceship Shop</button>
             <button id="inventory-home"><img class="menu-icon" src="new-icons/vector-icon-pack/Clothing/Backpack/Backpack%20256.png" alt="">Inventory</button>
             <button id="craft-open"><img class="menu-icon" src="new-icons/vector-icon-pack/Tools/Hammer/Hammer%20256.png" alt="">Crafting</button>
-            <button id="shop-open"><img class="menu-icon" src="new-icons/vector-icon-pack/General/Shopping%20Basket/Shopping%20Basket%20Green%20256.png" alt="">Shop</button>
+            <button id="shop-open"><img class="menu-icon" src="new-icons/vector-icon-pack/General/Shopping%20Basket/Shopping%20Basket%20Green%20256.png" alt="">Premium Shop</button>
             <button id="merchant-open"><img class="menu-icon" src="new-icons/vector-icon-pack/General/Shopping%20Basket/Shopping%20Basket%20Purple%20256.png" alt="">Merchant</button>
             <button id="outfit-open"><img class="menu-icon" src="new-icons/vector-icon-pack/Tools/Wrench/Wrench%20256.png" alt="">Ship Loadout</button>
           </div>
