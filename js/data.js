@@ -72,7 +72,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 28, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-11-29-evening-1","qualityOfLife":"2026-11-29T18:40:00+11:00","alienEventRevamp":"2026-11-29T18:45:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true};
+  const releaseSchedule = {"revision":"2026-11-29-evening-2","qualityOfLife":"2026-11-29T18:40:00+11:00","alienEventRevamp":"2026-11-29T18:45:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);

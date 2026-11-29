@@ -19,7 +19,7 @@
   }
 
   Object.assign(AG.releaseSchedule, await readReleaseSchedule());
-  const loadedSchedule = JSON.stringify(AG.releaseSchedule);
+  let loadedSchedule = JSON.stringify(AG.releaseSchedule);
   let releaseCheckPending = false;
   async function checkForRelease() {
     if (releaseCheckPending) return;
@@ -29,6 +29,7 @@
     if (!next || JSON.stringify(next) === loadedSchedule) return;
     if (!next.refreshOpenTabs) {
       Object.assign(AG.releaseSchedule, next);
+      loadedSchedule = JSON.stringify(AG.releaseSchedule);
       return;
     }
     const url = new URL(location.href);
@@ -936,7 +937,8 @@
       if (id === 'ufo') limits.push('The UFO cannot be alienated.');
       for (const [heading, lines] of [['Abilities', abilities], ['Weaknesses and limits', limits]]) {
         detail.append(element('h4', heading));
-        if (!lines.length) detail.append(element('p', 'None listed.', 'panel-note'));
+        if (!lines.length) detail.append(element('p', heading === 'Abilities' && ship.specialAbilityCount ?
+          'Ability details pending.' : 'None listed.', 'panel-note'));
         else {
           const items = element('ul');
           for (const line of lines) items.append(element('li', line));
