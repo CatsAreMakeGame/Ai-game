@@ -759,8 +759,26 @@
         element('li', 'Free gift daily'));
       section.append(element('strong', 'Perks'), perks);
     } else section.append(element('p', 'Unlock the Premium Shop and its daily gifts.'));
-    section.append(element('p', game.profile[key] ? 'Access owned' : 'Pilot level ' + level + ' · ' + cost.toLocaleString() + ' Credits', 'panel-note'));
-    if (!game.profile[key]) section.append(button('Unlock · ' + cost.toLocaleString() + ' Credits', () => {
+    const owned = game.profile[key];
+    const requirements = element('ul', '', 'shop-access-requirements');
+    requirements.setAttribute('aria-label', name + ' requirements');
+    for (const [label, met] of [
+      ['Pilot level ' + level, owned || game.profile.bestPilotLevel >= level],
+      [cost.toLocaleString() + ' Credits', owned || game.credits >= cost]
+    ]) {
+      const row = element('li');
+      const checkbox = element('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = Boolean(met);
+      checkbox.disabled = true;
+      const requirement = element('label');
+      requirement.append(checkbox, element('span', label));
+      row.append(requirement);
+      requirements.append(row);
+    }
+    section.append(requirements);
+    if (owned) section.append(element('p', 'Access owned', 'panel-note'));
+    else section.append(button('Unlock · ' + cost.toLocaleString() + ' Credits', () => {
       if (game.buyShopAccess(key)) refresh();
     }, { primary: true, disabled: !game.canBuyShopAccess(key) }));
     return section;
