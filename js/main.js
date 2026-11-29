@@ -836,7 +836,7 @@
     addRewards('Run payout', game.runFinishRewards(wave, mode.id, wave * 3));
     addRewards('Wave milestones', milestones);
     body.append(panels, element('p', 'Payouts depend on progress, time played, and how many enemies escape. Enemy drops and random bonuses are extra.', 'panel-note'));
-    if (mode.id === 'alienSiege') body.append(element('p', 'The Alien King has a 50% chance to drop 1 Alien Energy Core.', 'panel-note'));
+    if (mode.id === 'alienSiege') body.append(element('p', 'Alien Chests drop at triple odds. The Alien King has a 50% chance to drop 1 Alien Energy Core.', 'panel-note'));
     body.append(button('Back to modes', dismiss));
   }
 
@@ -1530,11 +1530,19 @@
     $('sound').setAttribute('aria-pressed', String(game.profile.sound));
     setText($('sound'), game.profile.sound ? 'Sound on' : 'Sound off');
   }
-  $('sound').addEventListener('click', () => {
+  function unlockAudioFromInput(event) {
+    if (event.isTrusted && game.profile.sound && audio.context?.state !== 'running') audio.unlock();
+  }
+  window.addEventListener('click', unlockAudioFromInput);
+  window.addEventListener('keydown', unlockAudioFromInput);
+  $('sound').addEventListener('click', async () => {
     game.profile.sound = !game.profile.sound;
-    if (game.profile.sound) audio.unlock();
     game.save();
     syncAudio();
+    if (game.profile.sound) {
+      await audio.unlock();
+      if (game.profile.sound) audio.play('upgrade');
+    }
   });
 
   function trackAim(event) {

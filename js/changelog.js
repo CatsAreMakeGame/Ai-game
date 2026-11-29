@@ -1,4 +1,5 @@
 window.AG.CHANGELOG = [
+  ["2026-11-29T14:03:14.333Z","Alien Siege Defense challenge\nRaised siege difficulty, added the Alien King's rotating laser, tripled Alien Chest odds and fixed sound activation.",null],
   ["2026-11-29T13:52:25.192Z","Safer game updates and saves\nShortened wave breaks, hid the Index during flight, deferred reloads until runs end, and added downloadable save backups.",null],
   ["2026-11-29T13:45:08.135Z","Siege and menu polish\nAdded mode reward previews, VIP shop decorations, clearer Battle Pass objectives, and Admin quest shortcuts.",null],
   ["release:alienSiege","Alien Siege Defense\nAdded a 30-wave alien fleet mode, The Alien King, Alien Energy Cores, new Battle Pass goals, and per-copy ship loadouts.",null],

@@ -396,7 +396,7 @@
         this.beginWave(saved.wave + 1);
       } else {
         this.run.wave = saved.wave;
-        this.run.diff = AG.difficultyFor(saved.wave);
+        this.run.diff = saved.mode === 'alienSiege' ? AG.siegeDifficulty(saved.wave) : AG.difficultyFor(saved.wave);
         this.run.pending = [];
         this.run.total = saved.total ?? 0;
         this.run.spawned = saved.spawned ?? this.run.total;

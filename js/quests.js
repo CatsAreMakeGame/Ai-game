@@ -303,7 +303,7 @@
         const boss = this.coreBoss();
         return Boolean(boss && boss.y >= 0 && !boss.coreCharged);
       }
-      return run.enemies.some(enemy => !enemy.allied);
+      return run.enemies.some(enemy => !enemy.allied && enemy.type !== 'alienKing');
     },
 
     fireCoreWeapon() {
@@ -311,7 +311,7 @@
       const run = this.run;
       run.tridentCooldown = 100;
       const boss = this.coreBoss();
-      const targets = run.enemies.filter(enemy => !enemy.allied);
+      const targets = run.enemies.filter(enemy => !enemy.allied && enemy.type !== 'alienKing');
       run.coreBeam = { x: run.player.x, y: run.player.y, targets, life: .85 };
       if (boss) {
         boss.damageScale = (boss.damageScale ?? run.diff.damage) * 2;
@@ -326,7 +326,7 @@
       }
       for (let index = run.enemies.length - 1; index >= 0; index--) {
         const enemy = run.enemies[index];
-        if (enemy.allied || enemy === boss) continue;
+        if (enemy.allied || enemy === boss || enemy.type === 'alienKing') continue;
         const damage = boss ? enemy.hp : enemy.hp / 2;
         if (!boss) enemy.tridentBar = { time: 1, before: enemy.hp / enemy.maxHp };
         this.hitEnemy(index, damage, 'trident');

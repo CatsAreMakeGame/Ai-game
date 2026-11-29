@@ -599,6 +599,35 @@
         ctx.restore();
       }
       for (const enemy of run.enemies) {
+        if (enemy.kingLaser) {
+          const { angle, charge } = enemy.kingLaser;
+          const reach = Math.hypot(WIDTH, HEIGHT);
+          ctx.save();
+          ctx.translate(enemy.x, enemy.y);
+          ctx.rotate(angle);
+          ctx.lineCap = 'round';
+          if (charge > 0) {
+            ctx.strokeStyle = '#baff78';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 9]);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(reach, 0);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            disc(ctx, 0, 0, 21 + (1.4 - charge) * 17, '#9cff5777');
+          } else {
+            for (const [width, color] of [[55, '#65ff4c42'], [36, '#59fa52b8'], [16, '#a0ff67'], [5, '#edffd5']]) {
+              ctx.strokeStyle = color;
+              ctx.lineWidth = width;
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(reach, 0);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
         this.enemy(enemy);
         if (enemy.tendrilCharge) {
           const target = enemy.tendrilCharge;
@@ -799,11 +828,11 @@
   }
 
   class FlightAudio {
-    unlock() {
+    async unlock() {
       try {
         const Audio = window.AudioContext || window.webkitAudioContext;
         this.context ??= new Audio();
-        this.context.resume().catch(() => {});
+        if (this.context.state !== 'running') await this.context.resume();
       } catch {}
     }
 

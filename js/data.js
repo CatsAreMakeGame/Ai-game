@@ -55,7 +55,7 @@ window.AG = (() => {
     dread: { name: 'Iron Dreadnought', hp: 205, size: 53, color: '#ffc26e', score: 1150, tier: 2, shots: 8, spread: .22, cadence: 2.7 },
     phantom: { name: 'Phantom Ark', hp: 255, size: 46, color: '#6ef6d9', score: 1500, tier: 3, shots: 4, spread: .1, cadence: 1.6 },
     nexus: { name: 'Nexus Overlord', hp: 350, size: 57, color: '#fa83d9', score: 2100, tier: 4, shots: 9, spread: .27, cadence: 2.45 },
-    alienKing: { name: 'The Alien King', hp: 550, size: 61, color: '#a7f964', score: 2800, tier: 5, shots: 5, spread: .19, cadence: 2.9 }
+    alienKing: { name: 'The Alien King', hp: 5000, size: 61, color: '#a7f964', score: 2800, tier: 5, shots: 5, spread: .19, cadence: 2.9 }
   };
   function bossLineup(wave, mode) {
     if (wave % 10) return [];
@@ -74,7 +74,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 28, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-11-30-safe-release-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-11-30-siege-challenge-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -324,6 +324,21 @@ window.AG = (() => {
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const xpForLevel = (level, now) => Math.round((combatLive(now) ? 90 : 30) * 1.3 ** (level - 1));
+  function siegeDifficulty(wave) {
+    const pressure = 1.2 ** (clamp(wave, 1, 30) - 1);
+    const base = difficultyFor(11);
+    return {
+      ...base,
+      boss: wave % 10 === 0,
+      pack: 2,
+      count: Math.ceil(base.count * pressure ** .23),
+      health: base.health * pressure ** .50,
+      bossHealth: base.bossHealth * 1.2 * pressure ** .50,
+      damage: base.damage * pressure ** .17,
+      spawn: base.spawn / pressure ** .10
+    };
+  }
+
   function difficultyFor(wave) {
     const step = Math.min(wave, 50) - 1;
     const extra = Math.max(0, Math.log10(wave / 50));
@@ -525,7 +540,7 @@ window.AG = (() => {
       boosts: boostStock, crates: counts('crates', CRATES), bestScore: readNumber('bestScore'),
       bestWave: Math.min(LAST_WAVE, readNumber('bestWave')),
       tutorialSeen: saved?.tutorialSeen === true,
-      sound: saved?.sound === true, auto: saved?.auto === true
+      sound: saved?.sound !== false, auto: saved?.auto === true
     };
   }
 
@@ -556,5 +571,5 @@ window.AG = (() => {
 
   return { get ALIEN_PASS_START() { return releaseAt('battlePass'); }, releaseSchedule, releaseAt, alienPassActive,
     qolActive, alienRevampActive, combatLive, rewardsLive, economyLive, hangarLive, siegeLive, hullText, REPAIR_DROP_MULTIPLIER, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, ALIEN_EGG_DROP_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, CRATE_BUY_AMOUNTS, SHOP_ACCESS, gemBasePrice, creditShipPrice, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
-    BOOSTS, UPGRADES, SUPPLIES, clamp, difficultyFor, xpForLevel, readProfile };
+    BOOSTS, UPGRADES, SUPPLIES, clamp, difficultyFor, siegeDifficulty, xpForLevel, readProfile };
 })();

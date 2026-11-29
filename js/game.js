@@ -139,13 +139,7 @@
     beginWave(number, carryShots = false) {
       const run = this.run;
       number = clamp(Math.trunc(number) || 1, 1, this.waveLimit);
-      const siege = run.mode === 'alienSiege';
-      const diff = difficultyFor(siege ? number + 10 : number);
-      if (siege) {
-        diff.boss = number % 10 === 0;
-        diff.bossHealth *= 1.2;
-        diff.pack = 2;
-      }
+      const diff = run.mode === 'alienSiege' ? AG.siegeDifficulty(number) : difficultyFor(number);
       run.wave = number;
       run.diff = diff;
       run.pending = AG.bossLineup(number, run.mode);
@@ -1253,7 +1247,7 @@
       if (formation === 'pair') x = WIDTH / 2 + (source.spawned % 8 ? 45 : -45);
       const alienated = run.mode === 'alienSiege';
       const scale = alienated ? 1.1 : 1;
-      const hp = boss ? Math.round(spec.hp * source.diff.bossHealth * scale) : Math.ceil(spec.hp * source.diff.health * scale);
+      const hp = type === 'alienKing' ? spec.hp : boss ? Math.round(spec.hp * source.diff.bossHealth * scale) : Math.ceil(spec.hp * source.diff.health * scale);
       run.enemies.push({
         type, alienated, x, origin: x, y: -spec.size, size: spec.size, hp, maxHp: hp,
         speed: source.diff.speed * scale * (formation ? .91 : spec.speed ?? 0), lane: (source.spawned + 2) % 5, fireIn: 1 + this.random() * source.diff.fire,
@@ -1429,6 +1423,7 @@
         if (enemy.frozen > 0) {
           enemy.frozen = Math.max(0, enemy.frozen - dt);
           if (!enemy.frozen && AG.combatLive(this.now())) enemy.thawGrace = 1;
+          if (enemy.kingLaser) this.updateAlienKingLaser(enemy, dt);
           continue;
         }
         if (enemy.thawGrace > 0) enemy.thawGrace = Math.max(0, enemy.thawGrace - dt);
@@ -1469,7 +1464,7 @@
           if (!boss) this.removeEnemy(index, false);
           continue;
         }
-        if (enemy.type === 'alienKing' && enemy.y >= 75) this.updateAlienKing(enemy, dt);
+        if (enemy.type === 'alienKing' && enemy.y >= 75 && this.updateAlienKing(enemy, dt)) continue;
         if (enemy.coreCharged && enemy.y >= 75 && this.updateNexusBarrage(enemy, dt)) continue;
         if (!recognized || enemy.y < 75 || !boss && !['shooter', 'tank'].includes(enemy.type)) continue;
         if (boss && enemy.type !== 'alienKing' && this.updateBossEnergyBlast(enemy, boss, dt)) continue;
@@ -1510,6 +1505,7 @@
     }
 
     updateAlienKing(enemy, dt) {
+      if (enemy.kingLaser) return this.updateAlienKingLaser(enemy, dt);
       const run = this.run;
       const enraged = enemy.hp <= enemy.maxHp / 2;
       enemy.summonIn = (enemy.summonIn ?? 9) - dt;
@@ -1539,6 +1535,26 @@
       }
       enemy.tendrilIn = (enemy.tendrilIn ?? 2.7) - dt;
       if (enemy.tendrilIn <= 0) enemy.tendrilCharge = { x: run.player.x, y: run.player.y, remaining: .8 };
+    }
+
+    updateAlienKingLaser(enemy, dt) {
+      const beam = enemy.kingLaser;
+      if (beam.charge > 0) {
+        beam.charge = Math.max(0, beam.charge - dt);
+        return true;
+      }
+      beam.elapsed = Math.min(12, beam.elapsed + dt);
+      beam.angle = beam.elapsed / 12 * Math.PI * 6;
+      const { player } = this.run;
+      const dx = player.x - enemy.x;
+      const dy = player.y - enemy.y;
+      const along = dx * Math.cos(beam.angle) + dy * Math.sin(beam.angle);
+      const offset = dx * Math.sin(beam.angle) - dy * Math.cos(beam.angle);
+      const contact = along > 0 && Math.abs(offset) <= player.size + 18;
+      if (contact && !beam.contact) this.hurt(50, 'Alien King laser', true, true);
+      beam.contact = contact;
+      if (beam.elapsed >= 12) enemy.kingLaser = null;
+      return true;
     }
 
     fireAtPlayer(enemy, count) {
@@ -1825,6 +1841,18 @@
         this.notify('enemy-damage', { x: enemy.x, y: enemy.y, size: enemy.size, amount: absorbed, source: 'shield' });
         return;
       }
+      if (enemy.type === 'alienKing') {
+        if (source === 'trident') return;
+        if (!enemy.kingLaserUsed && enemy.hp - damage <= 1000) {
+          enemy.kingLaserUsed = true;
+          enemy.kingLaser = { charge: 1.4, elapsed: 0, angle: 0, contact: false };
+          enemy.tendrilCharge = null;
+          damage = Math.max(0, enemy.hp - 1000);
+          this.notify('wave', 'The Alien King · Laser charging');
+        } else if (enemy.kingLaser) {
+          damage = Math.min(damage, Math.max(0, enemy.hp - 1));
+        }
+      }
       enemy.hp -= damage;
       enemy.flash = .09;
       if (source !== 'asteroid') this.alienHit(enemy, source, damage);
@@ -2042,30 +2070,32 @@
       });
     }
 
-    hurt(damage, source = 'Enemy fire', damageOverTime = false) {
+    hurt(damage, source = 'Enemy fire', damageOverTime = false, bypassShields = false) {
       const run = this.run;
       const { player, boosts } = run;
       if (damage > 0) player.regenDelay = 5;
       if ((this.testing && (AG.qolActive(this.now()) ? this.testingInvulnerable : run.godMode)) || (!damageOverTime && player.invulnerable > 0) || damage <= 0) return;
-      for (const type of ['fortress', 'shield']) {
-        if (!boosts[type] || damage <= 0) continue;
-        const available = run.shieldHp[type] ?? BOOSTS[type].shieldHp;
-        const absorbed = Math.min(available, damage);
-        damage -= absorbed;
-        run.shieldHp[type] = available - absorbed;
-        if (run.shieldHp[type] <= 0) delete boosts[type];
-      }
-      if (damage <= 0) return;
-      const ability = this.nativeUltimateEnabled() ? run.ship.ability : null;
-      if (ability && damage > 0 && !run.aegisShield && run.aegisCooldown === 0) {
-        run.aegisShield = AG.aegisCapacity(run.ship) * this.snowflakeMultiplier();
-        this.notify('upgrade', ability.name + ' active');
-      }
-      if (ability && run.aegisShield > 0) {
-        const absorbed = Math.min(damage, run.aegisShield);
-        run.aegisShield -= absorbed;
-        damage -= absorbed;
-        if (run.aegisShield === 0) run.aegisCooldown = ability.interval;
+      if (!bypassShields) {
+        for (const type of ['fortress', 'shield']) {
+          if (!boosts[type] || damage <= 0) continue;
+          const available = run.shieldHp[type] ?? BOOSTS[type].shieldHp;
+          const absorbed = Math.min(available, damage);
+          damage -= absorbed;
+          run.shieldHp[type] = available - absorbed;
+          if (run.shieldHp[type] <= 0) delete boosts[type];
+        }
+        if (damage <= 0) return;
+        const ability = this.nativeUltimateEnabled() ? run.ship.ability : null;
+        if (ability && damage > 0 && !run.aegisShield && run.aegisCooldown === 0) {
+          run.aegisShield = AG.aegisCapacity(run.ship) * this.snowflakeMultiplier();
+          this.notify('upgrade', ability.name + ' active');
+        }
+        if (ability && run.aegisShield > 0) {
+          const absorbed = Math.min(damage, run.aegisShield);
+          run.aegisShield -= absorbed;
+          damage -= absorbed;
+          if (run.aegisShield === 0) run.aegisCooldown = ability.interval;
+        }
       }
       if (!damage) {
         if (!damageOverTime) player.invulnerable = .78;
@@ -2135,7 +2165,9 @@
       if (AG.trailsActive(cosmeticTime) && this.rollLoot(AG.WISP_TRAIL_ODDS)) {
         this.dropItem('wispTrail', enemy.x + 42, enemy.y + 15);
       }
-      if (AG.alienChestEvent(cosmeticTime) && this.rollLoot(1 / (5 * Math.max(1, enemy.waveEnemyCount ?? run.total)))) {
+      const siegeChest = run.mode === 'alienSiege';
+      const chestOdds = (siegeChest ? 3 : 1) / (5 * Math.max(1, enemy.waveEnemyCount ?? run.total));
+      if ((siegeChest || AG.alienChestEvent(cosmeticTime)) && this.rollLoot(chestOdds)) {
         this.dropItem('alienChest', enemy.x - 42, enemy.y + 15);
       }
       if (AG.snowSeason(cosmeticTime)) {
