@@ -20,11 +20,18 @@
     tripleCannon: { name: 'Triple Cannon', output: 'tripleCannon', gems: 35, pattern: ['nova', 'nova', 'nova', '', 'salvoAmmo', '', '', '', ''], shift: true },
     slimeCannon: { name: 'Slime Cannon', output: 'slimeCannon', gems: 3, ingredients: ['cannon', 'rocket', 'slime'] },
     radioactiveSmoke: { name: 'Radioactive Smoke Bomb', output: 'radioactiveSmoke', gems: 15, pattern: ['', 'nova', '', 'uranium', 'smokeBomb', 'uranium', '', '', ''] },
-    ship: { name: 'Alien Ship', event: true, gems: 60, pattern: ['alienCell', 'alienSerum', 'alienCell', 'alienCell', 'donor', 'alienCell', 'alienCell', 'alienMind', 'alienCell'] },
-    mind: { name: 'Alien Mind', event: true, gems: 5, pattern: Array(9).fill('alienCell') },
-    serum: { name: 'Alien Mind Serum', event: true, gems: 12, pattern: ['alienCell', 'alienCell', 'alienCell', 'alienCell', 'alienMind', 'alienCell', 'alienCell', 'alienCell', 'alienCell'] },
-    control: { name: 'Mind Control', event: true, gems: 10, ingredients: ['alienShip', 'alienSerum', 'alienMind'] }
+    ship: { name: 'Alien Ship', event: true, alien: true, gems: 60, pattern: ['alienCell', 'alienSerum', 'alienCell', 'alienCell', 'donor', 'alienCell', 'alienCell', 'alienMind', 'alienCell'] },
+    mind: { name: 'Alien Mind', event: true, alien: true, gems: 5, pattern: Array(9).fill('alienCell') },
+    serum: { name: 'Alien Mind Serum', event: true, alien: true, gems: 12, pattern: ['alienCell', 'alienCell', 'alienCell', 'alienCell', 'alienMind', 'alienCell', 'alienCell', 'alienCell', 'alienCell'] },
+    control: { name: 'Mind Control', event: true, alien: true, gems: 10, ingredients: ['alienShip', 'alienSerum', 'alienMind'] }
   };
+  function craftRecipeAvailable(spec, game, scope = 'normal') {
+    if (!spec || (spec.available && !spec.available(game))) return false;
+    if (!AG.alienRevampActive(game.now())) return Boolean(spec.event || AG.contentActive());
+    if (scope === 'alien') return spec.alien === true;
+    return !spec.alien && Boolean(spec.event || AG.contentActive());
+  }
+
   const BASE_SHIPS = { ...SHIPS };
   Object.assign(ITEMS, MATERIALS);
   for (const [id, icon] of Object.entries({
@@ -408,15 +415,17 @@
       return this.profile.unlocked.includes(id) ? (this.profile.copies[id] ?? 1) : 0;
     },
 
-    recipe(grid) {
+    recipe(grid, scope = 'normal') {
       if (!this.canVisitBase() || !Array.isArray(grid) || grid.length !== 9) return '';
-      const donor = grid[4];
-      const items = this.profile.materials;
-      if (items.alienCell >= 9 && RECIPES.mind.pattern.every((id, index) => grid[index] === id)) return 'mind';
-      if (items.alienMind > 0 && items.alienCell >= 8 && RECIPES.serum.pattern.every((id, index) => grid[index] === id)) return 'serum';
-      if (this.controlRecipeShip(grid)) return 'control';
-      if (this.shipCount(donor) && canAlienateShip(SHIPS[donor]) && items.alienMind > 0 && items.alienSerum > 0 && items.alienCell >= 6 &&
-          RECIPES.ship.pattern.every((id, index) => grid[index] === (id === 'donor' ? donor : id))) return 'ship';
+      if (craftRecipeAvailable(RECIPES.ship, this, scope)) {
+        const donor = grid[4];
+        const items = this.profile.materials;
+        if (items.alienCell >= 9 && RECIPES.mind.pattern.every((id, index) => grid[index] === id)) return 'mind';
+        if (items.alienMind > 0 && items.alienCell >= 8 && RECIPES.serum.pattern.every((id, index) => grid[index] === id)) return 'serum';
+        if (this.controlRecipeShip(grid)) return 'control';
+        if (this.shipCount(donor) && canAlienateShip(SHIPS[donor]) && items.alienMind > 0 && items.alienSerum > 0 && items.alienCell >= 6 &&
+            RECIPES.ship.pattern.every((id, index) => grid[index] === (id === 'donor' ? donor : id))) return 'ship';
+      }
       if (!AG.contentActive()) return '';
       const placed = Array.from(grid, id => id || '');
       const selected = placed.filter(Boolean);
@@ -424,7 +433,7 @@
       for (const id of selected) needed[id] = (needed[id] ?? 0) + 1;
       if (Object.entries(needed).some(([id, count]) => this.itemCount(id) < count)) return '';
       for (const [key, spec] of Object.entries(RECIPES)) {
-        if (!spec.output || (spec.available && !spec.available(this))) continue;
+        if (!spec.output || !craftRecipeAvailable(spec, this, scope)) continue;
         if (spec.pattern) {
           const matches = pattern => pattern.every((id, index) => id === placed[index]);
           if (matches(spec.pattern) || (spec.shift && matches(['', '', '', ...spec.pattern.slice(0, 6)]))) return key;
@@ -452,8 +461,8 @@
       return id;
     },
 
-    craft(grid) {
-      const recipe = this.recipe(grid);
+    craft(grid, scope = 'normal') {
+      const recipe = this.recipe(grid, scope);
       if (!recipe) return '';
       const profile = this.profile;
       const donor = grid[4];
@@ -855,5 +864,5 @@
     }
   });
 
-  Object.assign(AG, { createAlien, canAlienateShip, MODES, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, alienEggTotals, alienChestRewards, sealedAlienChestTotals, syncShips });
+  Object.assign(AG, { createAlien, canAlienateShip, MODES, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, craftRecipeAvailable, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, alienEggTotals, alienChestRewards, sealedAlienChestTotals, syncShips });
 })();

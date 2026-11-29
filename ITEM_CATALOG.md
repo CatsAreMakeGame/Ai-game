@@ -111,6 +111,8 @@ A Legendary-or-higher upgrade that appears in both the Upgrade Crate and Upgrade
 
 ## Crafting
 
+From the Alien Event Revamp, use **Alien Event → Alien Crafter** for Alien Ship, Alien Mind, Alien Mind Serum and Mind Control. The main menu **Crafter** handles standard recipes, including Snow Crystal when seasonal crafting opens.
+
 | Recipe | Ingredients / layout |
 | --- | --- |
 | Twin Cannon | Nova Emitter / Blast Missile / Nova Emitter · — / Quickload Cache / — · — / — / — (can shift down one row), plus 15 Star Gems |
@@ -138,7 +140,7 @@ A Legendary-or-higher upgrade that appears in both the Upgrade Crate and Upgrade
 - **Golden Trident:** Legendary single-use item-slot weapon from quest 20 with a 100-second cooldown between uses. Works on any wave. Golden arcs halve the health of spawned enemies and briefly display damage and health bars. Wave 50 spawns its bosses and regular enemies together. On that wave it can fire once, destroying every other hostile and exposing the lead Nexus Overlord’s core. The lead Nexus Overlord gets 10× max health and refills to full, deals 2× damage, moves twice as fast, and doubles projectile count, speed, and firing rate. Its 500 HP shield blocks hull damage and refreshes every 30 seconds. Every 10 percentage points of hull lost summons three escorts. At 50% it fires a 3-second barrage, followed by a 5-second barrage at 10%. Its defeat drops three Alien Chests and one random Premium Shop crate in addition to its Energy Core.
 - **Energy Core:** Mythical material with the original vector pack Power Cell 1 icon. Drops from the lead Nexus Overlord after Golden Trident exposure. Catch it before it falls offscreen. Wave 50 waits for the core to be caught or leave the playfield.
 - **Quest Supernova:** Once Premium Shop stock ends on 1 December, claim a Supernova for 1 Energy Core after completing all 30 quests on the same Melbourne day. 24-hour cooldown between claims.
-- **Snow Crystal recipe:** Appears in Event Recipes from 1 December 2026 onward.
+- **Snow Crystal recipe:** Appears in the main-menu Crafter’s Recipes from 1 December 2026 onward.
 
 ## Quest and gift payouts
 

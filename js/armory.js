@@ -13,6 +13,7 @@
     "crates": "Items/Crate/Crate 256.png",
     "flagship": "Currency/Star Gem/Star Gem 256.png",
     "recipes": "Items/Book/Book 256.png",
+    "alienRecipes": "Items/Book/Book Green 256.png",
     "keybinds": "Technology/Keyboard Key/Keyboard Key 256.png",
     "inventory": "Clothing/Backpack/Backpack 256.png",
     "shop": "General/Shopping Basket/Shopping Basket Green 256.png",
@@ -311,11 +312,20 @@
   }
 
   function renderCraft({ game, state, element, button, body, refresh }) {
-    const available = id => AG.itemAvailable(id) ? game.itemCount(id) : 0;
-    const recipesAvailable = Object.entries(AG.RECIPES).filter(([, spec]) => (!spec.available || spec.available(game)) && (spec.event || AG.contentActive()));
+    const scope = state.alienEventView ? 'alien' : 'normal';
+    const split = AG.alienRevampActive(game.now());
+    const available = id => AG.itemAvailable(id, game.now()) ? game.itemCount(id) : 0;
+    const recipesAvailable = Object.entries(AG.RECIPES).filter(([, spec]) => AG.craftRecipeAvailable(spec, game, scope));
     const parts = new Set(recipesAvailable.flatMap(([, recipe]) => recipe.pattern ?? recipe.ingredients));
-    const choices = [...game.profile.unlocked, ...parts].filter(id =>
+    const donors = split && scope === 'normal' ? [] : game.profile.unlocked;
+    const choices = [...donors, ...parts].filter(id =>
       ITEMS[id] && available(id) && (!SHIPS[id] || SHIPS[id].alien || AG.canAlienateShip(SHIPS[id])));
+    if (split && state.craftScope !== scope) {
+      state.grid = state.grid.map(id => choices.includes(id) ? id : '');
+      state.missing = [];
+      state.ingredient = '';
+      state.craftScope = scope;
+    }
     const category = state.ingredientTab ?? 'ships';
     const categoryFor = id => SHIPS[id] ? 'ships' : UPGRADES[id] ? 'upgrades' : 'items';
     const grid = element('div', '', 'craft-grid');
@@ -364,7 +374,7 @@
     if (!ingredients.children.length) ingredients.append(element('p', 'No ingredients available in this tab.', 'panel-note'));
     bank.append(tabs, ingredients);
     layout.append(grid, bank);
-    if (game.profile.bestPilotLevel >= 10) {
+    if (game.profile.bestPilotLevel >= 10 && recipesAvailable.length) {
       const controls = element('div', '', 'recipe-autofill');
       const recipes = element('select');
       recipes.setAttribute('aria-label', 'Recipe to autofill');
@@ -373,7 +383,8 @@
         option.value = id;
         recipes.append(option);
       }
-      recipes.value = state.autofillRecipe ?? 'ship';
+      const preferred = state.autofillRecipe ?? 'ship';
+      recipes.value = recipesAvailable.some(([id]) => id === preferred) ? preferred : recipesAvailable[0][0];
       const ships = element('select');
       ships.setAttribute('aria-label', 'Spaceship for recipe');
       function shipChoices() {
@@ -412,7 +423,7 @@
       }));
       body.append(controls);
     }
-    const recipe = game.recipe(state.grid);
+    const recipe = game.recipe(state.grid, scope);
     const label = recipe === 'ship' ? 'Consume ' + AG.itemName(state.grid[4]) + ' and craft Alien Ship' :
       recipe === 'mind' ? 'Craft Alien Mind' : recipe === 'serum' ? 'Craft Alien Mind Serum' :
         recipe === 'control' ? 'Add Mind Control' : recipe ? 'Craft ' + AG.RECIPES[recipe].name : 'Craft';
@@ -424,7 +435,7 @@
     }
     const actions = element('div', '', 'home-actions');
     actions.append(button(recipe ? label + ' · ' + recipeCostLabel(recipe) : label, () => {
-      const id = game.craft(state.grid);
+      const id = game.craft(state.grid, scope);
       if (id) { state.grid.fill(''); state.missing = []; state.ingredient = ''; }
       state.result = id ? AG.itemName(id) + (recipe === 'control' ? ' gained Mind Control.' : ' added to Inventory.') : 'Check the ingredients in the grid.';
       refresh();
@@ -464,17 +475,22 @@
   }
 
   function renderRecipes(body, element, button, game, state, refresh) {
+    const split = AG.alienRevampActive(game.now());
+    const scope = state.alienEventView ? 'alien' : 'normal';
     const activeTab = state.recipeTab ?? (AG.contentActive() ? 'normal' : 'event');
-    const tabs = element('div', '', 'inventory-tabs');
-    tabs.setAttribute('role', 'group');
-    tabs.setAttribute('aria-label', 'Recipe categories');
-    for (const [id, label] of [['normal', 'Normal'], ['event', 'Event']]) {
-      const tab = button(label, () => { state.recipeTab = id; refresh(); });
-      tab.setAttribute('aria-pressed', String(activeTab === id));
-      tabs.append(tab);
+    if (!split) {
+      const tabs = element('div', '', 'inventory-tabs');
+      tabs.setAttribute('role', 'group');
+      tabs.setAttribute('aria-label', 'Recipe categories');
+      for (const [id, label] of [['normal', 'Normal'], ['event', 'Event']]) {
+        const tab = button(label, () => { state.recipeTab = id; refresh(); });
+        tab.setAttribute('aria-pressed', String(activeTab === id));
+        tabs.append(tab);
+      }
+      body.append(tabs);
     }
     const list = element('div', '', 'recipe-list');
-    body.append(tabs, list);
+    body.append(list);
     const ships = Object.keys(AG.BASE_SHIPS).filter(id => AG.itemAvailable(id) && AG.canAlienateShip(SHIPS[id]));
     const example = ships.includes(game.profile.ship) ? game.profile.ship : ships[0];
     const alienExample = game.profile.unlocked.find(id => SHIPS[id].alien) ?? example;
@@ -490,8 +506,8 @@
     const recipes = Object.entries(AG.RECIPES).sort(([a], [b]) => order *
       (rank(a) - rank(b) || AG.recipeCost(a).gems - AG.recipeCost(b).gems));
     for (const [key, recipe] of recipes) {
-      if (recipe.available && !recipe.available(game)) continue;
-      if (Boolean(recipe.event) !== (activeTab === 'event') || (!recipe.event && !AG.contentActive())) continue;
+      if (!AG.craftRecipeAvailable(recipe, game, scope)) continue;
+      if (!split && Boolean(recipe.event) !== (activeTab === 'event')) continue;
       const card = element('article', '', 'recipe-card');
       card.style.setProperty('--recipe-rarity', RARITIES[recipeRarity(key, key === 'control' ? alienExample : example)]);
       card.append(element('h3', recipe.name));
@@ -1305,7 +1321,8 @@
       footer();
     } else if (kind === 'craft') {
       renderCraft({ game, state, element, button, body, refresh });
-      body.append(menuIcon(button('Recipes', () => open('recipes')), 'recipes'));
+      const bookIcon = state.alienEventView && AG.alienRevampActive(game.now()) ? 'alienRecipes' : 'recipes';
+      body.append(menuIcon(button('Recipes', () => open('recipes')), bookIcon));
       footer();
     } else if (kind === 'recipes') {
       renderRecipes(body, element, button, game, state, refresh);
