@@ -1,11 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+  <title>Alien Egg</title>
   <defs>
-    <linearGradient id="shell" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#cdfb91"/><stop offset=".5" stop-color="#65c998"/><stop offset="1" stop-color="#237e86"/>
-    </linearGradient>
+    <clipPath id="shell">
+      <path d="M40 6C53 6 69 29 72 46c4 18-8 28-32 28S4 64 8 46C11 29 27 6 40 6Z"/>
+    </clipPath>
   </defs>
-  <path d="M40 7c12 0 25 19 29 35 5 20-7 31-29 31S6 62 11 42C15 26 28 7 40 7Z" fill="url(#shell)" stroke="#163245" stroke-width="4"/>
-  <path d="m42 21-9 16 11 6-7 13m7-13 12-5" fill="none" stroke="#e7ffd7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M18 53c3 6 8 10 15 12m27-11-5 6" fill="none" stroke="#167a7e" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="27" cy="31" r="3" fill="#edffcd"/><circle cx="51" cy="28" r="2" fill="#edffcd"/>
+  <path d="M40 6C53 6 69 29 72 46c4 18-8 28-32 28S4 64 8 46C11 29 27 6 40 6Z" fill="#a1ed51"/>
+  <g clip-path="url(#shell)">
+    <path d="M55 14c10 15 10 29 7 38-4 13-16 18-32 16-10-1-16-5-21-8 5 12 20 19 41 18s33-16 29-34C75 27 63 16 55 14Z" fill="#39a86f"/>
+    <path d="M36 13c-8 2-15 10-19 18" fill="none" stroke="#e8ffae" stroke-width="5" stroke-linecap="round"/>
+    <path d="M11 40 23 43 30 37 37 44 46 34 54 40 69 36 72 44 57 49 46 45 39 56 30 47 24 51 8 45Z" fill="#4a2867" stroke="#262036" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="m14 43 10 4 6-5 8 8 9-10 8 5 12-4" fill="none" stroke="#f3a7ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M50 19c5-1 10 5 8 9-2 4-8 3-11-1-2-4 0-7 3-8Z" fill="#9650bd" stroke="#55327a" stroke-width="2.2"/>
+    <path d="M26 53c6 0 9 6 5 10-4 4-12 1-12-4 0-3 3-6 7-6Z" fill="#9650bd" stroke="#55327a" stroke-width="2.2"/>
+    <path d="M52 54c4-2 8 1 8 4 0 4-5 7-9 5-4-2-3-7 1-9Z" fill="#7951af" stroke="#55327a" stroke-width="2.1"/>
+    <circle cx="38" cy="27" r="3" fill="#6ab95d"/>
+    <circle cx="44" cy="64" r="2.4" fill="#70cf6a"/>
+  </g>
+  <path d="M40 6C53 6 69 29 72 46c4 18-8 28-32 28S4 64 8 46C11 29 27 6 40 6Z" fill="none" stroke="#25203b" stroke-width="4" stroke-linejoin="round"/>
 </svg>

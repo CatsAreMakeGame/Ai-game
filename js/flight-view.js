@@ -695,7 +695,7 @@
           }
         } else if (AG.SHIPS[drop.type]) {
           if (!this.drawSprite(loadSprite(shipPath(drop.type)), 17)) disc(ctx, 0, 0, 8, AG.SHIPS[drop.type].color);
-        } else if (!this.sprite(drop.type, 16)) {
+        } else if (drop.type === 'alienEgg' ? !this.drawSprite(loadSprite(item.icon), 16) : !this.sprite(drop.type, 16)) {
           const shape = item.slot ? [[-10, -15], [10, -15], [17, 0], [10, 15], [-10, 15], [-17, 0]] :
             [[0, -15], [15, 0], [0, 15], [-15, 0]];
           polygon(ctx, shape, AG.RARITIES[item.rarity ?? 'common']);

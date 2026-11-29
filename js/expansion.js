@@ -94,7 +94,11 @@
   }
   ITEMS.coreRegen.icon = ITEMS.energyCore.icon;
   ITEMS.alienToken.icon = 'icons/game-icons/items/alien_token.svg';
-  ITEMS.alienEgg.icon = 'icons/game-icons/items/alien_egg.svg';
+  Object.defineProperty(ITEMS.alienEgg, 'icon', {
+    enumerable: true,
+    get: () => AG.alienRevampActive(AG.game?.now()) ? 'icons/game-icons/items/alien_egg.svg?v=cartoon' :
+      'icons/game-icons/items/alien_egg_classic.svg'
+  });
   const clone = value => JSON.parse(JSON.stringify(value));
   const checkpointKeys = ['level', 'xp', 'score', 'energy', 'shieldHp', 'shieldCooldowns', 'escaped', 'deployed', 'serumCooldown', 'total', 'spawned', 'resolved', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
   const eventActive = (time = Date.now()) => time < EVENT_END;
