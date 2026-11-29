@@ -260,8 +260,6 @@
       $('home-gems').title = gems.toLocaleString();
       const release = $('update-time');
       const wallTime = game.now();
-      const workshop = $('workshop-banner');
-      workshop.hidden = wallTime < AG.WORKSHOP_START || wallTime >= AG.WORKSHOP_START + 2 * 86400000;
       const christmasLive = AG.snowSeason(wallTime);
       const target = christmasLive ? AG.SNOW_END : AG.SNOW_START;
       const datetime = new Date(target).toISOString();
@@ -318,7 +316,8 @@
     if (now >= rewardUntil && now < creditUntil) setText(alert, '+' + AG.formatCurrency(creditBatch) + ' credits');
     if (boss) {
       setText($('boss-name'), AG.BOSSES[boss.type].name);
-      setText($('boss-hp'), boss.hp.toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' / ' + boss.maxHp.toLocaleString() + ' HP');
+      setText($('boss-hp'), boss.hp.toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' / ' + boss.maxHp.toLocaleString() + ' HP' +
+        (boss.coreShield > 0 ? ' · Shield ' + Math.ceil(boss.coreShield) + '/500' : ''));
       const health = $('boss-health');
       health.max = boss.maxHp;
       health.value = boss.hp;
@@ -354,7 +353,7 @@
       const slot = $('flight-boost-' + i);
       const ready = game.boostSlotOpen(i);
       slot.disabled = Boolean(panelKind) || !ready || !id || !game.canUseBoost(id);
-      const cooldown = game.itemCooldownsSkipped() ? 0 : id === 'snowCrystal' ? run.snowCooldown : id === 'goldenTrident' ? run.tridentCooldown : 0;
+      const cooldown = game.itemCooldownsSkipped() ? 0 : id === 'snowCrystal' ? run.snowCooldown : id === 'goldenTrident' ? run.tridentCooldown : id === 'alienSerum' ? run.serumCooldown : 0;
       const caption = !ready ? 'Lv ' + [1, 5, 10][i] : cooldown > 0 ? Math.ceil(cooldown) + 's' : id ? '×' + game.itemCount(id) : 'Empty';
       if (slot.dataset.item !== (ready ? id : 'locked')) {
         slot.dataset.item = ready ? id : 'locked';
@@ -375,6 +374,7 @@
     rim.style.setProperty('--shield', run.aegisShield > 0 ? Math.max(.17, run.aegisShield / AG.aegisCapacity(run.ship)) :
       run.boosts.shield || run.boosts.fortress ? .65 : 0);
     rim.classList.toggle('nova-rim', run.aegisShield > 0);
+    rim.classList.toggle('fortress-rim', Boolean(run.boosts.fortress));
     rim.classList.toggle('critical-health', health < .1);
     setText($('hull-value'), Number(run.player.hp.toFixed(1)) + '/' + maxHull);
     setText($('level'), 'LV ' + run.level);
@@ -604,15 +604,16 @@
     normalReturn = null;
   }
 
-  function appendMilestoneRewards(rewards) {
-    if (!rewards?.length) return;
+  function appendRewardList(title, rewards) {
+    body.append(element('h3', title));
+    if (!rewards?.length) { body.append(element('p', 'None collected.', 'panel-note')); return; }
     const list = element('ul', '', 'milestone-results');
     for (const [id, amount] of rewards) {
       const row = element('li');
       row.append(AG.itemGraphic(id), element('span', AG.itemName(id)), element('strong', '×' + amount.toLocaleString()));
       list.append(row);
     }
-    body.append(element('h3', 'Milestone rewards'), list);
+    body.append(list);
   }
 
   function drawPanel(restoreFocus = false) {
@@ -633,12 +634,14 @@
       setText(title, 'Rewards');
       const ended = ['gameover', 'victory', 'quit'].includes(game.state);
       const earned = ended ? (game.run?.milestoneRewards ?? []) : Object.entries(game.profile.lastRewards);
-      if (earned.length) appendMilestoneRewards(earned);
-      else body.append(element('p', 'End a run to collect rewards based on the wave you reached.', 'panel-note'));
+      const drops = ended ? game.run?.stats.drops : game.profile.lastDropRewards;
+      appendRewardList('Battlefield loot', Object.entries(drops ?? {}));
+      appendRewardList('Milestone rewards', earned);
       body.append(button('Back', dismiss));
     } else if (panelKind === 'queuedRewards') {
       setText(title, 'Previous run ended');
-      appendMilestoneRewards(abandonedRewards);
+      appendRewardList('Battlefield loot', Object.entries(game.profile.lastDropRewards));
+      appendRewardList('Milestone rewards', abandonedRewards);
       body.append(button('Launch', start, { primary: true }), button('Main menu', showHome));
     } else if (panelKind === 'tutorial') {
       setText(title, 'Flight training');
@@ -801,7 +804,8 @@
           'Bosses defeated · ' + (bosses || 'None'), 'Star Gems collected · ' + AG.formatCurrency(stats.gems),
           'Rarest pickup · ' + (stats.rarest ? AG.itemName(stats.rarest) : 'None')]) if (entry) summary.append(element('li', entry));
         body.append(summary);
-        appendMilestoneRewards(game.run.milestoneRewards);
+        appendRewardList('Battlefield loot', Object.entries(stats.drops ?? {}));
+        appendRewardList('Milestone rewards', game.run.milestoneRewards);
         actions.append(button('Launch again', () => navigate('launchMode'), { primary: true }),
           button('Rewards', () => navigate('rewards')));
       }

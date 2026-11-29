@@ -242,7 +242,7 @@
       const damageInput = element('input');
       damageInput.type = 'number';
       damageInput.min = '0';
-      damageInput.step = '1';
+      damageInput.step = 'any';
       damageInput.value = String(game.shotDamage());
       damageLabel.append(damageInput);
       const damageStatus = element('p', run.testDamage == null ? 'Automatic damage' : 'Testing override active', 'admin-status');
@@ -250,7 +250,7 @@
       damage.append(damageLabel);
       actions(damage, button('Set damage', () => {
         if (!game.setTestDamage(damageInput.valueAsNumber)) {
-          damageStatus.textContent = 'Enter a whole number of zero or more.';
+          damageStatus.textContent = 'Enter a non-negative damage value.';
           damageInput.focus();
           return;
         }

@@ -434,6 +434,7 @@
   }
 
   function recipeRarity(id, ship) {
+    if (id === 'ship') return 'godly';
     const result = AG.RECIPES[id]?.output ?? ({ mind: 'alienMind', serum: 'alienSerum' })[id] ?? ship;
     return ITEMS[result]?.rarity ?? 'common';
   }
@@ -538,6 +539,11 @@
     return (rank < 0 ? AG.SHIP_ORDER.length : rank) - (ship.alien ? .25 : 0);
   }
 
+  function confirmPremiumPurchase(game, name, price) {
+    return price === 0 || game.hasAlienToken() ||
+      window.confirm('Are you sure you want to purchase ' + name + ' for ' + price.toLocaleString() + ' Star Gems?');
+  }
+
   function renderCrateShop(game, state, element, button, refresh) {
     const shelf = element('div', '', 'shop-crates');
     const flash = state.crateFlash;
@@ -573,6 +579,7 @@
           refresh();
           return;
         }
+        if (!confirmPremiumPurchase(game, count.toLocaleString() + ' × ' + crate.name, current.price)) return;
         if (!(current.introductory ? game.buyIntroShipCrate() : game.buyCrates(id, count, current.price))) return refresh();
         state.result = count.toLocaleString() + (count === 1 ? ' crate saved in Inventory.' : ' crates saved in Inventory.');
         state.crateFlash = id;
@@ -598,7 +605,7 @@
       }
       if (!AG.balanceActive(game.now()) && id === 'shipCrate' && AG.launchDealsActive(game.now()) && !game.profile.shipCrateOfferUsed) {
         const offer = button('One-time offer · ' + AG.SHIP_CRATE_OFFER_PRICE + ' Star Gem', () => {
-          if (!game.buyIntroShipCrate()) return;
+          if (!confirmPremiumPurchase(game, crate.name, AG.SHIP_CRATE_OFFER_PRICE) || !game.buyIntroShipCrate()) return;
           state.result = 'Spaceship Crate saved in Inventory.';
           state.crateFlash = id;
           refresh();
@@ -663,7 +670,7 @@
           refresh();
         }, { primary: true });
         const update = () => {
-          const remaining = Math.max(0, Math.ceil((nextAt - game.now()) / 1000));
+          const remaining = game.hasAlienToken() ? 0 : Math.max(0, Math.ceil((nextAt - game.now()) / 1000));
           const text = remaining ? 'Ready in ' + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0') : 'Claim free gift';
           if (claim.textContent !== text) claim.textContent = text;
           claim.disabled = remaining > 0 || !game.canVisitBase();
@@ -767,7 +774,7 @@
       const tile = button('', event => {
         state.selectedItem = state.selectedItem === id ? '' : id;
         for (const [key, entry] of tileChoices) entry.tile.setAttribute('aria-pressed', String(key === state.selectedItem));
-        if (!Object.hasOwn(CRATES, id) || event.pointerType === 'touch' || event.detail === 0) showActions(event);
+        if (event.pointerType === 'touch') showActions(event);
       });
       if (doubleClick) tile.addEventListener('dblclick', doubleClick);
       if (action) {
@@ -783,10 +790,8 @@
       itemHover(tile, id, false);
       tile.setAttribute('aria-label', AG.itemName(id) + ', ' + rarity + ', quantity ' + (count || 1));
       tile.append(graphic(id), element('b', '×' + (count || 1).toLocaleString(), 'inventory-count'));
-      if (AG.isFlightItem(id)) {
-        tile.draggable = true;
-        tile.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', id));
-      }
+      tile.draggable = true;
+      tile.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', id));
       tiles.append(tile);
       tileChoices.set(id, { tile, action });
     }
@@ -933,6 +938,7 @@
         savings.value = Math.min(profile.gems, savings.max);
         savings.setAttribute('aria-label', 'Star Gems saved toward next Supernova');
         const buy = button((Number.isSafeInteger(price) ? gemLabel(price) : 'Maximum price'), () => {
+          if (!confirmPremiumPurchase(game, ship.name, price)) return;
           if (game.unlockFlagship('supernova', price)) state.result = 'Supernova acquired. Equip it in Inventory.';
           refresh();
         }, { primary: true, disabled: !game.canUnlockFlagship('supernova') });
@@ -976,6 +982,7 @@
           const wait = element('p', '', 'panel-note');
           let price = game.premiumUpgradePrice(id);
           const buy = button(gemLabel(price), () => {
+            if (!confirmPremiumPurchase(game, item.name, price)) return;
             if (game.buyPremiumUpgrade(id, price)) state.result = item.name + ' purchased.';
             refresh();
           }, { primary: true, disabled: !game.canBuyPremiumUpgrade(id) });
@@ -1003,7 +1010,7 @@
           trailShop.setAttribute('aria-labelledby', trailTitle.id);
           for (const id of ['bubbleTrail', 'rainbowTrail']) {
             card(id, AG.TRAILS[id].description, trailPurchase(id, () => game.premiumTrailPrice(id),
-              () => game.canBuyPremiumTrail(id), price => game.buyPremiumTrail(id, price), gemLabel), game.itemCount(id));
+              () => game.canBuyPremiumTrail(id), price => confirmPremiumPurchase(game, AG.itemName(id), price) && game.buyPremiumTrail(id, price), gemLabel), game.itemCount(id));
           }
           trailShop.append(trailTitle, cards);
           body.append(trailShop);
@@ -1027,7 +1034,8 @@
           quantity.setAttribute('aria-label', crate.name + ' purchase quantity');
           const buy = button('Buy', () => {
             const count = quantity.valueAsNumber;
-            if (!game.buyCrates(id, count)) return;
+            const price = game.cratePurchasePrice(id, count);
+            if (!confirmPremiumPurchase(game, count + ' × ' + crate.name, price) || !game.buyCrates(id, count, price)) return;
             state.result = count.toLocaleString() + ' crates saved in Inventory.';
             refresh();
           }, { disabled: limit < 1 });
@@ -1094,6 +1102,7 @@
             state.selectedUpgrade = id;
             open('shipPicker', { part: id });
           });
+          outfit.classList.add('context-upgrade-use');
           if (state.selectedUpgrade === id) outfit.setAttribute('aria-pressed', 'true');
           card(id, UPGRADES[id].description, outfit, profile.upgrades[id]);
         }
@@ -1201,7 +1210,7 @@
             controls.append(quantity, button('Open', () => openBatch(quantity.valueAsNumber), { primary: true }),
               button('Open all', () => openBatch(limit)));
           }
-          card(id, '', controls, count);
+          card(id, '', controls, count, () => openBatch(1));
         }
       }
       {

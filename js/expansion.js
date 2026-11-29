@@ -5,7 +5,7 @@
   const MODES = { easy: 20, medium: 30, hard: 50, endless: MAX_WAVE };
   const EVENT_END = Date.parse('2026-12-01T00:00:00+11:00');
   const MATERIALS = {
-    alienToken: { name: 'Alien Token', rarity: 'godly', glyph: '◈', description: 'Redeem one of each eligible Star Gem shop option free per Melbourne calendar day for 72 hours. Shop stock and purchase cooldowns still apply.' },
+    alienToken: { name: 'Alien Token', rarity: 'godly', glyph: '◈', description: 'Redeem one of each eligible Star Gem shop option free per Melbourne calendar day for 72 hours. Skips daily gift timers and bypasses each eligible shop cooldown once per day. Supernova retirement still applies.' },
     energyCore: { name: 'Energy Core', rarity: 'mythical', glyph: '◉', description: 'Redeem it for Supernova in Quests, or use it to fill your energy and regenerate 4 hull per second for 15 seconds.' },
     snowflake: { name: 'Snowflake', rarity: 'common', glyph: '❄', description: 'Craft five into a Snow Crystal, or use one in flight for a 5% combat stat boost for 5 seconds. Energy is unaffected.' },
     slime: { name: 'Slime', rarity: 'common', glyph: '●', description: 'Dropped by green Grunts. Used to craft a Slime Cannon.' },
@@ -43,16 +43,16 @@
   "energyCore": "General/Power Cell/Power Cell 1 256.png",
   "snowflake": "Nature/Snowflake/Snowflake 256.png",
   "wispTrail": "Nature/Cloud/Cloud 256.png",
-  "rocketTrail": "Transport/Rocket/Rocket 2 256.png",
+  "rocketTrail": "Nature/Fire/Fire 256.png",
   "bubbleTrail": "Nature/Bubble/Bubble Blue 256.png",
   "rainbowTrail": "Nature/Rainbow/Rainbow 256.png",
-  "christmasTrail": "Holiday/Candy Cane/Candy Cane 256.png",
+  "christmasTrail": "Holiday/Christmas Tree/Christmas Tree 256.png",
   "snowCrystal": "Materials/Ice/Ice 256.png",
   "goldenTrident": "Weapons/Trident/Trident 256.png",
   "energyOverdrive": "General/Lightning Bolt/Lightning Bolt Purple 256.png",
   "rapidFire": "UI/Arrow/Arrow Up 256.png",
   "doubleDamage": "General/Sparkle/Sparkle 256.png",
-  "vector": "Transport/Rocket/Rocket 2 256.png",
+  "vector": "General/Power Cell/Power Cell 3 256.png",
   "wings": "Items/Wing/Wing 256.png",
   "carbon": "Items/Wing/Wing Purple 256.png",
   "booster": "General/Settings/Gear 256.png",
@@ -88,7 +88,7 @@
   ITEMS.coreRegen.icon = ITEMS.energyCore.icon;
   ITEMS.alienToken.icon = 'icons/ui/alien_token.svg';
   const clone = value => JSON.parse(JSON.stringify(value));
-  const checkpointKeys = ['level', 'xp', 'score', 'energy', 'total', 'spawned', 'resolved', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
+  const checkpointKeys = ['level', 'xp', 'score', 'energy', 'serumCooldown', 'total', 'spawned', 'resolved', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
   const eventActive = (time = Date.now()) => time < EVENT_END;
   const mainBoss = wave => wave >= 10 && wave % 10 === 0 ? Object.keys(BOSSES)[Math.min(wave / 10 - 1, 4)] : null;
 
@@ -240,7 +240,7 @@
 
   function recipeCost(id) {
     const gems = RECIPES[id]?.gems ?? 0;
-    const step = gems >= 20 ? 5000 : gems >= 10 ? 500 : 1;
+    const step = gems >= 20 ? 5000 : gems >= 10 ? 500 : 250;
     return { gems, credits: Math.round(4000 * gems / (7 * step)) * step };
   }
 
@@ -271,7 +271,7 @@
       run.drops.forEach((drop, id) => { drop.checkpointId = id; });
       this.profile.checkpoint = clone({
         wave: run.wave, mode: run.mode, shipId: run.shipId, breakTime: run.breakTime,
-        player: { x: run.player.x, y: run.player.y, hp: run.player.hp },
+        player: { x: run.player.x, y: run.player.y, hp: run.player.hp, regenDelay: run.player.regenDelay },
         anchors: run.tendrils.map(({ anchorX, anchorY }) => ({ anchorX, anchorY })),
         allies: run.enemies.filter(enemy => enemy.allied).map(({ grips, freed, ...enemy }) => enemy),
         ...Object.fromEntries(checkpointKeys.map(key => [key, run[key]]))
@@ -437,7 +437,7 @@
       return this.gemPurchasePrice(id, SHIPS[id]?.gemPrice * 2 ** this.profile.flagshipPurchases);
     },
     flagshipWait() {
-      return this.premiumWait(this.profile.flagshipTime, this.profile.flagshipPurchases);
+      return this.alienTokenFree('supernova') ? 0 : this.premiumWait(this.profile.flagshipTime, this.profile.flagshipPurchases);
     },
 
     grantEverything() {
@@ -580,6 +580,7 @@
         else this.gainEnergy(.5 * dt, Math.min(100, run.energyCap));
       }
       if (run.energy <= 1e-8 && run.tendrils.length) while (this.retractTendril()) {}
+      run.serumCooldown = Math.max(0, (run.serumCooldown ?? 0) - dt);
       if (run.ship.mindControl && run.mindCooldown > 0) {
         run.mindCooldown = Math.max(0, run.mindCooldown - dt);
         if (run.mindCooldown === 0) this.notify('upgrade', 'Mind control ready · select an enemy');
@@ -671,10 +672,13 @@
       enemy.joinedAtY = enemy.y;
       enemy.controlOrder = ++run.controlSequence;
       enemy.allied = true;
-      enemy.alliedFor = BOSSES[enemy.type] ? 8 : null;
+      enemy.frozen = enemy.slimeTime = enemy.poisonTime = 0;
+      enemy.regenDelay = 5;
+      enemy.alliedFor = BOSSES[enemy.type] ? 60 : null;
       if (enemy.bornWave === run.wave) run.resolved++;
       if (serum) {
         run.serumAim = false;
+        run.serumCooldown = 20;
         this.profile.materials.alienSerum--;
         this.recordQuest('boosts');
         this.save();
@@ -709,6 +713,9 @@
         }
       }
 
+      const regenDelay = enemy.regenDelay ?? 5;
+      enemy.regenDelay = Math.max(0, regenDelay - dt);
+      if (regenDelay < dt) enemy.hp = Math.min(enemy.maxHp, enemy.hp + enemy.maxHp * .01 * (dt - regenDelay));
       const allies = run.enemies.filter(entry => entry.allied);
       const index = allies.indexOf(enemy);
       const offset = (index % 2 === 0 ? -1 : 1) * (52 + 27 * Math.floor(index / 2));

@@ -609,6 +609,15 @@
       }
       for (const enemy of run.enemies) {
         this.enemy(enemy);
+        if (enemy.coreShield > 0) {
+          ctx.save();
+          ctx.strokeStyle = '#79eaff';
+          ctx.lineWidth = 2 + 3 * enemy.coreShield / 500;
+          ctx.beginPath();
+          ctx.arc(enemy.x, enemy.y, enemy.size + 10, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         if (enemy.coreCharged) {
           ctx.save();
           ctx.translate(enemy.x, enemy.y);
@@ -660,9 +669,10 @@
         const item = AG.ITEMS[drop.type];
         ctx.save();
         ctx.translate(drop.x, drop.y);
-        if (drop.type === 'alienChest' || AG.CRATES[drop.type] || ['legendary', 'mythical', 'godly'].includes(item.rarity)) {
+        if (drop.chestReward || drop.type === 'alienChest' || AG.CRATES[drop.type] || ['legendary', 'mythical', 'godly'].includes(item.rarity)) {
           const pulse = .5 + .5 * Math.sin(this.time * 6 + drop.x);
-          const light = drop.type === 'snowman' ? '#fff' : AG.RARITIES[item.rarity ?? 'legendary'];
+          const light = drop.chestReward && drop.type === 'credit' ? '#ffca62' : drop.chestReward && drop.type === 'gem' ? '#7deaff' :
+            drop.type === 'snowman' ? '#fff' : AG.RARITIES[item.rarity ?? 'legendary'];
           ctx.globalAlpha = .22 + pulse * .25;
           ctx.shadowColor = light;
           ctx.shadowBlur = 15;

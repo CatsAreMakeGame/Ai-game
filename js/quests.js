@@ -133,13 +133,18 @@
       const targets = run.enemies.filter(enemy => !enemy.allied);
       run.coreBeam = { x: run.player.x, y: run.player.y, targets, life: .85 };
       if (boss) {
-        boss.damageScale = (boss.damageScale ?? run.diff.damage) * 1.5;
+        boss.damageScale = (boss.damageScale ?? run.diff.damage) * 2;
+        boss.maxHp *= 10;
+        boss.hp = boss.maxHp;
         boss.coreCharged = true;
+        boss.coreShield = 500;
+        boss.coreShieldIn = 30;
+        boss.fireIn /= 2;
       }
       for (let index = run.enemies.length - 1; index >= 0; index--) {
         const enemy = run.enemies[index];
-        if (enemy.allied) continue;
-        const damage = boss && enemy !== boss ? enemy.hp : enemy.hp / 2;
+        if (enemy.allied || enemy === boss) continue;
+        const damage = boss ? enemy.hp : enemy.hp / 2;
         if (!boss) enemy.tridentBar = { time: 1, before: enemy.hp / enemy.maxHp };
         this.hitEnemy(index, damage, 'trident');
       }
