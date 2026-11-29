@@ -72,6 +72,7 @@
   const eventArmory = { inventoryTab: 'items', alienEventView: true, grid: Array(9).fill('') };
   let rewardTab = 'milestone';
   let hitFlashUntil = 0;
+  let healFlashUntil = 0;
   const adminRepeats = new Map();
   let panelRender = 0;
   let hoveredDrop = null;
@@ -161,9 +162,10 @@
     if (type === 'celebration') celebrate();
     if (type === 'token-reveal') revealAlienToken(value);
     if (type === 'hit') hitFlashUntil = now + 210;
+    if (type === 'heal') healFlashUntil = now + 430;
     if (type === 'destroy') view.burst(value);
     if (type === 'blast') view.blast(value);
-    if (type === 'enemy-damage') view.addDamageNumber(value);
+    if (type === 'enemy-damage') view.addDamageNumber({ ...value, red: AG.qolActive(game.now()) });
     if (type === 'discovery') {
       const category = AG.SHIPS[value] ? 'ship' : AG.UPGRADES[value] ? 'upgrade' :
         AG.CRATES[value] ? 'crate' : AG.BOOSTS[value] ? 'boost' : 'item';
@@ -516,6 +518,7 @@
     const rim = $('combat-rim');
     rim.style.setProperty('--hurt', Math.max(health <= .3 ? Math.max(.32, 1 - health * 2) : 0,
       .85 * Math.max(0, (hitFlashUntil - now) / 210)));
+    rim.style.setProperty('--heal', .9 * Math.max(0, (healFlashUntil - now) / 430));
     rim.style.setProperty('--shield', run.aegisShield > 0 ? Math.max(.17, run.aegisShield / AG.aegisCapacity(run.ship)) :
       run.boosts.shield || run.boosts.fortress ? .65 : 0);
     rim.classList.toggle('nova-rim', run.aegisShield > 0);
@@ -616,7 +619,7 @@
     panel.hidden = overlay.hidden = true;
     view.effects.length = 0;
     view.damageNumbers.length = 0;
-    rewardUntil = creditUntil = announcementUntil = 0;
+    rewardUntil = creditUntil = announcementUntil = healFlashUntil = 0;
     canvas.tabIndex = -1;
     canvas.focus({ preventScroll: true });
   }
@@ -812,8 +815,10 @@
     completion.setAttribute('aria-label', 'Battle Pass completion');
     summary.append(element('h3', 'Alien Battle Pass'), element('strong', pass.completed + ' / ' + total + ' complete'), completion);
     const current = AG.ALIEN_QUESTS[pass.completed];
-    if (current) summary.append(element('p', current.label + ' · ' + Math.min(current.target, pass.progress).toLocaleString() +
-      ' / ' + current.target.toLocaleString()));
+    if (current) for (const objective of game.alienQuestObjectives(current)) {
+      const progress = game.alienObjectiveProgress(pass, current, objective);
+      summary.append(element('p', objective.label + ' · ' + progress.toLocaleString() + ' / ' + objective.target.toLocaleString()));
+    }
     if (revamp && pass.replays) summary.append(element('p', 'Replay ' + pass.replays));
     body.append(summary);
 
@@ -844,7 +849,10 @@
         prize.append(icon, element('span', amount.toLocaleString() + ' × ' + label));
         prizes.append(prize);
       }
-      row.append(header, prizes, element('strong', quest.label));
+      row.append(header, prizes);
+      const objectives = element('div', '', 'alien-pass-objectives');
+      for (const objective of game.alienQuestObjectives(quest)) objectives.append(element('strong', objective.label));
+      row.append(objectives);
       if (done && !claimed) row.append(button('Claim reward', () => {
         if (game.claimAlienQuest(quest.id)) drawPanel(true);
       }, { primary: true }));

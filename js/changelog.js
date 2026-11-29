@@ -1,6 +1,6 @@
 window.AG.CHANGELOG = [
-  ["release:alienEventRevamp","Alien Event Revamp\nUpdated random crate stacks, added sealed Alien Chests and a repeatable Battle Pass, and added an original Alien Token reveal.",null],
-  ["release:qualityOfLife","Quality of Life Update\nAdded the Spaceship Index, favorites, quick Equip and Relaunch, new sounds and reward effects, and improved Admin testing.",null],
+  ["release:alienEventRevamp","Alien Event Revamp\nUpdated random crate stacks, added sealed Alien Chests, Alien Egg drops, combined quest goals, Battle Pass replays and an original Alien Token reveal.",null],
+  ["release:qualityOfLife","Quality of Life Update\nAdded the Spaceship Index, favorites, quick Equip and Relaunch, new sounds and reward effects, green healing feedback, red damage numbers, and improved Admin testing.",null],
   ["2026-11-29T04:57:20.070Z","Battle Pass reward track and boss blasts\nAdded a 15-tier reward track, revised the final two Alien Event challenges, gave bosses rare heavy energy blasts, and started the Small Gift timer automatically.",null],
   ["release:battlePass","Alien Battle Pass\nAdded a 15-quest battle pass, the UFO, an Alien Event inventory and crafting hub, Admin item search, and the Alien Chest spawn option.",null],
   ["2026-11-29T03:39:51.723Z","Projectile interception and loot\nLightning Beacon can destroy enemy shots, repair boosts roll more often, and Alien Chests scatter their pickups. Computer ships and the Energy Core have standalone silhouettes.",null],

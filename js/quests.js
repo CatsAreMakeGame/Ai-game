@@ -47,7 +47,22 @@
     ['endlessWave', 100, 'Reach wave 100 in Endless Mode', { ufo: 1 }]
   ].map(([key, target, label, reward], i) => ({ id: i + 1, key, target, label, reward }));
 
+  const revampObjectives = {
+    12: [{ key: 'pickups', target: 250, label: 'Collect 250 items' }, { key: 'easyWin', target: 1, label: 'Beat Easy Mode' }],
+    13: [{ key: 'bosses', target: 30, label: 'Defeat 30 bosses' }, { key: 'mediumWin', target: 1, label: 'Beat Medium Mode' }],
+    14: [{ key: 'alienEggs', target: 5, label: 'Obtain 5 Alien Eggs' }, { key: 'hardWin', target: 1, label: 'Beat Hard Mode' }]
+  };
+
   Object.assign(Game.prototype, {
+    alienQuestObjectives(quest) {
+      return AG.alienRevampActive(this.now()) && revampObjectives[quest.id] || [quest];
+    },
+
+    alienObjectiveProgress(pass, quest, objective) {
+      const count = objective.key === quest.key ? pass.progress : pass.requirements?.[objective.key];
+      return Number.isFinite(count) && count > 0 ? Math.min(objective.target, count) : 0;
+    },
+
     alienPassProgress() {
       const pass = this.profile.alienPass;
       if (!pass || !Number.isInteger(pass.completed) || pass.completed < 0 ||
@@ -97,18 +112,30 @@
       if (pass.completed >= ALIEN_QUESTS.length) return false;
       pass.completed++;
       pass.progress = 0;
+      delete pass.requirements;
       return true;
     },
 
     recordAlienQuest(key, amount = 1) {
-      if (!AG.alienPassActive(this.now()) || !this.run || this.run.practice) return;
+      if (!AG.alienPassActive(this.now()) || (!this.run && key !== 'alienEggs') || this.run?.practice) return;
       const pass = this.alienPassProgress();
       const quest = ALIEN_QUESTS[pass.completed];
-      if (!quest || quest.key !== key) return;
-      pass.progress = key === 'depth' || key === 'endlessWave' ? Math.max(pass.progress, amount) : pass.progress + amount;
-      if (pass.progress >= quest.target) {
+      if (!quest) return;
+      const objectives = this.alienQuestObjectives(quest);
+      const objective = objectives.find(goal => goal.key === key);
+      if (!objective) return;
+      const prior = this.alienObjectiveProgress(pass, quest, objective);
+      const count = key === 'depth' || key === 'endlessWave' ? Math.max(prior, amount) : prior + amount;
+      const capped = Math.min(objective.target, count);
+      if (key === quest.key) pass.progress = capped;
+      else {
+        if (!pass.requirements || typeof pass.requirements !== 'object' || Array.isArray(pass.requirements)) pass.requirements = {};
+        pass.requirements[key] = capped;
+      }
+      if (objectives.every(goal => this.alienObjectiveProgress(pass, quest, goal) >= goal.target)) {
         pass.completed++;
         pass.progress = 0;
+        delete pass.requirements;
         this.save();
         this.notify('upgrade', 'Alien Battle Pass · Quest ' + quest.id + ' complete');
       }
@@ -134,6 +161,7 @@
       pass.claimed.push(id);
       for (const [item, count] of entries) this.addItem(item, count);
       for (const [item] of entries) this.discoverItem(item);
+      if (rewards.alienEgg && AG.alienRevampActive(this.now())) this.recordAlienQuest('alienEggs', rewards.alienEgg);
       this.save();
       for (const [type, amount] of entries) this.notify('loot', { type, amount });
       if (AG.qolActive(this.now())) this.notify('celebration');

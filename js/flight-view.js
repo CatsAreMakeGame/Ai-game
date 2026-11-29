@@ -201,13 +201,13 @@
       }
     }
 
-    addDamageNumber({ x, y, size, amount, source }) {
+    addDamageNumber({ x, y, size, amount, source, red }) {
       const laser = source === 'laser' || source === 'trident';
       const offset = (this.damageOffset++ % 5 - 2) * 5;
       this.damageNumbers.push({
         x: x + offset, y: Math.max(103, y - size - 3),
         label: amount.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), size: laser ? 23 : 17,
-        color: laser ? '#ff5267' : source === 'missile' ? '#ffc185' : '#fff0cf',
+        color: red || laser ? '#ff5267' : source === 'missile' ? '#ffc185' : '#fff0cf',
         life: laser ? .78 : .64, age: 0
       });
     }

@@ -390,7 +390,7 @@
       this.profile.checkpoint = null;
       this.releaseInput();
       this.state = state;
-      if (state === 'victory' && run.mode === 'hard' && !run.unlimitedTest) this.recordQuest('hardWin');
+      if (state === 'victory' && !run.unlimitedTest && run.mode !== 'endless') this.recordQuest(run.mode + 'Win');
       if (AG.balanceActive() && !run.practice) this.queueRewards(this.runFinishRewards(run.wave, run.mode, run.activeSeconds), false);
       else if (state === 'victory') this.awardModeClear();
       run.milestoneRewards = this.settleMilestones();
@@ -419,11 +419,15 @@
       return gained;
     }
 
-    repair(amount, announce = true) {
+    repair(amount, announce = true, source = 'direct') {
       const { player } = this.run;
       if (player.hp <= 0) return;
       const repaired = Math.min(amount, this.maxHull() - player.hp);
       player.hp += repaired;
+      if (repaired > 0 && AG.qolActive(this.now()) && (source === 'direct' || !player.healFlashes?.[source])) {
+        if (source !== 'direct') (player.healFlashes ??= {})[source] = true;
+        this.notify('heal');
+      }
       if (announce) this.notify('reward', repaired ? '+' + repaired + ' hull' : 'Hull already full');
     }
 
@@ -456,7 +460,7 @@
     tickBoosts(dt) {
       const run = this.run;
       const regen = run.boosts.coreRegen?.[0] ?? 0;
-      if (regen > 0) this.repair(4 * Math.min(dt, regen), false);
+      if (regen > 0) this.repair(4 * Math.min(dt, regen), false, 'core');
       const wasBoosted = this.boostCount('snowflake');
       for (const type of ['shield', 'fortress']) {
         run.shieldCooldowns[type] = Math.max(0, (run.shieldCooldowns[type] ?? 0) - dt);
@@ -571,6 +575,7 @@
       if (type === 'alienChest' || !Object.hasOwn(AG.ITEMS, type) || !AG.itemAvailable(type, this.now()) || !Number.isSafeInteger(amount) || amount < 1 ||
           !Number.isSafeInteger(this.itemCount(type) + amount) || this.run?.practice) return false;
       this.addItem(type, amount);
+      if (type === 'alienEgg' && AG.alienRevampActive(this.now())) this.recordAlienQuest('alienEggs', amount);
       this.discoverItem(type, announceDiscovery);
       this.save();
       this.notify('loot', { type, amount });
@@ -936,9 +941,10 @@
         const hull = this.maxHull();
         this.run.boosts[effect] = [(this.run.boosts[effect]?.[0] ?? 0) + (type === 'energyCore' ? 15 : 5)];
         if (type === 'energyCore') {
+          if (this.run.player.healFlashes) this.run.player.healFlashes.core = false;
           this.run.energy = this.run.energyCap;
           this.tryEnergyOverdrive();
-        } else this.run.player.hp += this.maxHull() - hull;
+        } else this.repair(this.maxHull() - hull, false);
         this.recordQuest('boosts');
         this.save();
         return true;
@@ -1211,7 +1217,7 @@
       const playerHealth = run.player;
       const regenDelay = playerHealth.regenDelay ?? 5;
       playerHealth.regenDelay = Math.max(0, regenDelay - dt);
-      if (regenDelay < dt) this.repair(this.maxHull() * .005 * (dt - regenDelay), false);
+      if (regenDelay < dt) this.repair(this.maxHull() * .005 * (dt - regenDelay), false, 'passive');
       this.updateBoostRelay(dt);
       if (this.state === 'intermission') {
         const waitingForCore = run.wave === 50 && run.drops.some(drop => drop.type === 'energyCore');
@@ -1664,6 +1670,7 @@
 
     hitEnemy(index, damage, source = 'shot', impactX = null) {
       const enemy = this.run.enemies[index];
+      if (this.run.ship.alien && ['shot', 'slime', 'missile', 'laser'].includes(source)) enemy.hitByAlienShip = true;
       if (enemy.formation === 'pair' && source === 'shot' && !enemy.shieldBroken && Math.abs(impactX - enemy.x) < enemy.size * .65) {
         enemy.shieldBroken = true;
         enemy.flash = .16;
@@ -1917,6 +1924,7 @@
         return;
       }
       player.hp = Math.max(0, player.hp - damage);
+      if (player.healFlashes) player.healFlashes.passive = false;
       this.run.stats.lastHit = source;
       if (!damageOverTime) player.invulnerable = 0.78;
       this.notify('hit');
@@ -1950,6 +1958,9 @@
         run.drops.at(-1).chestReward = true;
       }
       this.rewardAlien(enemy);
+      if (enemy.hitByAlienShip && AG.alienRevampActive(this.now()) && this.rollLoot(AG.ALIEN_EGG_DROP_ODDS)) {
+        this.dropItem('alienEgg', enemy.x + 29, enemy.y + 14);
+      }
       const score = ENEMIES[enemy.type].score;
       run.score += score;
       this.gainEnergy(1);
@@ -2019,7 +2030,7 @@
       if (!AG.snowSeason(this.now()) || run.snowfall > 0 || run.practice) return false;
       const previousHull = this.maxHull();
       run.snowfall = 18;
-      run.player.hp += this.maxHull() - previousHull;
+      this.repair(this.maxHull() - previousHull, false);
       const count = 15 + Math.floor(this.random() * 16);
       const add = (type, delay, size) => run.drops.push({
         type, x: 25 + this.random() * (WIDTH - 50), y: -size, size, fallDelay: delay, age: 0, amount: 1
