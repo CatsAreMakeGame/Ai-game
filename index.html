@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=alien-pass-1700">
-  <script defer src="js/data.js?v=alien-pass-1700"></script>
-  <script defer src="js/game.js?v=alien-reward-track"></script>
-  <script defer src="js/expansion.js?v=alien-pass-compact"></script>
-  <script defer src="js/quests.js?v=alien-pass-1700"></script>
+  <link rel="stylesheet" href="css/style.css?v=alien-egg">
+  <script defer src="js/data.js?v=alien-egg"></script>
+  <script defer src="js/game.js?v=alien-egg"></script>
+  <script defer src="js/expansion.js?v=alien-egg"></script>
+  <script defer src="js/quests.js?v=alien-egg"></script>
   <script defer src="js/flight-view.js?v=alien-reward-track"></script>
   <script defer src="js/admin.js?v=alien-battle-pass"></script>
-  <script defer src="js/armory.js?v=alien-pass-1700"></script>
+  <script defer src="js/armory.js?v=alien-egg"></script>
   <script defer src="js/changelog.js?v=alien-pass-launch-1630"></script>
   <script defer src="js/save-storage.js?v=durable-save"></script>
-  <script defer src="js/main.js?v=alien-pass-1700"></script>
+  <script defer src="js/main.js?v=alien-egg"></script>
 </head>
 <body>
   <main class="console">
@@ -59,7 +59,8 @@
       <div id="overlay" class="overlay">
         <section id="home" class="screen home" aria-labelledby="title">
           <div class="home-tools">
-            <aside class="home-wallet" aria-label="Currency balances">
+            <aside class="home-wallet" aria-label="Pilot level and currency balances">
+              <div><span class="home-pilot-icon" aria-hidden="true">✦</span><span>Pilot level</span><strong id="home-pilot-level">1</strong></div>
               <div><img src="icons/currency/credit_gold.png" alt=""><span>Credits</span><strong id="home-credits">0</strong></div>
               <div><img src="icons/currency/star_gem.png" alt=""><span>Star Gems</span><strong id="home-gems">0</strong></div>
             </aside>

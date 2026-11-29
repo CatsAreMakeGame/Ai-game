@@ -174,14 +174,15 @@
   }
 
   let questPanelSignature = '';
-  function rotateQuestCrateIcon(drawer) {
-    const slot = drawer.querySelector('[data-quest-crate]');
-    if (!slot) return;
-    const index = Math.floor(performance.now() / 1000) % AG.QUEST_CRATES.length;
-    const id = AG.QUEST_CRATES[index];
-    if (slot.dataset.questCrate === id) return;
-    slot.dataset.questCrate = id;
-    slot.replaceChildren(AG.itemGraphic(id, false));
+  const alienPassCrateIcons = AG.ALIEN_PASS_CRATES.outcomes.map(outcome => outcome.items[0]);
+  function rotateQuestCrateIcon(drawer, icons = AG.QUEST_CRATES) {
+    const index = Math.floor(performance.now() / 1000) % icons.length;
+    const id = icons[index];
+    for (const slot of drawer.querySelectorAll('[data-quest-crate]')) {
+      if (slot.dataset.questCrate === id) continue;
+      slot.dataset.questCrate = id;
+      slot.replaceChildren(AG.itemGraphic(id, false));
+    }
   }
 
   function questDescription(quest) {
@@ -284,6 +285,7 @@
     if (!$('home').hidden) {
       const credits = game.credits;
       const gems = game.profile.gems;
+      setText($('home-pilot-level'), game.profile.bestPilotLevel.toLocaleString());
       setText($('home-credits'), AG.formatCurrency(credits));
       setText($('home-gems'), AG.formatCurrency(gems));
       $('home-credits').title = credits.toLocaleString();
@@ -728,8 +730,13 @@
       for (const [id, amount] of Object.entries(quest.reward)) {
         const prize = element('div', '', 'alien-pass-reward');
         const icon = element('span', '', 'alien-pass-icon');
-        icon.append(AG.itemGraphic(id));
-        prize.append(icon, element('span', amount.toLocaleString() + ' × ' + AG.itemName(id)));
+        const randomCrate = AG.isAlienPassCrate(id);
+        if (randomCrate) {
+          icon.dataset.questCrate = '';
+          icon.title = '30% each: Spaceship, Upgrade or Enemy Crate · 10% Alien Egg';
+        } else icon.append(AG.itemGraphic(id));
+        const label = randomCrate ? (quest.id === 5 ? 'Same random crate' : 'Random crates') : AG.itemName(id);
+        prize.append(icon, element('span', amount.toLocaleString() + ' × ' + label));
         prizes.append(prize);
       }
       row.append(header, prizes, element('strong', quest.label));
@@ -745,6 +752,7 @@
     }
     arrows.append(button('← Previous tiers', () => advance(-1)), button('Next tiers →', () => advance(1)), button('Back', dismiss));
     body.append(list, arrows);
+    rotateQuestCrateIcon(list, alienPassCrateIcons);
     const remembered = eventArmory.passScroll;
     if (remembered === undefined && current) {
       const activeTier = list.querySelector('[aria-current="step"]');
@@ -1240,7 +1248,8 @@
     }
     if (wallTime >= nextQuestCheck) {
       renderQuestPanel();
-        nextQuestCheck = wallTime + 250;
+      if (panelKind === 'alienEvent' && alienEventTab === 'pass') rotateQuestCrateIcon(body, alienPassCrateIcons);
+      nextQuestCheck = wallTime + 250;
     }
     if (wallTime >= nextMerchantCheck) {
       const time = game.now();

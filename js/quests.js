@@ -22,21 +22,27 @@
     return { id, key: objective.key, label: objective.label, target, reward };
   });
 
+  const ALIEN_PASS_CRATES = { outcomes: [
+    ...QUEST_CRATES.map(id => ({ items: [id], weight: 30 })),
+    { items: ['alienEgg'], weight: 10 }
+  ] };
+  const isAlienPassCrate = id => id === 'randomCrate' || id === 'randomCrateExtra';
+
   const ALIEN_QUESTS = [
     ['kills', 100, 'Defeat 100 enemies', { heal: 4 }],
-    ['pickups', 80, 'Collect 80 items', { alienCell: 8 }],
-    ['waves', 18, 'Clear 18 waves', { cannon: 1 }],
+    ['pickups', 80, 'Collect 80 items', { alienCell: 4 }],
+    ['waves', 18, 'Clear 18 waves', { rail: 1 }],
     ['bosses', 5, 'Defeat 5 bosses', { nanites: 3 }],
-    ['depth', 30, 'Clear wave 30', { shipCrate: 3, enemyCrate: 2 }],
-    ['kills', 225, 'Defeat 225 enemies', { carbon: 1, doubleDamage: 4 }],
-    ['pickups', 170, 'Collect 170 items', { boostBundle: 4, credit: 500 }],
-    ['waves', 25, 'Clear 25 waves', { rail: 1, fortress: 3 }],
-    ['bosses', 12, 'Defeat 12 bosses', { fusion: 1, alienCell: 12 }],
-    ['depth', 40, 'Clear wave 40', { energyCore: 3, credit: 1000, gem: 5 }],
-    ['kills', 400, 'Defeat 400 enemies', { boostRelay: 1, boostBundle: 5, gem: 6 }],
-    ['pickups', 250, 'Collect 250 items', { fortress: 4, credit: 2000, gem: 8 }],
-    ['bosses', 20, 'Defeat 20 bosses', { boostCascade: 1, enemyCrate: 3, gem: 10 }],
-    ['hardWin', 1, 'Beat Hard Mode', { goldenTrident: 1, shipCrate: 2, enemyCrate: 2 }],
+    ['depth', 30, 'Clear wave 30', { randomCrate: 5 }],
+    ['kills', 225, 'Defeat 225 enemies', { fusion: 1, doubleDamage: 4 }],
+    ['pickups', 170, 'Collect 170 items', { boostBundle: 8, credit: 500 }],
+    ['waves', 25, 'Clear 25 waves', { slimeCannon: 1, fortress: 3 }],
+    ['bosses', 12, 'Defeat 12 bosses', { carbon: 1, alienCell: 8 }],
+    ['depth', 40, 'Clear wave 40', { energyCore: 3, credit: 1000, gem: 2 }],
+    ['kills', 400, 'Defeat 400 enemies', { boostRelay: 1, upgradeBundle: 3, gem: 4 }],
+    ['pickups', 250, 'Collect 250 items', { fortress: 4, credit: 2000, gem: 6 }],
+    ['bosses', 20, 'Defeat 20 bosses', { boostCascade: 1, randomCrate: 3, gem: 6 }],
+    ['hardWin', 1, 'Beat Hard Mode', { goldenTrident: 1, randomCrate: 2, randomCrateExtra: 2 }],
     ['endlessWave', 100, 'Reach wave 100 in Endless Mode', { ufo: 1 }]
   ].map(([key, target, label, reward], i) => ({ id: i + 1, key, target, label, reward }));
 
@@ -78,7 +84,17 @@
       const quest = ALIEN_QUESTS[id - 1];
       const pass = this.alienPassProgress();
       if (!quest?.reward || id > pass.completed || pass.claimed.includes(id)) return false;
-      const entries = Object.entries(quest.reward);
+      const rewards = {};
+      for (const [item, count] of Object.entries(quest.reward)) {
+        if (!isAlienPassCrate(item)) {
+          rewards[item] = count;
+          continue;
+        }
+        const crates = id === 5 ? [[AG.crateRoll(ALIEN_PASS_CRATES, this.random).id, count]] :
+          AG.crateTotals(ALIEN_PASS_CRATES, count, this.random);
+        for (const [crate, amount] of crates) rewards[crate] = (rewards[crate] ?? 0) + amount;
+      }
+      const entries = Object.entries(rewards);
       if (entries.some(([item, count]) => !Number.isSafeInteger(this.itemCount(item) + count))) return false;
       pass.claimed.push(id);
       for (const [item, count] of entries) this.grantItem(item, count);
@@ -222,5 +238,5 @@
         x: Math.max(20, Math.min(WIDTH - 20, enemy.x)), y: Math.max(20, Math.min(HEIGHT - 20, enemy.y)), fallDelay: 0 });
     }
   });
-  Object.assign(AG, { QUESTS, QUEST_CRATES, ALIEN_QUESTS });
+  Object.assign(AG, { QUESTS, QUEST_CRATES, ALIEN_QUESTS, ALIEN_PASS_CRATES, isAlienPassCrate });
 })();

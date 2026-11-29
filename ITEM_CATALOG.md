@@ -154,6 +154,10 @@ A Legendary-or-higher upgrade that appears in both the Upgrade Crate and Upgrade
 | Medium | 5 minutes after claiming Small | 100 | 2 | 1 of each | — |
 | Large | 12 minutes after claiming Medium | 150 | 3 | 3 of each | 1 of each |
 
+### Alien Egg
+
+An Epic crate earned through the Alien Battle Pass. Open it from Inventory → Crates. Each egg contains 2–4 Alien Cells, with an independent 35% chance for an Alien Mind and an independent 5% chance for an Alien Mind Serum. Each missed bonus roll awards 10 Pilot XP, up to the pilot level cap.
+
 ### Jolly Gift Bag
 
 The Legendary Jolly Gift Bag uses the Holiday Gift Bag icon. Each December snowfall has a 10% chance to drop a bag. Open collected bags year-round from Inventory → Crates.
@@ -227,7 +231,7 @@ Credits are four-sevenths of 1,000 times the recipe’s Star Gem cost, rounded t
 
 ## Alien Battle Pass
 
-The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quests 1–4 each award one reward type, quests 5–9 each award two, and quests 10–14 each award three. Quest 14 requires beating Hard Mode. Quest 15 requires reaching wave 100 in Endless Mode and awards only the UFO, which has no special ability at launch. The UFO cannot be alienated. Admin testing's Grant everything includes the UFO even before the pass opens. Earned rewards can be claimed from the Battle Pass.
+The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quests 1–4 each award one reward type, quests 5–9 each award two except for the single crate stack at quest 5, and quests 10–14 each award three entries. Quest 14 requires beating Hard Mode. Quest 15 requires reaching wave 100 in Endless Mode and awards only the UFO. Its tooltip lists 4 special abilities. The UFO cannot be alienated. Admin testing's Grant everything includes the UFO even before the pass opens. Earned rewards can be claimed from the Battle Pass. Random crates roll 30% each for Spaceship, Upgrade and Enemy Crates and 10% for Alien Egg. Quest 5 rolls once for all five crates. Quests 13 and 14 roll each crate independently.
 
 - **Boss energy blasts:** Only one boss can be charging or have an energy blast on the field at a time. The charge telegraphs the target for 1.25 seconds. Blasts move at 104 units per second and deal 36–92 base damage depending on the boss. A Trident-charged Nexus Overlord blast deals 200. Each boss has a 20–27 second cooldown after firing.
 - **Small Gift:** The three-minute timer starts on first opening the game each Melbourne day. The Premium Shop can be opened later to claim it.
@@ -235,17 +239,17 @@ The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlo
 | Battle Pass quest | Rewards |
 | --- | --- |
 | 1 | 4 Hull Repairs |
-| 2 | 8 Alien Cells |
-| 3 | 1 Pulse Cannon |
+| 2 | 4 Alien Cells |
+| 3 | 1 Rail Lance |
 | 4 | 3 Nanite Repairs |
-| 5 | 3 Spaceship Crates, 2 Enemy Crates |
-| 6 | 1 Carbon Wing, 4 Double Damage |
-| 7 | 4 Boost Bundles, 500 Credits |
-| 8 | 1 Rail Lance, 3 Fortress Shields |
-| 9 | 1 Fusion Drive, 12 Alien Cells |
-| 10 | 3 Energy Cores, 1,000 Credits, 5 Star Gems |
-| 11 | 1 Boost Cycle, 5 Boost Bundles, 6 Star Gems |
-| 12 | 4 Fortress Shields, 2,000 Credits, 8 Star Gems |
-| 13 | 1 Boost Cascade, 3 Enemy Crates, 10 Star Gems |
-| 14 | 1 Golden Trident, 2 Spaceship Crates, 2 Enemy Crates |
+| 5 | 5 copies of the same random crate |
+| 6 | 1 Fusion Drive, 4 Double Damage |
+| 7 | 8 Boost Bundles, 500 Credits |
+| 8 | 1 Slime Cannon, 3 Fortress Shields |
+| 9 | 1 Carbon Wing, 8 Alien Cells |
+| 10 | 3 Energy Cores, 1,000 Credits, 2 Star Gems |
+| 11 | 1 Boost Cycle, 3 Upgrade Bundles, 4 Star Gems |
+| 12 | 4 Fortress Shields, 2,000 Credits, 6 Star Gems |
+| 13 | 1 Boost Cascade, 3 random crates, 6 Star Gems |
+| 14 | 1 Golden Trident, 2 random crates, 2 random crates |
 | 15 | 1 UFO |

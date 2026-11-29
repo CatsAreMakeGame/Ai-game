@@ -227,6 +227,17 @@
     return rewards;
   }
 
+  function alienEggTotals(spec, count, random) {
+    const cells = crateTotals({ outcomes: [{ weight: 100, items: [2, 3, 4] }] }, count, random);
+    const mind = binomial(count, spec.mindChance, random);
+    const serum = binomial(count, spec.serumChance, random);
+    const pilotXp = (count * 2 - mind - serum) * spec.fallbackXp;
+    const rewards = { alienCell: [...cells].reduce((sum, [quantity, eggs]) => sum + quantity * eggs, 0) };
+    if (mind) rewards.alienMind = mind;
+    if (serum) rewards.alienSerum = serum;
+    return { rewards, pilotXp };
+  }
+
   function alienChestRewards(random, now) {
     const rewards = { credit: 5 + Math.floor(random() * 21) };
     if (random() < .05) rewards.gem = 1 + Math.floor(random() * 3);
@@ -254,7 +265,7 @@
       !Object.values(profile?.alienShips ?? {}).some(alien => alien.donor === ship.name));
     const tiers = Object.entries(rates).flatMap(([rarity, rate]) => {
       const items = Object.entries(ITEMS)
-        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'alienChest', 'alienToken', 'ufo'].includes(id) && item.donor !== 'UFO' &&
+        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'alienChest', 'alienEgg', 'alienToken', 'ufo'].includes(id) && item.donor !== 'UFO' &&
           (!BOOSTS[id]?.storePickup || AG.snowSeason(now)) &&
           (!AG.TRAILS[id] || id === 'christmasTrail') && AG.itemAvailable(id, now) && (item.rarity ?? 'common') === rarity)
         .map(([id]) => id);
@@ -821,5 +832,5 @@
     }
   });
 
-  Object.assign(AG, { createAlien, canAlienateShip, MODES, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, alienChestRewards, syncShips });
+  Object.assign(AG, { createAlien, canAlienateShip, MODES, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, alienEggTotals, alienChestRewards, syncShips });
 })();

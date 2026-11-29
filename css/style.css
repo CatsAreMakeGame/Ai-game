@@ -725,6 +725,8 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 .home-wallet > div { display: grid; grid-template-columns: 17px auto minmax(3ch, auto); gap: 6px; align-items: center; }
 .home-wallet img { width: 17px; height: 17px; object-fit: contain; }
 .home-wallet strong { text-align: right; }
+.home-pilot-icon, #home-pilot-level { color: var(--lime); }
+.home-pilot-icon { text-align: center; }
 
 .quest-reward-entry { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .recipe-card.alien-recipe { border: 2px solid #8be67f; }

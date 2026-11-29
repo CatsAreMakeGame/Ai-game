@@ -179,7 +179,7 @@
     const grid = element('div', '', 'inventory-tiles');
     const guaranteed = CRATES[type].gift ? ['credit', 'gem', 'snowflake'] : [];
     const rarityOrder = Object.keys(RARITIES);
-    const items = Object.keys(rewards).filter(id => !guaranteed.includes(id)).sort((a, b) =>
+    const items = Object.keys(rewards).filter(id => id !== 'pilotXp' && !guaranteed.includes(id)).sort((a, b) =>
       rarityOrder.indexOf(ITEMS[a].rarity ?? 'common') - rarityOrder.indexOf(ITEMS[b].rarity ?? 'common') ||
       AG.itemName(a).localeCompare(AG.itemName(b)));
     for (const id of [...guaranteed, ...items]) {
@@ -191,7 +191,9 @@
       tile.append(graphic(id), element('span', '×' + amount.toLocaleString(), 'inventory-count'));
       grid.append(tile);
     }
-    dialog.append(title, grid, button('Done', () => dialog.close(), { primary: true }));
+    dialog.append(title, grid);
+    if (rewards.pilotXp) dialog.append(element('p', '+' + rewards.pilotXp.toLocaleString() + ' Pilot XP', 'panel-note'));
+    dialog.append(button('Done', () => dialog.close(), { primary: true }));
     document.body.append(dialog);
     dialog.showModal();
     dialog.addEventListener('click', event => {
@@ -1199,14 +1201,16 @@
         for (const id of sortItems(CRATES, crate => crate.price)) {
           if (!AG.itemAvailable(id, game.now()) || !profile.crates[id]) continue;
           const count = profile.crates[id];
-          const isBundle = Boolean(CRATES[id].bundle || CRATES[id].gift);
+          const isBundle = Boolean(CRATES[id].bundle || CRATES[id].gift || CRATES[id].egg);
           const limit = Math.min(count, game.crateBatchLimit());
           function openBatch(quantity) {
             if (isBundle) {
               const rewards = game.openBundle(id, quantity);
-              state.result = rewards ? Object.entries(rewards).map(([reward, amount]) => AG.itemName(reward) + ' ×' + amount.toLocaleString()).join(' · ') : 'Bundle could not be opened.';
+              state.result = rewards ? Object.entries(rewards).map(([reward, amount]) => reward === 'pilotXp'
+                ? '+' + amount.toLocaleString() + ' Pilot XP' : AG.itemName(reward) + ' ×' + amount.toLocaleString()).join(' · ') :
+                CRATES[id].name + ' could not be opened.';
               refresh();
-              if (rewards && quantity > 1) revealBundleRewards(id, rewards, element, button);
+              if (rewards && (quantity > 1 || CRATES[id].egg)) revealBundleRewards(id, rewards, element, button);
               return;
             }
             const batch = game.openCrates(id, quantity);

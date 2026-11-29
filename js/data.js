@@ -41,6 +41,7 @@ window.AG = (() => {
     return [id, { name, hull, speed, delay, damage, engines, frame, color, rarity, price,
       description: hull + ' hull · ' + speed + ' speed · ' + damage + ' damage · ' + engines + (engines === 1 ? ' engine' : ' engines') }];
   }));
+  SHIPS.ufo.description += ' · 4 special abilities';
   Object.assign(SHIPS.supernova, {
     gemPrice: 100,
     ability: { name: 'Nova Aegis', interval: 24, capacity: 50 }
@@ -166,6 +167,9 @@ window.AG = (() => {
     christmasTrail: { name: 'Christmas Trail', rarity: 'legendary', glyph: '🎄', description: 'Red and green sparks celebrate Christmas.' }
   };
   const CRATES = {
+    alienEgg: { name: 'Alien Egg', rarity: 'epic', glyph: '🥚',
+      egg: { mindChance: .35, serumChance: .05, fallbackXp: 10 },
+      description: 'Contains 2–4 Alien Cells. Independent rolls: 35% for an Alien Mind and 5% for Alien Mind Serum. Each missed roll grants 10 Pilot XP.' },
     jollyGiftBag: { name: 'Jolly Gift Bag', rarity: 'legendary', glyph: '◆', gift: true,
       description: 'Contains 50–250 Credits, 3–10 Star Gems, 5–15 Snowflakes, and 3 random items. Higher rarities are harder to draw. Retired event rewards can appear.' },
     shipCrate: { name: 'Spaceship Crate', rarity: 'epic', glyph: '▣', price: 4, outcomes: [
@@ -265,7 +269,7 @@ window.AG = (() => {
   const isRelayBoost = id => Object.hasOwn(BOOSTS, id) && !BOOSTS[id].snowfall && !BOOSTS[id].coreWeapon;
   const newContent = new Set(['zenith', 'enemyCrate', 'enemyGrunt', 'enemyShooter', 'enemyDiver', 'enemyTank', 'enemySmokeNinja', 'boostCascade', 'boostOverdrive', 'twinCannon', 'tripleCannon', 'slimeCannon', 'radioactiveSmoke', 'slime', 'uranium', 'boostBundle', 'upgradeBundle']);
   function itemAvailable(id, now = Date.now()) {
-    if (id === 'ufo') return alienPassActive(now);
+    if (id === 'ufo' || id === 'alienEgg') return alienPassActive(now);
     if (Object.hasOwn(TRAILS, id)) return trailsActive(now);
     if (id === 'alienToken' || id === 'alienChest') return alienTokenActive(now);
     return contentActive(now) || !newContent.has(id);

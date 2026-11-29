@@ -394,22 +394,24 @@
       this.save();
     }
 
-    gainXp(amount) {
-      const run = this.run;
-      if (run.level >= 50) return;
-      run.xp += amount;
-      while (run.level < 50 && run.xp >= xpForLevel(run.level)) {
-        run.xp -= xpForLevel(run.level);
-        run.level++;
-        this.repair(10, false);
-        this.notify('upgrade', run.level === SUPPLY_LEVEL ? 'Level 5 · Supplies unlocked' : 'Pilot level ' + run.level);
+    gainXp(amount, run = this.run) {
+      const pilot = run ?? { level: this.profile.bestPilotLevel, xp: this.profile.pilotXp };
+      if (pilot.level >= 50) return 0;
+      pilot.xp += amount;
+      while (pilot.level < 50 && pilot.xp >= xpForLevel(pilot.level)) {
+        pilot.xp -= xpForLevel(pilot.level);
+        pilot.level++;
+        if (run) this.repair(10, false);
+        this.notify('upgrade', pilot.level === SUPPLY_LEVEL ? 'Level 5 · Supplies unlocked' : 'Pilot level ' + pilot.level);
       }
-      if (run.level === 50) run.xp = 0;
-      if (!run.practice) {
-        this.profile.bestPilotLevel = run.level;
-        this.profile.pilotXp = run.xp;
+      const gained = pilot.level === 50 ? Math.max(0, amount - pilot.xp) : amount;
+      if (pilot.level === 50) pilot.xp = 0;
+      if (!run?.practice) {
+        this.profile.bestPilotLevel = pilot.level;
+        this.profile.pilotXp = pilot.xp;
         this.save();
       }
+      return gained;
     }
 
     repair(amount, announce = true) {
@@ -1020,9 +1022,11 @@
 
     openBundle(type, count = 1) {
       const spec = CRATES[type];
-      if (!AG.itemAvailable(type, this.now()) || !(spec?.bundle || spec?.gift) || !this.canVisitBase() || this.run?.practice ||
+      if (!AG.itemAvailable(type, this.now()) || !(spec?.bundle || spec?.gift || spec?.egg) || !this.canVisitBase() || this.run?.practice ||
           !Number.isSafeInteger(count) || count < 1 || count > this.crateBatchLimit() || count > this.itemCount(type)) return false;
-      const rewards = spec.gift ? AG.jollyGiftTotals(count, this.random, this.profile, this.now()) : AG.bundleTotals(spec, count, this.random);
+      const egg = spec.egg && AG.alienEggTotals(spec.egg, count, this.random);
+      const rewards = egg ? egg.rewards : spec.gift ? AG.jollyGiftTotals(count, this.random, this.profile, this.now()) :
+        AG.bundleTotals(spec, count, this.random);
       if (Object.entries(rewards).some(([id, amount]) => !Number.isSafeInteger(this.itemCount(id) + amount))) return false;
       this.profile.crates[type] -= count;
       for (const [id, amount] of Object.entries(rewards)) {
@@ -1036,6 +1040,10 @@
         this.addItem(id, amount);
         this.discoverItem(id);
         this.notify('loot', { type: id, amount });
+      }
+      if (egg?.pilotXp) {
+        const gained = this.gainXp(egg.pilotXp, null);
+        if (gained) rewards.pilotXp = gained;
       }
       this.save();
       return rewards;
