@@ -316,7 +316,7 @@
     const parts = new Set(recipesAvailable.flatMap(([, recipe]) => recipe.pattern ?? recipe.ingredients));
     const choices = [...game.profile.unlocked, ...parts].filter(id =>
       ITEMS[id] && available(id) && (!SHIPS[id] || SHIPS[id].alien || AG.canAlienateShip(SHIPS[id])));
-    const category = state.ingredientTab ?? 'items';
+    const category = state.ingredientTab ?? 'ships';
     const categoryFor = id => SHIPS[id] ? 'ships' : UPGRADES[id] ? 'upgrades' : 'items';
     const grid = element('div', '', 'craft-grid');
     const ingredients = element('div', '', 'ingredient-bank');
