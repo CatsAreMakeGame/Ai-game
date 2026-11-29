@@ -1,13 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Energy Core">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Purple Energy Core">
   <g transform="rotate(23 64 64)">
-    <rect x="43" y="27" width="42" height="74" rx="10" fill="#3a718e" fill-opacity=".45" stroke="#85c8e2" stroke-width="3"/>
-    <path fill="none" stroke="#ffc264" stroke-width="5" d="M64 29v70"/>
-    <circle cx="64" cy="64" r="21" fill="#ffc264" opacity=".25"/>
-    <circle cx="64" cy="64" r="15" fill="#ffd56d" stroke="#ffefae" stroke-width="3"/>
-    <circle cx="64" cy="64" r="8" fill="#fff0b3"/>
-    <path fill="#344966" stroke="#91aecb" stroke-width="2.5" d="M34 24c0-12 60-12 60 0v9c0 12-60 12-60 0zm0 71c0-12 60-12 60 0v9c0 12-60 12-60 0z"/>
-    <ellipse cx="64" cy="24" rx="30" ry="9" fill="#596f8c" stroke="#a1c4df" stroke-width="2.4"/>
-    <ellipse cx="64" cy="95" rx="30" ry="9" fill="#596f8c" stroke="#a1c4df" stroke-width="2.4"/>
-    <path fill="none" stroke="#eab07c" stroke-width="2.5" stroke-linecap="round" d="M48 25c7 4 25 4 32 0M48 96c7 4 25 4 32 0"/>
+    <rect x="44" y="25" width="40" height="78" rx="10" fill="#A020F0" fill-opacity=".21" stroke="#bb82e8" stroke-width="3"/>
+    <path d="M64 30v68" stroke="#A020F0" stroke-width="6"/>
+    <circle cx="64" cy="64" r="17" fill="#A020F0" stroke="#ddadff" stroke-width="3"/>
+    <circle cx="60" cy="59" r="4" fill="#eed3ff" opacity=".85"/>
+    <path fill="#302844" stroke="#9e81c0" stroke-width="2.5" d="M35 24c0-11 58-11 58 0v10c0 11-58 11-58 0zm0 70c0-11 58-11 58 0v10c0 11-58 11-58 0z"/>
+    <path d="M42 25q22 10 44 0m-44 70q22 10 44 0" fill="none" stroke="#ca89f6" stroke-width="3" stroke-linecap="round"/>
   </g>
 </svg>
