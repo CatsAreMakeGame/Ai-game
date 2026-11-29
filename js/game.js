@@ -1441,6 +1441,7 @@
           }
         } else {
           enemy.y += enemy.speed * travel;
+          if (enemy.kingGuard) enemy.y = Math.min(enemy.y, HEIGHT * .48 + enemy.lane * 24);
           const diver = enemy.type === 'diver';
           enemy.x = clamp(enemy.origin + Math.sin(enemy.age * (diver ? 4.2 : 1.5)) * (diver ? 73 : 17), enemy.size, WIDTH - enemy.size);
         }

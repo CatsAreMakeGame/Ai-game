@@ -265,7 +265,7 @@ The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlo
 
 ## Alien Siege Defense • 30 November 2026, 12:30 AM AEDT
 
-- **Alien Siege Defense:** 30 waves. Encounters use the difficulty of a normal wave ten waves deeper, with 10% more enemy hull, damage, movement and firing rate before rounding. Boss hull has an additional 20% siege multiplier. The Alien King leads wave 30 alongside an Alienated Prism Carrier and Iron Dreadnought. The final wave stays active until its hostile escorts are defeated.
+- **Alien Siege Defense:** 30 waves. Encounters use the difficulty of a normal wave ten waves deeper, with 10% more enemy hull, damage, movement and firing rate before rounding. Boss hull has an additional 20% siege multiplier. The Alien King leads wave 30 alongside an Alienated Prism Carrier and Iron Dreadnought. The King’s royal guards hold position on the battlefield instead of flying offscreen. The final wave stays active until its hostile escorts are defeated.
 - **The Alien King:** 726 hull. Telegraphs a three-tendril volley for 0.8 seconds. A tendril that damages the player deals up to 5 hull and heals the King by 50, capped at max hull. Fires tendrils every five seconds between telegraphs, down to 3.6 seconds below half hull. Summons up to three groups of four Alienated guards. Has a 50% chance of dropping one Alien Energy Core.
 - **Alien Energy Core:** Mythical material. Battle Pass quest 15 consumes one on every pass, including replays. Previously collected cores can be used for later passes.
 - **Trident-enhanced Nexus Overlord:** The first recorded enhanced defeat drops 1 Energy Core. Later enhanced defeats drop 1–3, with equal odds. This counts enhanced defeats whether or not the item is picked up.
