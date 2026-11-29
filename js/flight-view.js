@@ -506,6 +506,13 @@
         disc(ctx, shot.x + 1, shot.y - 2, 2, '#c4ff8e');
       }
       for (const shot of run.hostile) {
+        if (shot.energyBlast) {
+          disc(ctx, shot.x, shot.y, shot.size + 7, shot.color + '36');
+          disc(ctx, shot.x, shot.y, shot.size, shot.color);
+          disc(ctx, shot.x, shot.y, shot.size * .72, '#ffc18c');
+          disc(ctx, shot.x, shot.y, shot.size * .45, '#fff4d8');
+          continue;
+        }
         disc(ctx, shot.x, shot.y, 7, '#e1516355');
         disc(ctx, shot.x, shot.y, 4, '#ffa280');
       }
@@ -626,6 +633,21 @@
       }
       for (const enemy of run.enemies) {
         this.enemy(enemy);
+        if (enemy.energyBlastCharge) {
+          const charge = enemy.energyBlastCharge;
+          const strength = Math.max(0, 1 - charge.remaining / 1.25);
+          const y = enemy.y + enemy.size * .36;
+          ctx.save();
+          ctx.strokeStyle = '#ffd4a37a';
+          ctx.setLineDash([8, 10]);
+          ctx.beginPath();
+          ctx.moveTo(enemy.x, y);
+          ctx.lineTo(charge.x, charge.y);
+          ctx.stroke();
+          ctx.restore();
+          disc(ctx, enemy.x, y, 9 + 22 * strength, enemy.color ? enemy.color + '66' : '#ffa25a66');
+          disc(ctx, enemy.x, y, 4 + 13 * strength, '#fff4d8');
+        }
         if (enemy.coreShield > 0) {
           ctx.save();
           ctx.strokeStyle = '#79eaff';

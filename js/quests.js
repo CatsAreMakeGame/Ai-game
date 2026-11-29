@@ -23,21 +23,21 @@
   });
 
   const ALIEN_QUESTS = [
-    ['kills', 100, 'Defeat 100 invaders'],
-    ['pickups', 80, 'Collect 80 battlefield pickups'],
-    ['waves', 18, 'Clear 18 waves'],
-    ['bosses', 5, 'Defeat 5 bosses'],
-    ['depth', 30, 'Clear wave 30', { randomCrate: 3 }],
-    ['kills', 225, 'Defeat 225 invaders'],
-    ['pickups', 170, 'Collect 170 battlefield pickups'],
-    ['waves', 25, 'Clear 25 waves'],
-    ['bosses', 12, 'Defeat 12 bosses'],
+    ['kills', 100, 'Defeat 100 enemies', { heal: 4, rapidFire: 2 }],
+    ['pickups', 80, 'Collect 80 items', { alienCell: 8, boostBundle: 1 }],
+    ['waves', 18, 'Clear 18 waves', { cannon: 1, shield: 3 }],
+    ['bosses', 5, 'Defeat 5 bosses', { alienMind: 1, nanites: 3 }],
+    ['depth', 30, 'Clear wave 30', { randomCrate: 5 }],
+    ['kills', 225, 'Defeat 225 enemies', { carbon: 1, doubleDamage: 4 }],
+    ['pickups', 170, 'Collect 170 items', { alienSerum: 1, upgradeBundle: 2 }],
+    ['waves', 25, 'Clear 25 waves', { rail: 1, fortress: 3 }],
+    ['bosses', 12, 'Defeat 12 bosses', { fusion: 1, alienCell: 12 }],
     ['depth', 40, 'Clear wave 40', { energyCore: 3 }],
-    ['kills', 400, 'Defeat 400 invaders'],
-    ['pickups', 250, 'Collect 250 battlefield pickups'],
-    ['bosses', 20, 'Defeat 20 bosses'],
-    ['depth', 50, 'Clear wave 50'],
-    ['hardWin', 1, 'Win a Hard run', { ufo: 1 }]
+    ['kills', 400, 'Defeat 400 enemies', { nova: 1, boostBundle: 3 }],
+    ['pickups', 250, 'Collect 250 items', { alienMind: 2, alienSerum: 1, fortress: 4 }],
+    ['bosses', 20, 'Defeat 20 bosses', { beacon: 1, upgradeBundle: 3 }],
+    ['hardWin', 1, 'Beat Hard Mode', { goldenTrident: 1, shipCrate: 2, upgradeCrate: 2, enemyCrate: 2 }],
+    ['endlessWave', 100, 'Reach wave 100 in Endless Mode', { ufo: 1 }]
   ].map(([key, target, label, reward], i) => ({ id: i + 1, key, target, label, reward }));
 
   Object.assign(Game.prototype, {
@@ -48,6 +48,13 @@
         this.profile.alienPass = { completed: 0, progress: 0, claimed: [] };
       }
       const current = this.profile.alienPass;
+      if (current.version !== 2) {
+        if (current.completed >= 14 && !current.claimed.includes(15)) {
+          current.completed = current.completed === 15 ? 14 : 13;
+          current.progress = 0;
+        }
+        current.version = 2;
+      }
       if (!Number.isFinite(current.progress) || current.progress < 0) current.progress = 0;
       return current;
     },
@@ -57,7 +64,7 @@
       const pass = this.alienPassProgress();
       const quest = ALIEN_QUESTS[pass.completed];
       if (!quest || quest.key !== key) return;
-      pass.progress = key === 'depth' ? Math.max(pass.progress, amount) : pass.progress + amount;
+      pass.progress = key === 'depth' || key === 'endlessWave' ? Math.max(pass.progress, amount) : pass.progress + amount;
       if (pass.progress >= quest.target) {
         pass.completed++;
         pass.progress = 0;

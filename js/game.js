@@ -160,6 +160,7 @@
         run.hostile = [];
       }
       this.state = 'playing';
+      if (run.mode === 'endless' && !run.unlimitedTest) this.recordAlienQuest('endlessWave', number);
       this.notify('wave', diff.boss ? (BOSSES[lead].name + ' incoming') : 'Wave ' + number.toLocaleString());
       if (!run.practice && number % 10 === 0 && AG.snowSeason(this.now()) && this.random() < .10) this.startSnowfall();
     }
@@ -1341,6 +1342,7 @@
         }
         if (enemy.coreCharged && enemy.y >= 75 && this.updateNexusBarrage(enemy, dt)) continue;
         if (!recognized || enemy.y < 75 || !boss && !['shooter', 'tank'].includes(enemy.type)) continue;
+        if (boss && this.updateBossEnergyBlast(enemy, boss, dt)) continue;
         enemy.fireIn -= dt;
         if (enemy.fireIn <= 0) {
           const phase = enemy.hp / enemy.maxHp < 0.45;
@@ -1348,6 +1350,33 @@
           enemy.fireIn = boss ? boss.cadence * (phase ? .72 : 1) / (enemy.coreCharged ? 2 : 1) : enemy.fireDelay;
         }
       }
+    }
+
+    updateBossEnergyBlast(enemy, boss, dt) {
+      const run = this.run;
+      const charge = enemy.energyBlastCharge;
+      if (charge) {
+        charge.remaining -= dt;
+        if (charge.remaining > 0) return true;
+        const y = enemy.y + enemy.size * .36;
+        const angle = Math.atan2(charge.y - y, charge.x - enemy.x);
+        const chargedNexus = enemy.type === 'nexus' && enemy.coreCharged;
+        run.hostile.push({
+          owner: enemy, x: enemy.x, y,
+          vx: Math.cos(angle) * 104, vy: Math.sin(angle) * 104, size: chargedNexus ? 24 : 17,
+          damage: chargedNexus ? 200 : 36 + 14 * boss.tier,
+          source: boss.name + ' energy blast', color: boss.color, energyBlast: true
+        });
+        enemy.energyBlastCharge = null;
+        enemy.energyBlastIn = 20 + this.random() * 7;
+        return true;
+      }
+      enemy.energyBlastIn = (enemy.energyBlastIn ?? (5 + this.random() * 7)) - dt;
+      if (enemy.energyBlastIn > 0 || this.random() >= dt * .45 ||
+          run.enemies.some(other => other.energyBlastCharge) || run.hostile.some(shot => shot.energyBlast)) return false;
+      enemy.energyBlastCharge = { remaining: 1.25, x: run.player.x, y: run.player.y };
+      this.notify('wave', boss.name + ' · Energy blast incoming');
+      return true;
     }
 
     fireAtPlayer(enemy, count) {
@@ -1830,7 +1859,8 @@
           this.hurt(shot.damage, shot.source);
           return false;
         }
-        return shot.x > -20 && shot.x < WIDTH + 20 && shot.y > -20 && shot.y < HEIGHT + 20;
+        return shot.x > -Math.max(20, shot.size) && shot.x < WIDTH + Math.max(20, shot.size) &&
+          shot.y > -Math.max(20, shot.size) && shot.y < HEIGHT + Math.max(20, shot.size);
       });
       run.hostile.push(...fragments);
       run.allyShots = run.allyShots.filter(shot => {

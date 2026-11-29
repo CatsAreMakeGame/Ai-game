@@ -811,12 +811,38 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 #alien-event-open:disabled { opacity: .8; }
 #alien-event-open img { width: 36px; height: 36px; object-fit: contain; }
 #alien-event-opens { color: #b7edc0; text-align: right; font: 700 .74rem ui-monospace, monospace; }
-.alien-pass-list { display: grid; gap: 8px; padding: 0; list-style: none; }
-.alien-pass-row { padding: 9px 12px; border: 1px solid #345c62; border-radius: 10px; background: #11272c; }
-.alien-pass-row[aria-current="step"] { border-color: #93e69a; }
-.alien-pass-row small { display: block; margin: 4px 0; color: #addbd0; }
-.alien-pass-reward { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
 @media (max-width: 680px) {
   .home .home-link-row { grid-template-columns: minmax(0, 1fr); }
   #alien-event-open { min-height: 64px; }
 }
+
+.panel:has(.alien-pass-list) { width: min(100%, 900px); }
+.alien-pass-summary {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 10px;
+  padding: 13px; border: 1px solid #365956; border-radius: 12px;
+  background: linear-gradient(110deg, #173b40, #23274a);
+}
+.alien-pass-summary h3, .alien-pass-summary p { margin: 0; }
+.alien-pass-summary progress, .alien-pass-summary p { grid-column: 1 / -1; }
+.alien-pass-summary progress { accent-color: #a6f97c; }
+.alien-pass-list {
+  display: grid; grid-auto-flow: column; grid-auto-columns: clamp(155px, 25vw, 200px);
+  gap: 9px; overflow-x: auto; scroll-snap-type: x proximity;
+  list-style: none; margin: 10px 0; padding: 3px 2px 9px;
+}
+.alien-pass-row {
+  display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 10px;
+  scroll-snap-align: start; border: 1px solid #375763; border-radius: 11px; background: #142631;
+}
+.alien-pass-row[aria-current="step"] { border-color: #a6f97c; box-shadow: inset 0 0 0 1px #a6f97650; }
+.alien-pass-row.pass-complete { border-color: #67be93; }
+.alien-pass-row.pass-milestone { background: linear-gradient(#2b3150, #182a37); }
+.alien-pass-tier { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.alien-pass-tier b { font-size: 1.35rem; color: #d4fabb; }
+.alien-pass-tier small { color: #b9c9d9; font-size: .72rem; }
+.alien-pass-prizes { flex: 1; display: grid; gap: 5px; align-content: start; }
+.alien-pass-reward { display: flex; align-items: center; gap: 6px; font-size: .77rem; }
+.alien-pass-icon { flex: 0 0 31px; width: 31px; }
+.alien-pass-icon :is(.item-icon, .ship-graphic, img) { width: 31px; height: 31px; }
+.alien-pass-row > button { margin-top: auto; }
+.alien-pass-nav { justify-content: flex-start; }

@@ -684,31 +684,61 @@
       return;
     }
     const pass = game.alienPassProgress();
-    body.append(element('p', pass.completed + ' / ' + AG.ALIEN_QUESTS.length + ' quests complete', 'panel-note'));
+    const total = AG.ALIEN_QUESTS.length;
+    const summary = element('header', '', 'alien-pass-summary');
+    const completion = element('progress');
+    completion.max = total;
+    completion.value = pass.completed;
+    completion.setAttribute('aria-label', 'Battle Pass completion');
+    summary.append(element('h3', 'Alien Battle Pass'), element('strong', pass.completed + ' / ' + total + ' complete'), completion);
+    const current = AG.ALIEN_QUESTS[pass.completed];
+    if (current) summary.append(element('p', current.label + ' · ' + Math.min(current.target, pass.progress).toLocaleString() +
+      ' / ' + current.target.toLocaleString()));
+    body.append(summary);
+
     const list = element('ol', '', 'alien-pass-list');
+    list.tabIndex = 0;
+    list.setAttribute('aria-label', 'Battle Pass reward track');
     for (const quest of AG.ALIEN_QUESTS) {
       const row = element('li', '', 'alien-pass-row');
       const done = quest.id <= pass.completed;
       const active = quest.id === pass.completed + 1;
+      const claimed = pass.claimed.includes(quest.id);
       if (active) row.setAttribute('aria-current', 'step');
-      row.append(element('strong', quest.id + '. ' + quest.label));
-      row.append(element('small', done ? 'Complete' : active ? Math.min(pass.progress, quest.target).toLocaleString() +
-        ' / ' + quest.target.toLocaleString() : 'Locked'));
-      if (quest.reward) {
+      if (done) row.classList.add('pass-complete');
+      if ([5, 10, 15].includes(quest.id)) row.classList.add('pass-milestone');
+      const header = element('div', '', 'alien-pass-tier');
+      header.append(element('b', String(quest.id).padStart(2, '0')),
+        element('small', claimed ? 'Claimed' : done ? 'Ready to claim' : active ? 'In progress' : 'Locked'));
+      const prizes = element('div', '', 'alien-pass-prizes');
+      for (const [id, amount] of Object.entries(quest.reward)) {
         const prize = element('div', '', 'alien-pass-reward');
-        for (const [id, amount] of Object.entries(quest.reward)) {
-          prize.append(AG.itemGraphic(id === 'randomCrate' ? 'shipCrate' : id),
-            element('span', amount + ' × ' + (id === 'randomCrate' ? 'Random Premium Shop crates' : AG.itemName(id))));
-        }
-        const claimed = pass.claimed.includes(quest.id);
-        prize.append(button(claimed ? 'Claimed' : 'Claim reward', () => {
-          if (game.claimAlienQuest(quest.id)) drawPanel(true);
-        }, { primary: true, disabled: !done || claimed }));
-        row.append(prize);
+        const icon = element('span', '', 'alien-pass-icon');
+        if (id === 'randomCrate') icon.dataset.questCrate = '';
+        else icon.append(AG.itemGraphic(id));
+        prize.append(icon, element('span', amount + ' × ' + (id === 'randomCrate' ? 'Random Premium Shop crates' : AG.itemName(id))));
+        prizes.append(prize);
       }
+      row.append(header, prizes, element('strong', quest.label));
+      if (done && !claimed) row.append(button('Claim reward', () => {
+        if (game.claimAlienQuest(quest.id)) drawPanel(true);
+      }, { primary: true }));
       list.append(row);
     }
-    body.append(list, button('Back', dismiss));
+    const arrows = element('div', '', 'home-actions alien-pass-nav');
+    function advance(direction) {
+      list.scrollBy({ left: direction * Math.max(190, list.clientWidth * .72),
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    }
+    arrows.append(button('← Previous tiers', () => advance(-1)), button('Next tiers →', () => advance(1)), button('Back', dismiss));
+    body.append(list, arrows);
+    rotateQuestCrateIcon(list);
+    const remembered = eventArmory.passScroll;
+    if (remembered === undefined && current) {
+      const activeTier = list.querySelector('[aria-current="step"]');
+      if (activeTier) list.scrollLeft = activeTier.getBoundingClientRect().left - list.getBoundingClientRect().left;
+    } else list.scrollLeft = remembered ?? 0;
+    list.addEventListener('scroll', () => { eventArmory.passScroll = list.scrollLeft; }, { passive: true });
   }
 
   function drawPanel(restoreFocus = false) {
@@ -1198,10 +1228,13 @@
     }
     if (wallTime >= nextQuestCheck) {
       renderQuestPanel();
+      if (panelKind === 'alienEvent' && alienEventTab === 'pass') rotateQuestCrateIcon(body);
       nextQuestCheck = wallTime + 250;
     }
     if (wallTime >= nextMerchantCheck) {
-      game.merchantStock(game.now());
+      const time = game.now();
+      game.merchantStock(time);
+      if (AG.contentActive(time)) game.updateGiftProgress(time);
       nextMerchantCheck = wallTime + 1000;
     }
     if (!panelKind && ['playing', 'intermission'].includes(game.state)) flightSeconds += dt;
@@ -1246,6 +1279,7 @@
   }
 
   AG.game = game;
+  if (AG.contentActive(game.now())) game.updateGiftProgress();
   $('brand-ship').append(AG.shipGraphic('scout'));
   refreshRecord();
   syncAudio();

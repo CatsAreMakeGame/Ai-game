@@ -144,7 +144,7 @@ A Legendary-or-higher upgrade that appears in both the Upgrade Crate and Upgrade
 
 | Daily gift | Wait | Credits | Star Gems | Bundles | Crates |
 | --- | --- | ---: | ---: | --- | --- |
-| Small | 3 minutes after first viewing Premium Shop that day | 50 | 1 | — | — |
+| Small | 3 minutes after first opening the game that day | 50 | 1 | — | — |
 | Medium | 5 minutes after claiming Small | 100 | 2 | 1 of each | — |
 | Large | 12 minutes after claiming Medium | 150 | 3 | 3 of each | 1 of each |
 
@@ -221,4 +221,25 @@ Credits are four-sevenths of 1,000 times the recipe’s Star Gem cost, rounded t
 
 ## Alien Battle Pass
 
-The Alien Event menu opens on 29 November 2026 at 16:00 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quest 5 awards three independent, equally likely draws from the three Premium Shop crates. Quest 10 awards three Energy Cores. Quest 15 awards the UFO, which has no special ability at launch. Earned rewards can be claimed from the Battle Pass.
+The Alien Event menu opens on 29 November 2026 at 16:00 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quest 5 awards five independent, equally likely draws from the three Premium Shop crates. Quest 10 awards three Energy Cores. Quest 14 requires beating Hard Mode and awards a Golden Trident and two of each Premium Shop crate. Quest 15 requires reaching wave 100 in Endless Mode and awards the UFO, which has no special ability at launch. Earned rewards can be claimed from the Battle Pass.
+
+- **Boss energy blasts:** Only one boss can be charging or have an energy blast on the field at a time. The charge telegraphs the target for 1.25 seconds. Blasts move at 104 units per second and deal 36–92 base damage depending on the boss. A Trident-charged Nexus Overlord blast deals 200. Each boss has a 20–27 second cooldown after firing.
+- **Small Gift:** The three-minute timer starts on first opening the game each Melbourne day. The Premium Shop can be opened later to claim it.
+
+| Battle Pass quest | Rewards |
+| --- | --- |
+| 1 | 4 Hull Repairs, 2 Rapid Fire |
+| 2 | 8 Alien Cells, 1 Boost Bundle |
+| 3 | 1 Pulse Cannon, 3 Shields |
+| 4 | 1 Alien Mind, 3 Nanite Repairs |
+| 5 | 5 random Premium Shop crates |
+| 6 | 1 Carbon Wing, 4 Double Damage |
+| 7 | 1 Alien Mind Serum, 2 Upgrade Bundles |
+| 8 | 1 Rail Lance, 3 Fortress Shields |
+| 9 | 1 Fusion Drive, 12 Alien Cells |
+| 10 | 3 Energy Cores |
+| 11 | 1 Nova Emitter, 3 Boost Bundles |
+| 12 | 2 Alien Minds, 1 Alien Mind Serum, 4 Fortress Shields |
+| 13 | 1 Lightning Beacon, 3 Upgrade Bundles |
+| 14 | 1 Golden Trident, 2 of each Premium Shop crate |
+| 15 | 1 UFO |
