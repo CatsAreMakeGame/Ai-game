@@ -783,3 +783,8 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 
 .inventory-context .context-upgrade-use { min-height: 30px; padding: 4px 10px; margin-top: 6px; }
 .combat-rim.fortress-rim { --shield-rgb: 255 190 64; }
+
+.quest-panel[open] { position: fixed; inset: 0; margin: auto; color: var(--ink); max-height: min(85dvh, 740px); width: min(420px, calc(100vw - 24px)); touch-action: pan-y; }
+.quest-panel::backdrop { background: #06151aca; }
+.quest-panel .quest-prize { scroll-margin-bottom: 10px; }
+.computer-banner { background: #192643; border-color: #7c9ff5; color: #dfe9ff; }

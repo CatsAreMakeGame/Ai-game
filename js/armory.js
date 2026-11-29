@@ -670,7 +670,7 @@
           refresh();
         }, { primary: true });
         const update = () => {
-          const remaining = game.hasAlienToken() ? 0 : Math.max(0, Math.ceil((nextAt - game.now()) / 1000));
+          const remaining = game.hasAlienToken() && claimed > 0 ? 0 : Math.max(0, Math.ceil((nextAt - game.now()) / 1000));
           const text = remaining ? 'Ready in ' + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0') : 'Claim free gift';
           if (claim.textContent !== text) claim.textContent = text;
           claim.disabled = remaining > 0 || !game.canVisitBase();
@@ -898,6 +898,11 @@
         const action = button(unloading ? 'Unload' : 'Load', () => {
           if (game.adjustBoostReserve(id, unloading ? -1 : 1, relay)) refresh();
         }, { disabled: !unloading && (stored >= capacity || (!stored && types >= maxTypes)) });
+        action.title = unloading ? 'Right-click to unload all' : 'Right-click to load as many as fit';
+        action.addEventListener('contextmenu', event => {
+          event.preventDefault();
+          if (game.adjustBoostReserve(id, unloading ? -capacity : capacity, relay)) refresh();
+        });
         row.append(graphic(id), element('span', boost.name + ' · ' + stored + '/' + capacity + ' loaded'), action);
         reserve.append(row);
       }
@@ -1112,7 +1117,9 @@
           card(id, ITEMS[id].description, button(profile.trail === id ? 'Unequip trail' : 'Equip trail', () => {
             game.selectTrail(profile.trail === id ? '' : id);
             refresh();
-          }, { disabled: !base }), profile.trails[id]);
+          }, { disabled: !base }), profile.trails[id], () => {
+            if (game.selectTrail(id)) { game.notify('upgrade', AG.itemName(id) + ' equipped'); refresh(); }
+          });
         }
       } else if (tab === 'boosts' || tab === 'items') {
         const assigned = element('div', '', 'boost-assign');

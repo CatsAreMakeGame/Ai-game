@@ -68,9 +68,9 @@ Twin Cannon and Triple Cannon fire at half the normal volley rate. Smoke Bomb an
 | Hull repair | common | Instant | Restores up to 25 hull. | — |
 | Rapid fire | rare | 9 s | Fires faster for 9 seconds. | — |
 | Double damage | rare | 9 s | Doubles shot damage for 9 seconds. | — |
-| Shield | rare | 10 s | Blocks damage for 10 seconds. | — |
+| Shield | rare | 10 s | Absorbs up to 100 damage for 10 seconds. 3-second reactivation cooldown. | — |
 | Overdrive | epic | 12 s | Boosts speed by 40% and firing rate for 12 seconds. | — |
-| Fortress Shield | legendary | 18 s | Blocks damage for 18 seconds. | — |
+| Fortress Shield | legendary | 18 s | Absorbs up to 200 damage for 18 seconds. 5-second reactivation cooldown. | — |
 | Nanite Repair | epic | Instant | Restores up to 60 hull. | — |
 
 **Energy Overdrive** is a temporary flight effect. It starts when eligible ships reach full energy. Energy drains at six percentage points per second. The boost applies until 25% remains. Reapplying the same timed boost extends its remaining duration without multiplying its effects. Different boosts can combine. Regular flight boosts and Energy Overdrive have separate icons.
@@ -128,8 +128,8 @@ A Legendary-or-higher upgrade that appears in both the Upgrade Crate and Upgrade
 ## Daily quests
 
 - Unlocks at 3:00 p.m. AEDT on 28 November 2026. Quests reset at midnight Melbourne time. There are 30 daily objectives across enemies, loot, waves cleared, deepest wave cleared and bosses. Fresh pilots have 10 unlocked, with all 30 open at level 20. Complete objectives sequentially, then claim their rewards manually. Quests 11–29 pay 1 Star Gem each, with the milestone totals below replacing that amount for quests 10, 20 and 30.
-- **Golden Trident:** Legendary single-use item-slot weapon from quest 20 with a 100-second cooldown between uses. Works on any wave. Golden arcs halve the health of spawned enemies and briefly display damage and health bars. Wave 50 spawns its bosses and regular enemies together. On that wave it can fire once, destroying every other hostile and exposing the lead Nexus Overlord’s core. The lead Nexus Overlord gets 10× max health and refills to full, deals 2× damage, moves twice as fast, and doubles projectile count, speed, and firing rate. Its 500 HP shield blocks hull damage and refreshes every 30 seconds.
-- **Energy Core:** Mythical material with the red Power Cell 1 icon. Drops from the lead Nexus Overlord after Golden Trident exposure. Catch it before it falls offscreen. Wave 50 waits for the core to be caught or leave the playfield.
+- **Golden Trident:** Legendary single-use item-slot weapon from quest 20 with a 100-second cooldown between uses. Works on any wave. Golden arcs halve the health of spawned enemies and briefly display damage and health bars. Wave 50 spawns its bosses and regular enemies together. On that wave it can fire once, destroying every other hostile and exposing the lead Nexus Overlord’s core. The lead Nexus Overlord gets 10× max health and refills to full, deals 2× damage, moves twice as fast, and doubles projectile count, speed, and firing rate. Its 500 HP shield blocks hull damage and refreshes every 30 seconds. Every 10 percentage points of hull lost summons three escorts. At 50% it fires a 3-second barrage, followed by a 5-second barrage at 10%. Its defeat drops three Alien Chests and one random Premium Shop crate in addition to its Energy Core.
+- **Energy Core:** Mythical material with a custom red Energy Core icon. Drops from the lead Nexus Overlord after Golden Trident exposure. Catch it before it falls offscreen. Wave 50 waits for the core to be caught or leave the playfield.
 - **Quest Supernova:** Once Premium Shop stock ends on 1 December, claim a Supernova for 1 Energy Core after completing all 30 quests on the same Melbourne day. 24-hour cooldown between claims.
 - **Snow Crystal recipe:** Appears in Event Recipes from 1 December 2026 onward.
 
@@ -169,7 +169,7 @@ The Trails Update starts 28 November 2026 at 10:53 p.m. AEDT. Trails are cosmeti
 
 - **Alien Chest:** Rare. Each enemy defeated during the event rolls a chest drop with probability 1 ÷ (5 × the number of enemies scheduled for its wave), averaging one chest per five fully cleared waves. The event starts 28 November 2026 at 10:55 p.m. AEDT and ends at midnight at the start of 1 January 2027 AEDT. Chests open on pickup and release glowing reward tokens onto the battlefield. Collect each token to receive its reward. Chests cannot be stored.
 - **Chest rewards:** 5–25 Credits guaranteed. Independent rolls give a 5% chance of 1–3 Star Gems and a 1 in 9,975 chance of an Alien Token. A separate 25% roll grants one seasonal item. During the Alien Event the pool is Alien Cell, Alien Mind and Alien Mind Serum. During Christmas it is Snowflake, Snow Crystal and Jolly Gift Bag. Within each pool the three items are weighted 60%, 30% and 10%, respectively.
-- **Alien Token:** Godly. Confirm use in Inventory → Items for 72 hours of free daily redemptions. Each gem-priced shop option is claimable once per Melbourne calendar day, including Buy 1, Buy 4 and Buy 10 separately for each crate. While active, it unlocks all three daily gifts without waits, bypasses each eligible listing’s cooldown once per Melbourne day, and respects permanent retirement. The Rocket Trail remains Credits-priced. Using a second token extends the expiry by 72 hours and preserves that day’s redemptions.
+- **Alien Token:** Godly. Confirm use in Inventory → Items for 72 hours of free daily redemptions. Each gem-priced shop option is claimable once per Melbourne calendar day, including Buy 1, Buy 4 and Buy 10 separately for each crate. While active, it skips the waits for the Medium and Large daily gifts after the Small Gift’s three-minute wait, bypasses each eligible listing’s cooldown once per Melbourne day, and respects permanent retirement. The Rocket Trail remains Credits-priced. Using a second token extends the expiry by 72 hours and preserves that day’s redemptions.
 
 ## Christmas boosts and seasonal loot
 
@@ -207,7 +207,11 @@ The Trails Update starts 28 November 2026 at 10:53 p.m. AEDT. Trails are cosmeti
 
 Credits are four-sevenths of 1,000 times the recipe’s Star Gem cost, rounded to the nearest 250 Credits below 10 Gems, nearest 500 at 10–19 Gems, and nearest 5,000 at 20 Gems or above.
 
-- **Passive regeneration:** After five seconds without taking a hit, player ships recover 2% of maximum hull per second and mind-controlled enemies recover 1% of their maximum hull per second. Mind control clears freeze, slime and poison effects.
+- **Passive regeneration:** After five seconds without taking a hit, player ships recover 0.5% of maximum hull per second and mind-controlled enemies recover 2% of their maximum hull per second. Mind control clears freeze, slime and poison effects.
 - **Smoke Ninja enemy attack:** Deals 2 damage every half second for five seconds. Defeating the Ninja ends its smoke attack.
 - **Boost Overdrive:** Immediately refills each expired supported boost from its own stocked reserves, including between waves.
 - **Alien Ship recipe:** Uses a Godly recipe outline. The crafted ship retains its original spaceship’s rarity.
+
+- **Enemy boost drops:** Activate on pickup for the current round. Consumables that require manual flight targeting remain in inventory until use.
+- **Milestone payouts:** Multiply each milestone reward by the share of deployed enemies that did not escape and round down. Run finish rewards are calculated independently.
+- **Boost Overdrive shield exception:** Ignores the reactivation cooldown for depleted shields. Other Auto Boost variants respect it.

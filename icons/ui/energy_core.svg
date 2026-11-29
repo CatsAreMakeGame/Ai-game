@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="energy"><stop stop-color="#fff4c7"/><stop offset=".48" stop-color="#ff864d"/><stop offset="1" stop-color="#bc244e"/></radialGradient>
+    <linearGradient id="shell" x2="1" y2="1"><stop stop-color="#755573"/><stop offset="1" stop-color="#221e3b"/></linearGradient>
+  </defs>
+  <path d="M64 6 103 27 118 64 103 101 64 122 25 101 10 64 25 27Z" fill="url(#shell)" stroke="#b292b0" stroke-width="4"/>
+  <path d="M64 22 97 42 97 86 64 106 31 86 31 42Z" fill="url(#energy)" stroke="#ffb58c" stroke-width="3"/>
+  <path d="m64 29 22 35-22 35-22-35Z" fill="#fff0bb" stroke="#fff8e5" stroke-width="2"/>
+  <path d="M64 6v16m0 84v16M25 27l13 10m52 54 13 10m0-74L90 37M38 91l-13 10" stroke="#eea5b0" stroke-width="4"/>
+  <path d="m64 44-9 21h9l-3 18 13-24H64Z" fill="#bb3454"/>
+</svg>

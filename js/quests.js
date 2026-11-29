@@ -139,6 +139,8 @@
         boss.coreCharged = true;
         boss.coreShield = 500;
         boss.coreShieldIn = 30;
+        boss.nextFleetThreshold = 9;
+        boss.barrageQueue = [];
         boss.fireIn /= 2;
       }
       for (let index = run.enemies.length - 1; index >= 0; index--) {

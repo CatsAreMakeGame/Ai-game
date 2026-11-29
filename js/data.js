@@ -104,11 +104,11 @@ window.AG = (() => {
     heal: { name: 'Hull repair', description: 'Restores up to 25 hull.', file: 'heal', color: '#71efad', glyph: '+', duration: 0 },
     rapidFire: { name: 'Rapid fire', description: 'Fires faster for 9 seconds.', file: 'rapid-fire', color: '#ffe177', glyph: '»', duration: 9 },
     doubleDamage: { name: 'Double damage', description: 'Doubles shot damage for 9 seconds.', file: 'double-damage', color: '#ffab83', glyph: '×', duration: 9 },
-    shield: { name: 'Shield', description: 'Blocks damage for 10 seconds.', file: 'shield', color: '#87def9', glyph: '◇', duration: 10 }
+    shield: { name: 'Shield', description: 'Absorbs up to 100 damage for 10 seconds. Can be activated every 3 seconds.', shieldHp: 100, cooldown: 3, file: 'shield', color: '#87def9', glyph: '◇', duration: 10 }
   };
   Object.assign(BOOSTS, {
     overdrive: { name: 'Overdrive', description: 'Boosts speed by 40% and firing rate for 12 seconds.', color: '#c597ff', glyph: '⚡', duration: 12, rarity: 'epic' },
-    fortress: { name: 'Fortress Shield', description: 'Blocks damage for 18 seconds.', color: '#ffce70', glyph: '⬡', duration: 18, rarity: 'legendary' },
+    fortress: { name: 'Fortress Shield', description: 'Absorbs up to 200 damage for 18 seconds. Can be activated every 5 seconds.', shieldHp: 200, cooldown: 5, color: '#ffce70', glyph: '⬡', duration: 18, rarity: 'legendary' },
     nanites: { name: 'Nanite Repair', description: 'Restores up to 60 hull.', color: '#c597ff', glyph: '✚', duration: 0, repair: 60, rarity: 'epic' }
   });
   BOOSTS.heal.repair = 25;

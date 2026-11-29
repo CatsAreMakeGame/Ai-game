@@ -52,7 +52,7 @@
   "energyOverdrive": "General/Lightning Bolt/Lightning Bolt Purple 256.png",
   "rapidFire": "UI/Arrow/Arrow Up 256.png",
   "doubleDamage": "General/Sparkle/Sparkle 256.png",
-  "vector": "General/Power Cell/Power Cell 3 256.png",
+  "vector": "Technology/Joystick/Joystick 256.png",
   "wings": "Items/Wing/Wing 256.png",
   "carbon": "Items/Wing/Wing Purple 256.png",
   "booster": "General/Settings/Gear 256.png",
@@ -85,10 +85,11 @@
     ITEMS[id].icon = 'new-icons/vector-icon-pack/' + icon;
     ITEMS[id].glyph ??= '◆';
   }
+  ITEMS.energyCore.icon = 'icons/ui/energy_core.svg';
   ITEMS.coreRegen.icon = ITEMS.energyCore.icon;
   ITEMS.alienToken.icon = 'icons/ui/alien_token.svg';
   const clone = value => JSON.parse(JSON.stringify(value));
-  const checkpointKeys = ['level', 'xp', 'score', 'energy', 'serumCooldown', 'total', 'spawned', 'resolved', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
+  const checkpointKeys = ['level', 'xp', 'score', 'energy', 'shieldHp', 'shieldCooldowns', 'escaped', 'deployed', 'serumCooldown', 'total', 'spawned', 'resolved', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
   const eventActive = (time = Date.now()) => time < EVENT_END;
   const mainBoss = wave => wave >= 10 && wave % 10 === 0 ? Object.keys(BOSSES)[Math.min(wave / 10 - 1, 4)] : null;
 
@@ -295,6 +296,9 @@
       Object.assign(this.run.player, saved.player);
       this.run.player.hp = Math.min(this.run.player.hp, this.maxHull());
       this.run.enemies = saved.allies;
+      for (const type of ['shield', 'fortress']) {
+        if (this.run.boosts[type]?.length && this.run.shieldHp[type] === undefined) this.run.shieldHp[type] = BOOSTS[type].shieldHp;
+      }
       this.run.energy = clamp(this.run.energy, 0, this.run.energyCap);
       this.run.tendrils = (saved.anchors ?? []).map(anchor => ({ ...anchor, captures: new Map() }));
       if (this.run.loadout.ability3 && !this.run.loadout.ability1) this.run.loadout.ability1 = this.run.loadout.ability3;
@@ -715,7 +719,7 @@
 
       const regenDelay = enemy.regenDelay ?? 5;
       enemy.regenDelay = Math.max(0, regenDelay - dt);
-      if (regenDelay < dt) enemy.hp = Math.min(enemy.maxHp, enemy.hp + enemy.maxHp * .01 * (dt - regenDelay));
+      if (regenDelay < dt) enemy.hp = Math.min(enemy.maxHp, enemy.hp + enemy.maxHp * .02 * (dt - regenDelay));
       const allies = run.enemies.filter(entry => entry.allied);
       const index = allies.indexOf(enemy);
       const offset = (index % 2 === 0 ? -1 : 1) * (52 + 27 * Math.floor(index / 2));

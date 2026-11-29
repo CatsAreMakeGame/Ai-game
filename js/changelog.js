@@ -1,4 +1,5 @@
 window.AG.CHANGELOG = [
+  ["2026-11-29T02:53:45.508Z","Computer Update\nAdded finite shields, updated the charged Nexus encounter, improved quest scrolling and reward tabs, and fixed snowball collisions with asteroids.",null],
   ["2026-11-29T01:58:19.917Z","Workshop follow-up\nUpdated crafting prices, inventory context menus, Alien Token perks, battlefield loot, passive regeneration, and the charged Nexus Overlord fight.",null],
   ["2026-11-29T01:12:00.000Z","Workshop Update\nReorganized the Spaceship and Premium Shops, added inventory context actions and crafting categories, introduced trail restocks and paid Merchant rerolls, and added Snowflake and Energy Core boosts.",null],
   ["2026-11-28T13:05:13.734Z","Game bug fixes\nFixed wave checkpoint recovery and duplicate pickups, final-wave resume, temporary boost and ally timers, flight item and Auto Boost eligibility, and stale shop prices.",null],

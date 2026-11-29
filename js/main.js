@@ -24,6 +24,9 @@
   let mindAim = false;
   let hideTopMenu = false;
   let abandonedRewards = [];
+  let rewardTab = 'milestone';
+  let hitFlashUntil = 0;
+  const adminRepeats = new Map();
   let panelRender = 0;
   let hoveredDrop = null;
   const sideNotices = [];
@@ -77,6 +80,7 @@
   function notify(type, value) {
     const now = performance.now();
     if (game.profile.sound) audio.play(type);
+    if (type === 'hit') hitFlashUntil = now + 210;
     if (type === 'destroy') view.burst(value);
     if (type === 'blast') view.blast(value);
     if (type === 'enemy-damage') view.addDamageNumber(value);
@@ -198,9 +202,10 @@
     if (key === questPanelSignature) { rotateQuestCrateIcon(drawer); return; }
     questPanelSignature = key;
     const scroll = drawer.scrollTop;
-    drawer.replaceChildren(element('h2', 'Quests'), element('p', completed + '/30 completed · ' + unlocked + ' unlocked', 'panel-note'));
+    const close = button('Close', () => drawer.close());
+    drawer.replaceChildren(element('h2', 'Quests'), close, element('p', completed + '/30 completed · ' + unlocked + ' unlocked', 'panel-note'));
     const claimAll = button('Claim All', () => { if (game.claimAllQuests()) renderQuestPanel(); }, { primary: true, disabled: completed <= daily.claimed.filter(id => id <= completed).length });
-    drawer.append(claimAll);
+    drawer.append(claimAll, button('Supernova reward', () => drawer.querySelector('.quest-prize')?.scrollIntoView({ block: 'end' })));
     for (const quest of AG.QUESTS) {
       const locked = quest.id > unlocked;
       const done = daily.claimed.includes(quest.id);
@@ -242,11 +247,16 @@
     drawer.scrollTop = scroll;
   }
 
+  const questDrawer = $('quest-panel');
+  questDrawer.addEventListener('close', () => {
+    questDrawer.hidden = true;
+    $('quest-toggle').setAttribute('aria-expanded', 'false');
+  });
   $('quest-toggle').addEventListener('click', () => {
-    const drawer = $('quest-panel');
-    drawer.hidden = !drawer.hidden;
-    $('quest-toggle').setAttribute('aria-expanded', String(!drawer.hidden));
+    questDrawer.hidden = false;
+    $('quest-toggle').setAttribute('aria-expanded', 'true');
     renderQuestPanel();
+    questDrawer.showModal();
   });
 
   function renderHUD(now) {
@@ -332,7 +342,7 @@
     $('target-mode').disabled = Boolean(panelKind);
     if ($('target-mode').value !== run.targetMode) $('target-mode').value = run.targetMode;
     $('laser-toggle').hidden = !effects.laser;
-    $('laser-toggle').disabled = Boolean(panelKind) || game.state !== 'playing' || run.energy + 1e-8 < 1;
+    $('laser-toggle').disabled = Boolean(panelKind) || !['playing', 'intermission'].includes(game.state) || run.energy + 1e-8 < 1;
     $('laser-toggle').setAttribute('aria-pressed', String(game.laserActive()));
     $('laser-toggle').title = 'Right-click or hold ' + game.profile.bindings.laser.toUpperCase();
     const relay = $('relay-toggle');
@@ -353,7 +363,7 @@
       const slot = $('flight-boost-' + i);
       const ready = game.boostSlotOpen(i);
       slot.disabled = Boolean(panelKind) || !ready || !id || !game.canUseBoost(id);
-      const cooldown = game.itemCooldownsSkipped() ? 0 : id === 'snowCrystal' ? run.snowCooldown : id === 'goldenTrident' ? run.tridentCooldown : id === 'alienSerum' ? run.serumCooldown : 0;
+      const cooldown = game.itemCooldownsSkipped() ? 0 : id === 'snowCrystal' ? run.snowCooldown : id === 'goldenTrident' ? run.tridentCooldown : id === 'alienSerum' ? run.serumCooldown : (run.shieldCooldowns[id] ?? 0);
       const caption = !ready ? 'Lv ' + [1, 5, 10][i] : cooldown > 0 ? Math.ceil(cooldown) + 's' : id ? '×' + game.itemCount(id) : 'Empty';
       if (slot.dataset.item !== (ready ? id : 'locked')) {
         slot.dataset.item = ready ? id : 'locked';
@@ -370,7 +380,8 @@
     const maxHull = game.maxHull();
     const health = run.player.hp / maxHull;
     const rim = $('combat-rim');
-    rim.style.setProperty('--hurt', health <= .3 ? Math.max(.32, 1 - health * 2) : 0);
+    rim.style.setProperty('--hurt', Math.max(health <= .3 ? Math.max(.32, 1 - health * 2) : 0,
+      .85 * Math.max(0, (hitFlashUntil - now) / 210)));
     rim.style.setProperty('--shield', run.aegisShield > 0 ? Math.max(.17, run.aegisShield / AG.aegisCapacity(run.ship)) :
       run.boosts.shield || run.boosts.fortress ? .65 : 0);
     rim.classList.toggle('nova-rim', run.aegisShield > 0);
@@ -604,14 +615,27 @@
     normalReturn = null;
   }
 
-  function appendRewardList(title, rewards) {
-    body.append(element('h3', title));
-    if (!rewards?.length) { body.append(element('p', 'None collected.', 'panel-note')); return; }
-    const list = element('ul', '', 'milestone-results');
-    for (const [id, amount] of rewards) {
-      const row = element('li');
-      row.append(AG.itemGraphic(id), element('span', AG.itemName(id)), element('strong', '×' + amount.toLocaleString()));
-      list.append(row);
+  function appendRewards(milestones, drops) {
+    const tabs = element('div', '', 'inventory-tabs');
+    for (const [id, label] of [['milestone', 'Milestone loot'], ['battlefield', 'Battlefield loot']]) {
+      const tab = button(label, () => { rewardTab = id; drawPanel(true); });
+      tab.setAttribute('aria-pressed', String(rewardTab === id));
+      tabs.append(tab);
+    }
+    body.append(tabs);
+    const rewards = rewardTab === 'milestone' ? milestones : Object.entries(drops ?? {});
+    if (!rewards?.length) { body.append(element('p', 'No rewards in this tab.', 'panel-note')); return; }
+    const list = element('div', '', 'inventory-tiles');
+    const ranks = Object.keys(AG.RARITIES);
+    const rank = id => ranks.indexOf(AG.ITEMS[id]?.rarity ?? 'common');
+    for (const [id, amount] of [...rewards].sort(([a], [b]) => rank(b) - rank(a))) {
+      if (!AG.ITEMS[id]) continue;
+      const tile = element('div', '', 'inventory-tile');
+      tile.tabIndex = 0;
+      tile.style.setProperty('--rarity', AG.RARITIES[AG.ITEMS[id].rarity ?? 'common']);
+      tile.setAttribute('aria-label', AG.itemName(id) + ', ' + amount.toLocaleString());
+      tile.append(AG.itemGraphic(id), element('b', '×' + amount.toLocaleString(), 'inventory-count'));
+      list.append(tile);
     }
     body.append(list);
   }
@@ -635,13 +659,11 @@
       const ended = ['gameover', 'victory', 'quit'].includes(game.state);
       const earned = ended ? (game.run?.milestoneRewards ?? []) : Object.entries(game.profile.lastRewards);
       const drops = ended ? game.run?.stats.drops : game.profile.lastDropRewards;
-      appendRewardList('Battlefield loot', Object.entries(drops ?? {}));
-      appendRewardList('Milestone rewards', earned);
+      appendRewards(earned, drops);
       body.append(button('Back', dismiss));
     } else if (panelKind === 'queuedRewards') {
       setText(title, 'Previous run ended');
-      appendRewardList('Battlefield loot', Object.entries(game.profile.lastDropRewards));
-      appendRewardList('Milestone rewards', abandonedRewards);
+      appendRewards(abandonedRewards, game.profile.lastDropRewards);
       body.append(button('Launch', start, { primary: true }), button('Main menu', showHome));
     } else if (panelKind === 'tutorial') {
       setText(title, 'Flight training');
@@ -804,8 +826,7 @@
           'Bosses defeated · ' + (bosses || 'None'), 'Star Gems collected · ' + AG.formatCurrency(stats.gems),
           'Rarest pickup · ' + (stats.rarest ? AG.itemName(stats.rarest) : 'None')]) if (entry) summary.append(element('li', entry));
         body.append(summary);
-        appendRewardList('Battlefield loot', Object.entries(stats.drops ?? {}));
-        appendRewardList('Milestone rewards', game.run.milestoneRewards);
+        appendRewards(game.run.milestoneRewards, stats.drops);
         actions.append(button('Launch again', () => navigate('launchMode'), { primary: true }),
           button('Rewards', () => navigate('rewards')));
       }
@@ -885,9 +906,44 @@
   });
   $('pause').addEventListener('click', pause);
   $('mind-toggle').addEventListener('click', () => { mindAim = !mindAim; });
-  for (let i = 0; i < 3; i++) $('flight-boost-' + i).addEventListener('click', () => {
-    const id = game.profile.boostSlots[i];
-    if (!panelKind && id && game.boostSlotOpen(i)) game.useBoost(id);
+  function stopAdminRepeat(key) {
+    clearInterval(adminRepeats.get(key));
+    adminRepeats.delete(key);
+  }
+
+  function startAdminRepeat(key, action) {
+    if (!game.testing || adminRepeats.has(key)) return;
+    const run = game.run;
+    adminRepeats.set(key, setInterval(() => {
+      if (panelKind || !game.testing || game.run !== run || !['playing', 'intermission'].includes(game.state)) {
+        stopAdminRepeat(key);
+        return;
+      }
+      action();
+    }, 100));
+  }
+
+  for (let i = 0; i < 3; i++) {
+    const slot = $('flight-boost-' + i);
+    let repeated = false;
+    function use() {
+      const id = game.profile.boostSlots[i];
+      if (!panelKind && id && game.boostSlotOpen(i)) game.useBoost(id);
+    }
+    slot.addEventListener('click', event => {
+      if (!repeated || event.detail === 0) use();
+      repeated = false;
+    });
+    slot.addEventListener('pointerdown', event => {
+      repeated = false;
+      if (!game.testing || event.button !== 0 || event.pointerType !== 'mouse') return;
+      slot.setPointerCapture(event.pointerId);
+      startAdminRepeat(slot, () => { repeated = true; use(); });
+    });
+    slot.addEventListener('lostpointercapture', () => stopAdminRepeat(slot));
+  }
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => {
+    for (const key of adminRepeats.keys()) if (typeof key !== 'string') stopAdminRepeat(key);
   });
   $('target-mode').addEventListener('change', () => {
     const choice = $('target-mode').value;
@@ -966,20 +1022,22 @@
 
   const moveKeys = new Set(['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'w', 'a', 's', 'd']);
   window.addEventListener('keydown', event => {
-    if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector('.crate-reveal[open]')) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || questDrawer.open || document.querySelector('.crate-reveal[open]')) return;
     const key = event.key.toLowerCase();
     if (['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName) && key !== 'escape') return;
     const bindings = game.profile.bindings;
     if (key === bindings.relay && !panelKind && !event.repeat && game.toggleBoostRelay()) {
       event.preventDefault();
-    } else if (key === bindings.laser && !panelKind && game.state === 'playing' && game.upgradeEffects().laser) {
+    } else if (key === bindings.laser && !panelKind && ['playing', 'intermission'].includes(game.state) && game.upgradeEffects().laser) {
       event.preventDefault();
       if (!event.repeat) game.laserInput('hold');
     } else if (!panelKind && !event.repeat && key === bindings.retract && ['playing', 'intermission'].includes(game.state)) {
       if (game.run.serumAim) { game.run.serumAim = false; game.notify('upgrade', 'Alien Mind Serum cancelled'); }
       else if (!game.releaseMindControl() && game.run.ship.alien) game.retractTendril();
+      if (game.run.ship.alien) startAdminRepeat(key, () => game.retractTendril());
     } else if (!panelKind && !event.repeat && key === bindings.extend && game.run?.ship.alien) {
       game.extendTendril();
+      startAdminRepeat(key, () => game.extendTendril());
     } else if (key === 'i' && !event.repeat && (!panelKind || panelKind === 'inventory')) {
       openInventory();
     } else if (key === 'escape' || key === 'p') {
@@ -1002,6 +1060,7 @@
   window.addEventListener('keyup', event => {
     const key = event.key.toLowerCase();
     game.keys.delete(key);
+    stopAdminRepeat(key);
     if (key === game.profile.bindings.laser) game.laserInput('release');
   });
   window.addEventListener('pagehide', () => game.save());
@@ -1009,6 +1068,7 @@
     if (document.visibilityState === 'hidden') game.save();
   });
   window.addEventListener('blur', () => {
+    for (const key of adminRepeats.keys()) stopAdminRepeat(key);
     game.releaseInput();
     pointerId = null;
     pause();

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs><linearGradient id="case" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#4f6ea1"/><stop offset="1" stop-color="#142039"/></linearGradient></defs>
+  <rect x="8" y="103" width="112" height="10" rx="4" fill="#141d30" stroke="#395477" stroke-width="3"/>
+  <g fill="url(#case)" stroke="#8daee8" stroke-width="2">
+    <rect x="14" y="21" width="29" height="84" rx="5"/>
+    <rect x="49" y="13" width="30" height="92" rx="5"/>
+    <rect x="85" y="21" width="29" height="84" rx="5"/>
+  </g>
+  <g stroke="#14233d" stroke-width="7" stroke-linecap="round">
+    <path d="M22 34h13m-13 14h13m-13 14h13m-13 14h13m-13 14h13M57 27h14m-14 14h14m-14 14h14m-14 14h14m-14 14h14m-14 14h14M93 34h13m-13 14h13m-13 14h13m-13 14h13m-13 14h13"/>
+  </g>
+  <g stroke="#72fbd3" stroke-width="3" stroke-linecap="round">
+    <path d="M22 34h3m-3 14h3m-3 14h3m-3 14h3m-3 14h3M57 27h3m-3 14h3m-3 14h3m-3 14h3m-3 14h3m-3 14h3M93 34h3m-3 14h3m-3 14h3m-3 14h3m-3 14h3"/>
+  </g>
+</svg>
