@@ -26,6 +26,7 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Tank | epic | 195 | 312 | 0.27 | 4 | 3 | 80% | — |
 | Smoke Ninja | legendary | 166 | 456 | 0.19 | 4 | 3 | 100% | — |
 | Supernova | godly | 205 | 504 | 0.17 | 5 | 3 | 110% | — |
+| UFO | legendary | 100 | 320 | 0.27 | 2 | 2 | 300% | — |
 | Snowman | mythical | 145 | 480 | 0.22 | 4 | 3 | 105% | — |
 
 - **Supernova:** 100 Star Gems initially, price and restock wait double after every purchase, starting with a one-hour wait. Permanently out of stock from 1 December 2026 at midnight AEDT. Owned ships stay playable. Nova Aegis starts with a 24-second cooldown and absorbs 1.5× max hull. Recharges 24 seconds after breaking. Requires an empty Ultimate slot. Alien variants cannot use Nova Aegis.
@@ -129,7 +130,7 @@ A Legendary-or-higher upgrade that appears in both the Upgrade Crate and Upgrade
 
 - Unlocks at 3:00 p.m. AEDT on 28 November 2026. Quests reset at midnight Melbourne time. There are 30 daily objectives across enemies, loot, waves cleared, deepest wave cleared and bosses. Fresh pilots have 10 unlocked, with all 30 open at level 20. Complete objectives sequentially, then claim their rewards manually. Quests 11–29 pay 1 Star Gem each, with the milestone totals below replacing that amount for quests 10, 20 and 30.
 - **Golden Trident:** Legendary single-use item-slot weapon from quest 20 with a 100-second cooldown between uses. Works on any wave. Golden arcs halve the health of spawned enemies and briefly display damage and health bars. Wave 50 spawns its bosses and regular enemies together. On that wave it can fire once, destroying every other hostile and exposing the lead Nexus Overlord’s core. The lead Nexus Overlord gets 10× max health and refills to full, deals 2× damage, moves twice as fast, and doubles projectile count, speed, and firing rate. Its 500 HP shield blocks hull damage and refreshes every 30 seconds. Every 10 percentage points of hull lost summons three escorts. At 50% it fires a 3-second barrage, followed by a 5-second barrage at 10%. Its defeat drops three Alien Chests and one random Premium Shop crate in addition to its Energy Core.
-- **Energy Core:** Mythical material with a custom purple Energy Core icon. Drops from the lead Nexus Overlord after Golden Trident exposure. Catch it before it falls offscreen. Wave 50 waits for the core to be caught or leave the playfield.
+- **Energy Core:** Mythical material with the original vector pack Power Cell 1 icon. Drops from the lead Nexus Overlord after Golden Trident exposure. Catch it before it falls offscreen. Wave 50 waits for the core to be caught or leave the playfield.
 - **Quest Supernova:** Once Premium Shop stock ends on 1 December, claim a Supernova for 1 Energy Core after completing all 30 quests on the same Melbourne day. 24-hour cooldown between claims.
 - **Snow Crystal recipe:** Appears in Event Recipes from 1 December 2026 onward.
 
@@ -217,3 +218,7 @@ Credits are four-sevenths of 1,000 times the recipe’s Star Gem cost, rounded t
 - **Boost Overdrive shield exception:** Ignores the reactivation cooldown for depleted shields. Other Auto Boost variants respect it.
 
 - **Repair loot:** Hull Repair and Nanite Repair have 1.5× their previous chance in eligible random enemy, milestone and Jolly Gift Bag rolls. In Boost Bundles, the 1.5× modifier applies to selections from a partial pass through the pool, capped at guaranteed inclusion. Guaranteed rewards and total drop-roll rates remain unchanged.
+
+## Alien Battle Pass
+
+The Alien Event menu opens on 29 November 2026 at 16:00 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quest 5 awards three independent, equally likely draws from the three Premium Shop crates. Quest 10 awards three Energy Cores. Quest 15 awards the UFO, which has no special ability at launch. Earned rewards can be claimed from the Battle Pass.

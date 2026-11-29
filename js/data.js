@@ -32,6 +32,7 @@ window.AG = (() => {
     enemyTank: ['Tank', 195, 390, .27, 4, 3, 'enemyTank', '#fbd575', 'epic', null],
     enemySmokeNinja: ['Smoke Ninja', 166, 570, .19, 4, 3, 'enemySmokeNinja', '#cbb4e5', 'legendary', null],
     snowman: ['Snowman', 145, 600, .22, 4, 3, 'snowman', '#d9f7ff', 'mythical', null],
+    ufo: ['UFO', 100, 400, .27, 2, 2, 'ufo', '#a9fb80', 'legendary', null],
     supernova: ['Supernova', 205, 630, .17, 5, 3, 'supernova', '#b99aff', 'godly', null]
   };
   const SHIPS = Object.fromEntries(Object.entries(shipRows).map(([id, row]) => {
@@ -70,6 +71,8 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 28, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
+  const ALIEN_PASS_START = Date.parse('2026-11-29T16:00:00+11:00');
+  const alienPassActive = (now = Date.now()) => now >= ALIEN_PASS_START;
   const COMPUTER_UPDATE_RELEASE_AT = null; // Set to the release timestamp when scheduled.
   const SNOW_START = Date.parse('2026-12-01T00:00:00+11:00');
   const SNOW_END = Date.parse('2027-01-01T00:00:00+11:00');
@@ -262,6 +265,7 @@ window.AG = (() => {
   const isRelayBoost = id => Object.hasOwn(BOOSTS, id) && !BOOSTS[id].snowfall && !BOOSTS[id].coreWeapon;
   const newContent = new Set(['zenith', 'enemyCrate', 'enemyGrunt', 'enemyShooter', 'enemyDiver', 'enemyTank', 'enemySmokeNinja', 'boostCascade', 'boostOverdrive', 'twinCannon', 'tripleCannon', 'slimeCannon', 'radioactiveSmoke', 'slime', 'uranium', 'boostBundle', 'upgradeBundle']);
   function itemAvailable(id, now = Date.now()) {
+    if (id === 'ufo') return alienPassActive(now);
     if (Object.hasOwn(TRAILS, id)) return trailsActive(now);
     if (id === 'alienToken' || id === 'alienChest') return alienTokenActive(now);
     return contentActive(now) || !newContent.has(id);
@@ -416,6 +420,7 @@ window.AG = (() => {
       boostOverdrivePurchases: saved?.boostOverdrivePurchases === undefined ? Number(readNumber('boostOverdriveTime') > 0) : readNumber('boostOverdrivePurchases'),
       serumUsed: saved?.serumUsed === true, mindControlPerShip: true,
       quests: saved?.quests ?? null,
+      alienPass: saved?.alienPass ?? null,
       questSupernovaTime: readNumber('questSupernovaTime'),
       updateGifts: { version: 3, day: giftDay, claimed, nextAt },
       shipCrateOfferUsed: saved?.shipCrateOfferUsed === true,
@@ -458,6 +463,7 @@ window.AG = (() => {
     if (ship.alien) return energyCapacity(
       Object.values(SHIPS).find(base => !base.alien && base.name === ship.donor?.replace(/^Alien /, '')) ??
       { rarity: ship.donorRarity ?? 'mythical' });
+    if (ship.name === 'UFO') return 300;
     if (ship.name === 'Snowman') return 105;
     if (ship.name === 'Supernova') return 110;
     return { common: 40, rare: 60, epic: 80, legendary: 100, mythical: 115, godly: 110 }[ship.rarity] ?? 40;
@@ -478,6 +484,6 @@ window.AG = (() => {
     return String(amount);
   }
 
-  return { REPAIR_DROP_MULTIPLIER, COMPUTER_UPDATE_RELEASE_AT, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, CRATE_BUY_AMOUNTS, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
+  return { ALIEN_PASS_START, alienPassActive, REPAIR_DROP_MULTIPLIER, COMPUTER_UPDATE_RELEASE_AT, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, CRATE_BUY_AMOUNTS, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
     BOOSTS, UPGRADES, SUPPLIES, clamp, difficultyFor, xpForLevel, readProfile };
 })();

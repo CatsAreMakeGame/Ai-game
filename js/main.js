@@ -28,6 +28,8 @@
   let mindAim = false;
   let hideTopMenu = false;
   let abandonedRewards = [];
+  let alienEventTab = 'pass';
+  const eventArmory = { inventoryTab: 'items', alienEventView: true, grid: Array(9).fill('') };
   let rewardTab = 'milestone';
   let hitFlashUntil = 0;
   const adminRepeats = new Map();
@@ -274,6 +276,15 @@
       $('home-gems').title = gems.toLocaleString();
       const release = $('update-time');
       const wallTime = game.now();
+      const eventLocked = !AG.alienPassActive(wallTime);
+      $('alien-event-open').disabled = eventLocked;
+      const passCountdown = $('alien-event-opens');
+      passCountdown.hidden = !eventLocked;
+      if (eventLocked) {
+        const left = Math.max(0, Math.ceil((AG.ALIEN_PASS_START - wallTime) / 1000));
+        const units = [Math.floor(left / 3600) + 'h', Math.floor(left / 60) % 60 + 'm', left % 60 + 's'];
+        setText(passCountdown, 'Opens in ' + units.slice(left >= 3600 ? 0 : 1).join(' '));
+      }
       const computerPending = AG.COMPUTER_UPDATE_RELEASE_AT === null || wallTime < AG.COMPUTER_UPDATE_RELEASE_AT;
       $('computer-update-banner').hidden = !computerPending;
       $('christmas-update-banner').hidden = computerPending;
@@ -526,6 +537,11 @@
     AG.closeInventoryContext();
     const kind = panelKind;
     mindAim = false;
+    if (kind === 'alienEvent' && alienEventTab !== 'pass') {
+      alienEventTab = 'pass';
+      drawPanel();
+      return;
+    }
     if (kind === 'craft') { armory.grid.fill(''); armory.missing = []; armory.ingredient = ''; armory.ingredientScroll = 0; }
     if ((armoryPanels.includes(kind) || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'tutorial' || kind === 'rewards') && panelHistory.length) {
       const parent = panelHistory.pop();
@@ -647,6 +663,54 @@
     body.append(list);
   }
 
+  function renderAlienEvent(title) {
+    setText(title, 'Alien Event');
+    function choose(tab) {
+      alienEventTab = tab;
+      eventArmory.result = '';
+      drawPanel(true);
+    }
+    const tabs = element('div', '', 'inventory-tabs');
+    tabs.setAttribute('aria-label', 'Alien Event sections');
+    for (const [id, label] of [['pass', 'Battle Pass'], ['inventory', 'Inventory'], ['craft', 'Crafting']]) {
+      const tab = button(label, () => choose(id));
+      tab.setAttribute('aria-pressed', String(alienEventTab === id));
+      tabs.append(tab);
+    }
+    body.append(tabs);
+    if (alienEventTab !== 'pass') {
+      AG.renderArmory({ kind: alienEventTab, state: eventArmory, game, body, button, element,
+        open: navigate, dismiss: () => choose('pass'), refresh: () => drawPanel(true) });
+      return;
+    }
+    const pass = game.alienPassProgress();
+    body.append(element('p', pass.completed + ' / ' + AG.ALIEN_QUESTS.length + ' quests complete', 'panel-note'));
+    const list = element('ol', '', 'alien-pass-list');
+    for (const quest of AG.ALIEN_QUESTS) {
+      const row = element('li', '', 'alien-pass-row');
+      const done = quest.id <= pass.completed;
+      const active = quest.id === pass.completed + 1;
+      if (active) row.setAttribute('aria-current', 'step');
+      row.append(element('strong', quest.id + '. ' + quest.label));
+      row.append(element('small', done ? 'Complete' : active ? Math.min(pass.progress, quest.target).toLocaleString() +
+        ' / ' + quest.target.toLocaleString() : 'Locked'));
+      if (quest.reward) {
+        const prize = element('div', '', 'alien-pass-reward');
+        for (const [id, amount] of Object.entries(quest.reward)) {
+          prize.append(AG.itemGraphic(id === 'randomCrate' ? 'shipCrate' : id),
+            element('span', amount + ' × ' + (id === 'randomCrate' ? 'Random Premium Shop crates' : AG.itemName(id))));
+        }
+        const claimed = pass.claimed.includes(quest.id);
+        prize.append(button(claimed ? 'Claimed' : 'Claim reward', () => {
+          if (game.claimAlienQuest(quest.id)) drawPanel(true);
+        }, { primary: true, disabled: !done || claimed }));
+        row.append(prize);
+      }
+      list.append(row);
+    }
+    body.append(list, button('Back', dismiss));
+  }
+
   function drawPanel(restoreFocus = false) {
     const revision = ++panelRender;
     AG.hideItemTooltip();
@@ -661,7 +725,9 @@
     panel.style.removeProperty('--craft-aura');
     body.replaceChildren();
     const title = $('panel-title');
-    if (panelKind === 'rewards') {
+    if (panelKind === 'alienEvent') {
+      renderAlienEvent(title);
+    } else if (panelKind === 'rewards') {
       setText(title, 'Rewards');
       const ended = ['gameover', 'victory', 'quit'].includes(game.state);
       const earned = ended ? (game.run?.milestoneRewards ?? []) : Object.entries(game.profile.lastRewards);
@@ -888,6 +954,9 @@
   $('hud-toggle').addEventListener('click', () => { hideTopMenu = !hideTopMenu; });
   $('outfit-open').addEventListener('click', () => open('shipPicker'));
   $('craft-open').addEventListener('click', () => open('craft'));
+  $('alien-event-open').addEventListener('click', () => {
+    if (AG.alienPassActive(game.now()) && game.canVisitBase()) { alienEventTab = 'pass'; open('alienEvent'); }
+  });
   $('hangar-open').addEventListener('click', () => open('hangar'));
   $('shop-open').addEventListener('click', () => open('shop'));
   $('admin').addEventListener('click', openAdmin);

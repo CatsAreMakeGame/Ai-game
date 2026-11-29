@@ -22,7 +22,70 @@
     return { id, key: objective.key, label: objective.label, target, reward };
   });
 
+  const ALIEN_QUESTS = [
+    ['kills', 100, 'Defeat 100 invaders'],
+    ['pickups', 80, 'Collect 80 battlefield pickups'],
+    ['waves', 18, 'Clear 18 waves'],
+    ['bosses', 5, 'Defeat 5 bosses'],
+    ['depth', 30, 'Clear wave 30', { randomCrate: 3 }],
+    ['kills', 225, 'Defeat 225 invaders'],
+    ['pickups', 170, 'Collect 170 battlefield pickups'],
+    ['waves', 25, 'Clear 25 waves'],
+    ['bosses', 12, 'Defeat 12 bosses'],
+    ['depth', 40, 'Clear wave 40', { energyCore: 3 }],
+    ['kills', 400, 'Defeat 400 invaders'],
+    ['pickups', 250, 'Collect 250 battlefield pickups'],
+    ['bosses', 20, 'Defeat 20 bosses'],
+    ['depth', 50, 'Clear wave 50'],
+    ['hardWin', 1, 'Win a Hard run', { ufo: 1 }]
+  ].map(([key, target, label, reward], i) => ({ id: i + 1, key, target, label, reward }));
+
   Object.assign(Game.prototype, {
+    alienPassProgress() {
+      const pass = this.profile.alienPass;
+      if (!pass || !Number.isInteger(pass.completed) || pass.completed < 0 ||
+          pass.completed > ALIEN_QUESTS.length || !Array.isArray(pass.claimed)) {
+        this.profile.alienPass = { completed: 0, progress: 0, claimed: [] };
+      }
+      const current = this.profile.alienPass;
+      if (!Number.isFinite(current.progress) || current.progress < 0) current.progress = 0;
+      return current;
+    },
+
+    recordAlienQuest(key, amount = 1) {
+      if (!AG.alienPassActive(this.now()) || !this.run || this.run.practice) return;
+      const pass = this.alienPassProgress();
+      const quest = ALIEN_QUESTS[pass.completed];
+      if (!quest || quest.key !== key) return;
+      pass.progress = key === 'depth' ? Math.max(pass.progress, amount) : pass.progress + amount;
+      if (pass.progress >= quest.target) {
+        pass.completed++;
+        pass.progress = 0;
+        this.save();
+        this.notify('upgrade', 'Alien Battle Pass · Quest ' + quest.id + ' complete');
+      }
+    },
+
+    claimAlienQuest(id) {
+      if (!AG.alienPassActive(this.now()) || !this.canVisitBase() || this.run?.practice || !Number.isInteger(id)) return false;
+      const quest = ALIEN_QUESTS[id - 1];
+      const pass = this.alienPassProgress();
+      if (!quest?.reward || id > pass.completed || pass.claimed.includes(id)) return false;
+      const rewards = { ...quest.reward };
+      if (rewards.randomCrate) {
+        for (let i = 0; i < rewards.randomCrate; i++) {
+          const type = this.rewardPick(QUEST_CRATES);
+          rewards[type] = (rewards[type] ?? 0) + 1;
+        }
+        delete rewards.randomCrate;
+      }
+      const entries = Object.entries(rewards);
+      if (entries.some(([item, count]) => !Number.isSafeInteger(this.itemCount(item) + count))) return false;
+      pass.claimed.push(id);
+      for (const [item, count] of entries) this.grantItem(item, count);
+      return true;
+    },
+
     questDay() {
       const day = AG.updateGiftDay(this.now());
       if (this.profile.quests?.day !== day || !Array.isArray(this.profile.quests.claimed) || this.profile.quests.progress == null) {
@@ -48,6 +111,7 @@
     },
 
     recordQuest(key, amount = 1) {
+      this.recordAlienQuest(key, amount);
       if (!AG.questsActive(this.now()) || !this.run || this.run.practice) return;
       const daily = this.questDay();
       const quest = QUESTS[daily.completed];
@@ -159,5 +223,5 @@
         x: Math.max(20, Math.min(WIDTH - 20, enemy.x)), y: Math.max(20, Math.min(HEIGHT - 20, enemy.y)), fallDelay: 0 });
     }
   });
-  Object.assign(AG, { QUESTS, QUEST_CRATES });
+  Object.assign(AG, { QUESTS, QUEST_CRATES, ALIEN_QUESTS });
 })();

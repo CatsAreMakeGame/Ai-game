@@ -1076,8 +1076,8 @@
         body.append(cards);
         footer();
     } else if (kind === 'inventory') {
-      const tab = state.inventoryTab;
-      {
+      const tab = state.alienEventView ? 'items' : state.inventoryTab;
+      if (!state.alienEventView) {
         const tabs = element('div', '', 'inventory-tabs');
         for (const [id, label] of [['ships', 'Spaceships'], ['upgrades', 'Upgrades'], ['boosts', 'Boosts'], ['items', 'Items'], ['crates', 'Crates'], ...(AG.trailsActive(game.now()) ? [['trails', 'Trails']] : [])]) {
           const control = menuIcon(button(label, () => { state.inventoryTab = id; state.selectedItem = ''; refresh(); }), id);
@@ -1159,7 +1159,7 @@
           card(id, BOOSTS[id].description, null, profile.boosts[id]);
         }
         if (tab === 'items') for (const id of sortItems(AG.MATERIALS, () => 0)) {
-          if (!AG.itemAvailable(id, game.now()) || !profile.materials[id]) continue;
+          if (!AG.itemAvailable(id, game.now()) || !profile.materials[id] || (state.alienEventView && !id.startsWith('alien'))) continue;
           let action = null;
           if (id === 'alienToken') action = button('Use Alien Token', () => {
             const dialog = element('dialog', '', 'crate-reveal bundle-reveal');

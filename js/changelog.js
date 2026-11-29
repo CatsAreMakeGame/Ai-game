@@ -1,4 +1,5 @@
 window.AG.CHANGELOG = [
+  ["2026-11-29T05:00:00.000Z","Alien Battle Pass\nAdded a 15-quest battle pass, the UFO, an Alien Event inventory and crafting hub, Admin item search, and the Alien Chest spawn option.",null],
   ["2026-11-29T03:39:51.723Z","Projectile interception and loot\nLightning Beacon can destroy enemy shots, repair boosts roll more often, and Alien Chests scatter their pickups. Computer ships and the Energy Core have standalone silhouettes.",null],
   ["2026-11-29T03:03:06.190Z","Native ultimates and computer artwork\nAdded 24-hour changelog timestamps, refreshed six SVG icons, and made fitted Ultimate upgrades take priority over built-in ultimates. Snowman and Alien Snowman retain both of their passives.",null],
   ["2026-11-29T02:53:45.508Z","Computer Update\nAdded finite shields, updated the charged Nexus encounter, improved quest scrolling and reward tabs, and fixed snowball collisions with asteroids.",null],

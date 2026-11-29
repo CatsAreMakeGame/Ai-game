@@ -85,7 +85,6 @@
     ITEMS[id].icon = 'new-icons/vector-icon-pack/' + icon;
     ITEMS[id].glyph ??= '◆';
   }
-  ITEMS.energyCore.icon = 'icons/ui/energy_core.svg?v=purple-core';
   ITEMS.coreRegen.icon = ITEMS.energyCore.icon;
   ITEMS.alienToken.icon = 'icons/ui/alien_token.svg';
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -255,7 +254,7 @@
       !Object.values(profile?.alienShips ?? {}).some(alien => alien.donor === ship.name));
     const tiers = Object.entries(rates).flatMap(([rarity, rate]) => {
       const items = Object.entries(ITEMS)
-        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'alienChest', 'alienToken'].includes(id) &&
+        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'alienChest', 'alienToken', 'ufo'].includes(id) && item.donor !== 'UFO' &&
           (!BOOSTS[id]?.storePickup || AG.snowSeason(now)) &&
           (!AG.TRAILS[id] || id === 'christmasTrail') && AG.itemAvailable(id, now) && (item.rarity ?? 'common') === rarity)
         .map(([id]) => id);

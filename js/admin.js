@@ -117,12 +117,19 @@
     const items = group('Give yourself an item');
     const categories = [
       ['Ship', AG.SHIPS], ['Upgrade', AG.UPGRADES], ['Boost', AG.BOOSTS], ['Crate', AG.CRATES], ['Item', AG.MATERIALS], ['Trail', AG.TRAILS],
-      ['Currency', { credit: AG.ITEMS.credit, gem: AG.ITEMS.gem }]
+      ['Currency', { credit: AG.ITEMS.credit, gem: AG.ITEMS.gem }],
+      ...(run ? [['Pickup', { alienChest: AG.ITEMS.alienChest }]] : [])
     ];
     const choices = categories.flatMap(([category, catalog]) => Object.entries(catalog)
       .filter(([id]) => AG.itemAvailable(id, game.now()))
       .sort(([, a], [, b]) => a.name.localeCompare(b.name))
       .map(([id, spec]) => [id, category + ' · ' + AG.itemName(id)]));
+    const searchLabel = element('label', 'Search items');
+    const search = element('input');
+    search.type = 'search';
+    search.placeholder = 'Name or category';
+    searchLabel.append(search);
+    items.append(searchLabel);
     const item = select(items, 'Item', choices);
     const amountLabel = element('label', 'Quantity');
     const amount = element('input');
@@ -145,7 +152,7 @@
       return null;
     }
 
-    const itemActions = [button('Grant item', () => {
+    const grant = button('Grant item', () => {
       const count = quantity();
       if (count === null) return;
       const id = item.value;
@@ -153,17 +160,42 @@
       feedback.textContent = game.grantItem(id, count)
         ? name + ' ×' + count.toLocaleString() + ' added.'
         : 'Could not grant ' + name + '.';
-    }, { primary: true }), button('Open Inventory', inventory)];
-    if (run) itemActions.push(button('Spawn item pickup', () => {
+    }, { primary: true });
+    const itemActions = [grant, button('Open Inventory', inventory)];
+    const spawnPickup = run && button('Spawn item pickup', () => {
       const count = quantity();
       if (count === null) return;
-      if (Object.hasOwn(AG.BOOSTS, item.value) && count > 100) {
-        feedback.textContent = 'Spawn up to 100 boosts at a time.';
+      const chest = item.value === 'alienChest';
+      if ((chest || Object.hasOwn(AG.BOOSTS, item.value)) && count > 100) {
+        feedback.textContent = 'Spawn up to 100 chests or boosts at a time.';
         return;
       }
-      game.dropItem(item.value, run.player.x, run.player.y - 100, count);
-      feedback.textContent = AG.ITEMS[item.value].name + ' dropped in the flight lane.';
-    }));
+      if (chest) {
+        for (let i = 0; i < count; i++) game.dropItem('alienChest', run.player.x + (i % 7 - Math.min(count - 1, 6) / 2) * 35,
+          run.player.y - 100 - Math.floor(i / 7) * 28);
+      } else game.dropItem(item.value, run.player.x, run.player.y - 100, count);
+      feedback.textContent = AG.ITEMS[item.value].name + ' ×' + count.toLocaleString() + ' dropped in the flight lane.';
+    });
+    if (spawnPickup) itemActions.push(spawnPickup);
+    function syncItemActions() {
+      grant.disabled = !item.value || item.value === 'alienChest';
+      if (spawnPickup) spawnPickup.disabled = !item.value;
+    }
+    search.addEventListener('input', () => {
+      const previous = item.value;
+      const query = search.value.trim().toLowerCase();
+      const matches = choices.filter(([id, label]) => id.toLowerCase().includes(query) || label.toLowerCase().includes(query));
+      item.replaceChildren(...matches.map(([id, label]) => {
+        const option = element('option', label);
+        option.value = id;
+        return option;
+      }));
+      if (matches.some(([id]) => id === previous)) item.value = previous;
+      feedback.textContent = matches.length ? '' : 'No matching items.';
+      syncItemActions();
+    });
+    item.addEventListener('change', syncItemActions);
+    syncItemActions();
     actions(items, ...itemActions);
     actions(items, button('Grant everything', () => { game.grantEverything(); refresh(); }, { primary: true }));
     items.append(feedback);

@@ -384,6 +384,7 @@
       this.profile.checkpoint = null;
       this.releaseInput();
       this.state = state;
+      if (state === 'victory' && run.mode === 'hard' && !run.unlimitedTest) this.recordQuest('hardWin');
       if (AG.balanceActive() && !run.practice) this.queueRewards(this.runFinishRewards(run.wave, run.mode, run.activeSeconds), false);
       else if (state === 'victory') this.awardModeClear();
       run.milestoneRewards = this.settleMilestones();

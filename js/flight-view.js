@@ -38,9 +38,26 @@
     enemyDiver: [0,-29, 16,-7, 31,23, 0,12,-31,23,-16,-7],
     enemyTank: [0,-25, 16,-25, 31,-14, 31,14, 17,24,-17,24,-31,14,-31,-14,-16,-25],
     enemySmokeNinja: [0,-14, 21,-24, 13,-1, 32,10, 17,24, 0,29,-17,24,-32,10,-13,-1,-21,-24],
+    ufo: [-32,-1, -23,-10, -14,-13, 14,-13, 23,-10, 32,-1, 25,10, 15,15, -15,15, -25,10],
     star: [0,-34, 13,-11, 33,-6, 21,8, 22,25, 0,16,-22,25,-21,8,-33,-6,-13,-11]
   };
   function paintShip(ctx, spec, flame = 26) {
+    if (spec.frame === 'ufo') {
+      const oval = (x, y, rx, ry, color) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      oval(0, 7, 31, 12, '#243b56');
+      oval(0, 1, 33, 13, spec.color);
+      oval(0, -1, 28, 8, '#46756d');
+      oval(0, -8, 15, 11, '#142b4d');
+      oval(0, -10, 11, 8, '#83ddde');
+      oval(-4, -13, 4, 2.5, '#d5ffff');
+      for (const x of [-22, -11, 0, 11, 22]) disc(ctx, x, 9 - Math.abs(x) / 9, 2, spec.alien ? '#e8ff86' : '#e8dcff');
+      return;
+    }
     const outline = frames[spec.frame];
     const points = Array.from({ length: outline.length / 2 }, (_, i) => [outline[i * 2], outline[i * 2 + 1]]);
     for (let i = 0; i < spec.engines; i++) {
