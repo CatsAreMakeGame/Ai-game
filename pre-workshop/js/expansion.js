@@ -77,10 +77,10 @@
   "alienMind": "Player/Brain/Brain 256.png",
   "alienSerum": "Tools/Potion 3/Potion 3 Green 256.png"
 })) {
-    ITEMS[id].icon = 'new-icons/vector-icon-pack/' + icon;
+    ITEMS[id].icon = '../icons/vector-icon-pack/' + icon;
     ITEMS[id].glyph ??= '◆';
   }
-  ITEMS.alienToken.icon = 'icons/ui/alien_token.svg';
+  ITEMS.alienToken.icon = '../icons/game-icons/items/alien_token.svg';
   const clone = value => JSON.parse(JSON.stringify(value));
   const checkpointKeys = ['level', 'xp', 'score', 'energy', 'total', 'spawned', 'resolved', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
   const eventActive = (time = Date.now()) => time < EVENT_END;

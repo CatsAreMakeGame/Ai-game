@@ -8,8 +8,8 @@ window.AG = (() => {
   const SUPPLY_LEVEL = 5;
   const AUTO_SKIP_AT = 0.6;
   const ICONS = {
-    locked: 'icons/ui/shaded_lock.png',
-    supplies: 'icons/ui/in_round_shop.png'
+    locked: 'icons/vector-icon-pack/General/Lock/Lock Flat Black 256.png',
+    supplies: 'icons/vector-icon-pack/General/Shopping Basket/Shopping Basket Blue Outline 256.png'
   };
   const RARITIES = { common: '#d5d9df', rare: '#75df95', epic: '#bc80d6', legendary: '#ffbf51', mythical: '#ff626b', godly: '#8872ff', exclusive: '#58eee2' };
   // Hull, speed, shot interval, damage, engine mounts, silhouette, accent, rarity, price.
@@ -196,8 +196,8 @@ window.AG = (() => {
       pool: ['booster', 'wings', 'cannon', 'rocket', 'nova', 'rail', 'fusion', 'carbon'], description: 'Contains 2–4 upgrades across several types.' }
   };
   const CURRENCIES = {
-    credit: { name: 'Credits', rarity: 'common', glyph: '●', file: 'icons/currency/credit_gold.png' },
-    gem: { name: 'Star Gems', rarity: 'legendary', glyph: '◆', file: 'icons/currency/star_gem.png' }
+    credit: { name: 'Credits', rarity: 'common', glyph: '●', file: 'icons/vector-icon-pack/Currency/Crypto/Crypto Gold Outline 256.png' },
+    gem: { name: 'Star Gems', rarity: 'legendary', glyph: '◆', file: 'icons/vector-icon-pack/Currency/Star Gem/Star Gem Outline 256.png' }
   };
   const ITEMS = { ...SHIPS, ...UPGRADES, ...BOOSTS, ...CRATES, ...CURRENCIES, ...TRAILS,
     coreRegen: { name: 'Core Regeneration', rarity: 'mythical', glyph: '+', description: 'Restores 4 hull per second for 15 seconds.' },
@@ -232,7 +232,7 @@ window.AG = (() => {
   }
 
   const SHIP_ORDER = ['supernova', 'singularity', 'snowman', 'aurora', 'zenith', 'enemySmokeNinja', 'leviathan', 'enemyTank', 'eclipse', 'solaris', 'enemyDiver', 'tempest', 'bastion', 'enemyShooter', 'comet', 'wraith', 'falcon', 'enemyGrunt', 'scout'];
-  const BOOST_LOCK = 'new-icons/vector-icon-pack/General/Lock/Lock 256.png';
+  const BOOST_LOCK = 'icons/vector-icon-pack/General/Lock/Lock 256.png';
   const CONTENT_START = Date.parse('2026-11-28T12:15:00+11:00');
   const BALANCE_START = Date.parse('2026-11-28T02:08:22.000Z');
   const balanceActive = (now = Date.now()) => now >= BALANCE_START;

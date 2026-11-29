@@ -2,7 +2,7 @@
   'use strict';
 
   const AG = window.AG;
-  const { WIDTH, HEIGHT, ENEMIES, BOOSTS } = AG;
+  const { WIDTH, HEIGHT, ENEMIES } = AG;
 
   function polygon(ctx, points, color) {
     ctx.fillStyle = color;
@@ -19,78 +19,33 @@
     ctx.fill();
   }
 
-  const frames = {
-    snowman: [-12,-28,12,-28,12,-20,7,-20,7,-15,15,-13,19,-4,16,4,24,11,22,23,-22,23,-24,11,-16,4,-19,-4,-15,-13,-7,-15,-7,-20,-12,-20],
-    dart: [0,-28, 11,-2, 25,16, 11,12, 0,17,-11,12,-25,16,-11,-2],
-    swept: [0,-26, 8,-9, 32,5, 29,-8, 27,19, 9,11, 0,19,-9,11,-27,19,-29,-8,-32,5,-8,-9],
-    block: [0,-23, 13,-18, 13,-8, 28,-7, 28,18, 11,15, 0,22,-11,15,-28,18,-28,-7,-13,-8,-13,-18],
-    split: [0,-21, 8,-1, 26,-27, 31,-7, 22,20, 10,14, 0,21,-10,14,-22,20,-31,-7,-26,-27,-8,-1],
-    crescent: [0,-27, 9,-9, 25,-4, 33,-19, 30,11, 16,17, 0,13,-16,17,-30,11,-33,-19,-25,-4,-9,-9],
-    delta: [0,-32, 29,14, 21,22, 0,15,-21,22,-29,14],
-    hex: [0,-25, 18,-22, 30,-7, 30,11, 17,22,-17,22,-30,11,-30,-7,-18,-22],
-    arrow: [0,-34, 16,-11, 33,14, 14,9, 12,24, 0,17,-12,24,-14,9,-33,14,-16,-11],
-    needle: [0,-35, 7,-9, 28,14, 25,23, 8,13, 0,24,-8,13,-25,23,-28,14,-7,-9],
-    fang: [0,-22, 13,-10, 33,-20, 27,18, 10,22, 0,12,-10,22,-27,18,-33,-20,-13,-10],
-    supernova: [0,-36,9,-25,13,-13,29,-22,34,-4,26,2,32,16,17,22,10,16,0,25,-10,16,-17,22,-32,16,-26,2,-34,-4,-29,-22,-13,-13,-9,-25],
-    zenith: [0,-35, 13,-20, 18,-10, 32,-14, 26,10, 14,20, 8,16, 0,24,-8,16,-14,20,-26,10,-32,-14,-18,-10,-13,-20],
-    enemyGrunt: [0,-22, 20,-13, 29,8, 17,20,-17,20,-29,8,-20,-13],
-    enemyShooter: [0,-24, 23,-18, 29,7, 14,23,-14,23,-29,7,-23,-18],
-    enemyDiver: [0,-29, 16,-7, 31,23, 0,12,-31,23,-16,-7],
-    enemyTank: [0,-25, 16,-25, 31,-14, 31,14, 17,24,-17,24,-31,14,-31,-14,-16,-25],
-    enemySmokeNinja: [0,-14, 21,-24, 13,-1, 32,10, 17,24, 0,29,-17,24,-32,10,-13,-1,-21,-24],
-    ufo: [-32,-1, -23,-10, -14,-13, 14,-13, 23,-10, 32,-1, 25,10, 15,15, -15,15, -25,10],
-    star: [0,-34, 13,-11, 33,-6, 21,8, 22,25, 0,16,-22,25,-21,8,-33,-6,-13,-11]
-  };
-  function paintShip(ctx, spec, flame = 26) {
-    if (spec.frame === 'ufo') {
-      const oval = (x, y, rx, ry, color) => {
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-      };
-      oval(0, 7, 31, 12, '#243b56');
-      oval(0, 1, 33, 13, spec.color);
-      oval(0, -1, 28, 8, '#46756d');
-      oval(0, -8, 15, 11, '#142b4d');
-      oval(0, -10, 11, 8, '#83ddde');
-      oval(-4, -13, 4, 2.5, '#d5ffff');
-      for (const x of [-22, -11, 0, 11, 22]) disc(ctx, x, 9 - Math.abs(x) / 9, 2, spec.alien ? '#e8ff86' : '#e8dcff');
-      return;
-    }
-    const outline = frames[spec.frame];
-    const points = Array.from({ length: outline.length / 2 }, (_, i) => [outline[i * 2], outline[i * 2 + 1]]);
-    for (let i = 0; i < spec.engines; i++) {
-      const x = (i - (spec.engines - 1) / 2) * 11;
-      polygon(ctx, [[x - 4, 12], [x, flame], [x + 4, 12]], spec.color);
-    }
-    polygon(ctx, points, '#30495b');
-    polygon(ctx, points.map(([x,y]) => [x * .83, y * .87 - 1]), spec.color);
-    polygon(ctx, [[0,-24],[8,-2],[7,15],[0,20],[-7,15],[-8,-2]], '#e2f2f6');
-    polygon(ctx, [[0,-16],[5,-4],[0,3],[-5,-4]], '#14283c');
-    if (spec.alien) {
-      disc(ctx, 0, 4, 8, '#263946');
-      disc(ctx, 0, 4, 5, '#e0ff91');
-      for (const x of [-13, 13]) disc(ctx, x, 3, 3, '#34475c');
-    }
-    if (spec.ability) {
-      disc(ctx, 0, 4, 8, '#593cba');
-      disc(ctx, 0, 4, 5, '#f8ddff');
-      for (const side of [-1, 1]) {
-        polygon(ctx, [[side * 10,-7],[side * 24,-14],[side * 28,-7],[side * 19,1]], '#514097');
-      }
-    }
+  const shipDirectory = 'icons/game-icons/spaceships/';
+  const shipByFrame = Object.fromEntries(Object.entries(AG.BASE_SHIPS).map(([id, ship]) => [ship.frame, id]));
+  const spriteCache = new Map();
+  const assetName = id => id.replace(/[A-Z]/g, letter => '_' + letter.toLowerCase());
+
+  function shipPath(id) {
+    const ship = AG.SHIPS[id];
+    return shipDirectory + assetName(ship.alien ? shipByFrame[ship.frame] : id) + (ship.alien ? '-alien' : '') + '.svg';
   }
+
+  function loadSprite(path) {
+    if (!spriteCache.has(path)) {
+      const image = new Image();
+      image.src = path;
+      spriteCache.set(path, image);
+    }
+    return spriteCache.get(path);
+  }
+
   function shipGraphic(id) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 128;
-    canvas.className = 'ship-graphic';
-    canvas.setAttribute('aria-hidden', 'true');
-    const ctx = canvas.getContext('2d');
-    ctx.translate(64, 66);
-    ctx.scale(1.67, 1.67);
-    paintShip(ctx, AG.SHIPS[id]);
-    return canvas;
+    const image = document.createElement('img');
+    image.className = 'ship-graphic';
+    image.setAttribute('aria-hidden', 'true');
+    image.alt = '';
+    image.draggable = false;
+    image.src = shipPath(id);
+    return image;
   }
 
   class FlightView {
@@ -108,19 +63,14 @@
         y: (index * 227.63) % HEIGHT,
         depth: index % 3 + 1
       }));
-      const sets = { spaceships: Object.keys(AG.SHIPS), enemies: Object.keys(ENEMIES),
-        boosts: Object.values(BOOSTS).map(boost => boost.file).filter(Boolean) };
-      for (const [folder, names] of Object.entries(sets)) {
-        for (const name of names) {
-          const image = new Image();
-          image.src = 'icons/' + folder + '/' + name + '.png';
-          this.images[folder + '/' + name] = image;
-        }
+      for (const id of Object.keys(AG.BASE_SHIPS)) loadSprite(shipPath(id));
+      for (const type of Object.keys(ENEMIES)) {
+        this.images['enemies/' + type] = loadSprite(shipDirectory + 'enemies/' + assetName(type) + '.svg');
       }
-      for (const id of Object.keys(AG.ITEMS).filter(id => AG.ITEMS[id].icon || ['credit', 'gem'].includes(id))) {
-        const image = new Image();
-        image.src = AG.ITEMS[id].icon ?? AG.ITEMS[id].file;
-        this.images[id] = image;
+      for (const [id, item] of Object.entries(AG.ITEMS)) {
+        if (item.icon || item.file && (id === 'credit' || id === 'gem')) {
+          this.images[id] = loadSprite(item.icon ?? item.file);
+        }
       }
       this.backdrop = this.createBackdrop();
     }
@@ -174,11 +124,14 @@
       return background;
     }
 
-    sprite(key, size) {
-      const image = this.images[key];
+    drawSprite(image, size) {
       if (!image?.complete || !image.naturalWidth) return false;
       this.ctx.drawImage(image, -size, -size, size * 2, size * 2);
       return true;
+    }
+
+    sprite(key, size) {
+      return this.drawSprite(this.images[key], size);
     }
 
     ship(x, y, color, scale, id) {
@@ -186,7 +139,15 @@
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(scale, scale);
-      if (!this.sprite('spaceships/' + id, 27)) paintShip(ctx, AG.SHIPS[id], 29 + Math.sin(this.time * 23) * 4);
+      const ship = AG.SHIPS[id];
+      if (ship.frame !== 'ufo') {
+        const flame = 29 + Math.sin(this.time * 23) * 4;
+        for (let i = 0; i < ship.engines; i++) {
+          const engineX = (i - (ship.engines - 1) / 2) * 11;
+          polygon(ctx, [[engineX - 4, 12], [engineX, flame], [engineX + 4, 12]], ship.color);
+        }
+      }
+      if (!this.drawSprite(loadSprite(shipPath(id)), 38)) disc(ctx, 0, 0, 10, ship.color);
       ctx.restore();
     }
 
@@ -212,28 +173,9 @@
         ctx.arc(0, 0, size + 6, 0, Math.PI * 2);
         ctx.stroke();
       }
-      if (!this.sprite('enemies/' + type, size * 1.18)) {
-        ctx.scale(size / 20, size / 20);
-        const hulls = {
-          smokeNinja: [[-22,-7], [-12,-17], [0,-21], [12,-17], [22,-7], [9,0], [15,16], [0,10], [-15,16], [-9,0]],
-          grunt: [[-19, -5], [-11, -14], [11, -14], [19, -5], [13, 9], [0, 16], [-13, 9]],
-          diver: [[-20, -17], [0, -9], [20, -17], [11, 4], [0, 19], [-11, 4]],
-          shooter: [[-19, -5], [-9, -17], [9, -17], [19, -5], [16, 12], [0, 16], [-16, 12]],
-          tank: [[-20, -9], [-10, -16], [10, -16], [20, -9], [20, 9], [9, 16], [-9, 16], [-20, 9]],
-          prism: [[0,-21],[21,-6],[16,13],[0,7],[-16,13],[-21,-6]],
-          dread: [[-23,-11],[-13,-16],[13,-16],[23,-11],[23,12],[13,15],[-13,15],[-23,12]],
-          phantom: [[-24,-16],[0,-6],[24,-16],[15,10],[0,20],[-15,10]],
-          nexus: [[0,-22],[8,-12],[24,-17],[18,0],[24,12],[0,18],[-24,12],[-18,0],[-24,-17],[-8,-12]],
-          boss: [[-22, -2], [-15, -11], [-3, -9], [0, -16], [3, -9], [15, -11], [22, -2], [18, 10], [9, 7], [0, 14], [-9, 7], [-18, 10]]
-        };
-        polygon(ctx, hulls[type], color);
-        polygon(ctx, [[-13, -4], [0, -10], [13, -4], [0, 11]], '#29323f');
-        disc(ctx, 0, 0, AG.BOSSES[type] ? 4.5 : 3.5, color);
-        if (AG.BOSSES[type]) {
-          disc(ctx, -15, 0, 2.3, '#fff4cf');
-          disc(ctx, 15, 0, 2.3, '#fff4cf');
-        }
-      }
+      if (enemy.allied) ctx.filter = 'sepia(1) hue-rotate(44deg) saturate(1.5)';
+      else if (enemy.flash > 0) ctx.filter = 'brightness(1.9) saturate(.35)';
+      if (!this.sprite('enemies/' + type, size * 1.25)) disc(ctx, 0, 0, size * .65, color);
       ctx.restore();
       if (AG.BOSSES[type] && enemy.y > 75) {
         ctx.fillStyle = '#131921';
@@ -747,9 +689,8 @@
             ctx.restore();
           }
         } else if (AG.SHIPS[drop.type]) {
-          ctx.scale(.44, .44);
-          paintShip(ctx, AG.SHIPS[drop.type]);
-        } else if (!this.sprite(drop.type, 16) && !this.sprite('boosts/' + item.file, 16)) {
+          if (!this.drawSprite(loadSprite(shipPath(drop.type)), 17)) disc(ctx, 0, 0, 8, AG.SHIPS[drop.type].color);
+        } else if (!this.sprite(drop.type, 16)) {
           const shape = item.slot ? [[-10, -15], [10, -15], [17, 0], [10, 15], [-10, 15], [-17, 0]] :
             [[0, -15], [15, 0], [0, 15], [-15, 0]];
           polygon(ctx, shape, AG.RARITIES[item.rarity ?? 'common']);

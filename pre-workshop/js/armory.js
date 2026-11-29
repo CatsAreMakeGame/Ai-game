@@ -25,7 +25,7 @@
   function menuIcon(control, id) {
     const img = document.createElement('img');
     img.className = 'menu-icon';
-    img.src = 'new-icons/vector-icon-pack/' + MENU_ICONS[id];
+    img.src = '../icons/vector-icon-pack/' + MENU_ICONS[id];
     img.alt = '';
     control.prepend(img);
     return control;

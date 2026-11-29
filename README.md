@@ -56,7 +56,11 @@ Open **Admin** and enter `ADMIN99` once per tab session. **Ship energy** accepts
 | `js/data.js` | Content, rarities, crate tables and wave scaling |
 | `js/game.js` | Simulation, combat, rewards and persistence |
 | `js/expansion.js` | Game modes, checkpoints, crafting, event drops, alien combat and practice |
-| `js/flight-view.js` | Ship and boss art, canvas effects and audio |
+| `js/flight-view.js` | Ship sprite rendering, canvas effects and audio |
 | `js/armory.js` | Shop, inventory and ship outfitting |
 | `js/admin.js` | Test scenarios and isolated reset |
 | `js/main.js` | Controls, menus, loot notifications and frame loop |
+
+## Artwork
+
+Playable ships and their Alien variants have individual SVGs in `icons/game-icons/spaceships/`. Enemy and boss SVGs are in its `enemies/` subfolder. The flight renderer and ship previews share the playable ship files. Custom item icons live in `icons/game-icons/items/`, and the original icon pack is in `icons/vector-icon-pack/`. If an active SVG is renamed or moved, update its path in the renderer or item registry.

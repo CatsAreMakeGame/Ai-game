@@ -134,6 +134,7 @@ progress::-webkit-progress-value { background: var(--lime); border-radius: 20px;
 .item-icon, .ship-graphic { display: grid; place-items: center; width: 42px; height: 42px; }
 .item-icon { border: 1px solid var(--rarity); border-radius: 9px; color: var(--rarity); font-size: 1.35rem; background: #0b171d; }
 .item-icon img { width: 26px; height: 26px; object-fit: contain; }
+.ship-graphic { object-fit: contain; }
 .loot-strip { position: absolute; z-index: 3; bottom: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; pointer-events: none; }
 .loot-strip:empty { display: none; }
 .loot-tile { display: inline-flex; align-items: center; gap: 5px; color: var(--rarity); font: 700 .73rem system-ui, sans-serif; border: 1px solid var(--rarity); border-radius: 7px; background: #091519ee; padding: 3px 6px; }
