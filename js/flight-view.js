@@ -24,9 +24,14 @@
   const spriteCache = new Map();
   const assetName = id => id.replace(/[A-Z]/g, letter => '_' + letter.toLowerCase());
 
-  function shipPath(id) {
-    const ship = AG.SHIPS[id];
-    return shipDirectory + assetName(ship.alien ? shipByFrame[ship.frame] : id) + (ship.alien ? '-alien' : '') + '.svg';
+  function shipPath(id, ship = AG.SHIPS[id]) {
+    const base = ship.alien ? shipByFrame[ship.frame] : id;
+    const original = AG.BASE_SHIPS[base];
+    const category = ['snowman', 'computer', 'quantum', 'supercomputer'].includes(base) ? 'unreleased' :
+      base === 'ufo' ? 'event' : base === 'supernova' ? 'premium-shop' :
+      Number.isFinite(original?.price) ? 'credit' : 'crate';
+    const folder = ship.alien ? 'alienated/' : 'normal/' + category + '/';
+    return shipDirectory + folder + assetName(base) + (ship.alien ? '-alien' : '') + '.svg';
   }
 
   function loadSprite(path) {
@@ -38,13 +43,13 @@
     return spriteCache.get(path);
   }
 
-  function shipGraphic(id) {
+  function shipGraphic(id, ship = AG.SHIPS[id]) {
     const image = document.createElement('img');
     image.className = 'ship-graphic';
     image.setAttribute('aria-hidden', 'true');
     image.alt = '';
     image.draggable = false;
-    image.src = shipPath(id);
+    image.src = shipPath(id, ship);
     return image;
   }
 
@@ -776,7 +781,10 @@
       const tones = {
         fire: [410, 190, 0.085, 0.035], hit: [106, 50, 0.23, 0.095],
         destroy: [165, 46, 0.17, 0.06], upgrade: [370, 650, 0.21, 0.085],
-        missile: [255, 115, .15, .055], blast: [110, 42, .22, .07]
+        missile: [255, 115, .15, .055], blast: [110, 42, .22, .07],
+        'pickup-credit': [680, 980, .095, .035], 'pickup-gem': [900, 1500, .19, .055],
+        'pickup-item': [470, 780, .16, .045], celebration: [540, 1040, .32, .07],
+        'token-reveal': [190, 910, .64, .1]
       };
       if (context?.state !== 'running' || !tones[type]) return;
       const [start, end, duration, volume] = tones[type];

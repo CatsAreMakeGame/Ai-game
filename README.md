@@ -47,7 +47,7 @@ This content unlocks in-game on 28 November 2026 at 12:15 p.m. AEDT.
 
 ## Local testing
 
-Open **Admin** and enter `ADMIN99` once per tab session. **Ship energy** accepts test values above the ship's normal capacity, such as 5,000%. **Test clock** can skip ahead for the Alien Event, Supernova availability and Merchant restocks. **Wave controls** can run the entire game from **0.25× to 1,000×** during testing. The browser can limit the achieved speed on busy waves. Admin wave jumps past the selected campaign’s limit enable a test override up to **2,147,483,647**. Regular campaign tests stop at the chosen mode’s final wave. Higher input is capped at that value. High-wave spawns scale within fixed limits to keep the browser responsive. **Clear all testing data** resets the isolated test inventory, currency and run after confirmation. **Exit testing** restores the normal game.
+Right-click **Settings** and enter `ADMIN99` once per tab session. Left-click **Admin · Testing** to open Admin again, and right-click it for Settings. The test profile remembers input values when its panel closes. Invulnerability follows the testing session across runs. Each run permits up to 512 spawned items. **Ship energy** accepts test values above the ship's normal capacity, such as 5,000%. **Test clock** can skip ahead for the Alien Event, Supernova availability and Merchant restocks. **Wave controls** can run the entire game from **0.25× to 1,000×** during testing. The browser can limit the achieved speed on busy waves. Admin wave jumps past the selected campaign’s limit enable a test override up to **2,147,483,647**. Regular campaign tests stop at the chosen mode’s final wave. Higher input is capped at that value. High-wave spawns scale within fixed limits to keep the browser responsive. **Clear all testing data** resets the isolated test inventory, currency and run after confirmation. **Exit testing** restores the normal game.
 
 ## Source
 
@@ -63,4 +63,10 @@ Open **Admin** and enter `ADMIN99` once per tab session. **Ship energy** accepts
 
 ## Artwork
 
-Playable ships and their Alien variants have individual SVGs in `icons/game-icons/spaceships/`. Enemy and boss SVGs are in its `enemies/` subfolder. The flight renderer and ship previews share the playable ship files. Custom item icons live in `icons/game-icons/items/`, and the original icon pack is in `icons/vector-icon-pack/`. If an active SVG is renamed or moved, update its path in the renderer or item registry.
+Playable ship SVGs are under `icons/game-icons/spaceships/normal/`, grouped into credit, premium-shop, event, crate, and unreleased folders. Alien variants are in `alienated/`. Enemy and boss SVGs are in `enemies/`. The flight renderer and ship previews share the playable ship files. Custom item icons live in `icons/game-icons/items/`, and the original icon pack is in `icons/vector-icon-pack/`. If an active SVG is renamed or moved, update its path in the renderer or item registry.
+
+## Schedule an update
+
+Edit [release.json](https://github.com/CatsAreMakeGame/Ai-game/edit/main/release.json) on the GitHub `main` branch. Set `qualityOfLife`, `alienEventRevamp`, and `battlePass` to the intended ISO timestamps. Use `+11:00` during Melbourne daylight saving or `+10:00` during standard time. Set `computer` to `null` while its launch is unscheduled.
+
+Deploy the code ahead of its release time. For last-minute code changes, change the relevant CSS and JS version tags in `index.html` and increment `revision` in `release.json` in the same commit. Keep `refreshOpenTabs` set to `true` for a forced refresh. Running tabs on this version check the release file about every 15 seconds while active and again when brought to the foreground. A refresh reopens the site from the last saved state. A run in progress may resume from its latest wave checkpoint. Tabs running an earlier build need one manual refresh to install the check.

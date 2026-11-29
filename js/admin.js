@@ -78,6 +78,17 @@
     }
 
     body.append(intro);
+    const qol = AG.qolActive(game.now());
+    if (qol) {
+      const testing = group('Testing options');
+      const god = button('Invulnerability', () => {
+        game.testingInvulnerable = !game.testingInvulnerable;
+        if (run) run.godMode = game.testingInvulnerable;
+        god.setAttribute('aria-pressed', String(game.testingInvulnerable));
+      });
+      god.setAttribute('aria-pressed', String(game.testingInvulnerable));
+      actions(testing, god);
+    }
     if (AG.questsActive(game.now())) {
       const quests = group('Quest testing');
       const questStatus = element('p', '', 'admin-status');
@@ -85,6 +96,15 @@
       actions(quests, button('Finished 1 quest', () => {
         questStatus.textContent = game.finishTestQuest() ? 'Completed ' + game.questDay().completed + ' quests today.' : 'No unlocked quest remaining.';
       }));
+    }
+    if (qol && AG.alienPassActive(game.now())) {
+      const passTesting = group('Battle Pass testing');
+      const status = element('p', '', 'admin-status');
+      status.setAttribute('role', 'status');
+      actions(passTesting, button('Complete Battle Pass level', () => {
+        status.textContent = game.finishTestAlienQuest() ? 'Completed tier ' + game.alienPassProgress().completed + '.' : 'All Battle Pass tiers are complete.';
+      }));
+      passTesting.append(status);
     }
     const timeGroup = group('Test clock');
     const hours = element('input');
@@ -121,7 +141,7 @@
       ...(run ? [['Pickup', { alienChest: AG.ITEMS.alienChest }]] : [])
     ];
     const choices = categories.flatMap(([category, catalog]) => Object.entries(catalog)
-      .filter(([id]) => AG.itemAvailable(id, game.now()))
+      .filter(([id]) => (id !== 'alienChest' || category === 'Pickup') && AG.itemAvailable(id, game.now()))
       .sort(([, a], [, b]) => a.name.localeCompare(b.name))
       .map(([id, spec]) => [id, category + ' · ' + AG.itemName(id)]));
     const searchLabel = element('label', 'Search items');
@@ -136,7 +156,12 @@
     amount.type = 'number';
     amount.min = '1';
     amount.step = '1';
-    amount.value = '1';
+    amount.value = qol ? game.adminInputs.spawnQuantity ?? '1' : '1';
+    if (qol) {
+      if (choices.some(([id]) => id === game.adminInputs.spawnItem)) item.value = game.adminInputs.spawnItem;
+      amount.addEventListener('input', () => { game.adminInputs.spawnQuantity = amount.value; });
+      item.addEventListener('change', () => { game.adminInputs.spawnItem = item.value; });
+    }
     amountLabel.append(amount);
     items.append(amountLabel);
     const feedback = element('p', '', 'admin-status');
@@ -166,10 +191,16 @@
       const count = quantity();
       if (count === null) return;
       const chest = item.value === 'alienChest';
-      if ((chest || Object.hasOwn(AG.BOOSTS, item.value)) && count > 100) {
+      const left = Math.max(0, 512 - (run.adminSpawnedItems ?? 0));
+      if (qol && count > left) {
+        feedback.textContent = left ? 'You can spawn ' + left + ' more items this run.' : 'The 512-item limit for this run has been reached.';
+        return;
+      }
+      if (!qol && (chest || Object.hasOwn(AG.BOOSTS, item.value)) && count > 100) {
         feedback.textContent = 'Spawn up to 100 chests or boosts at a time.';
         return;
       }
+      if (qol) run.adminSpawnedItems = (run.adminSpawnedItems ?? 0) + count;
       if (chest) {
         for (let i = 0; i < count; i++) game.dropItem('alienChest', run.player.x + (i % 7 - Math.min(count - 1, 6) / 2) * 35,
           run.player.y - 100 - Math.floor(i / 7) * 28);
@@ -191,15 +222,16 @@
         return option;
       }));
       if (matches.some(([id]) => id === previous)) item.value = previous;
+      if (qol && item.value) game.adminInputs.spawnItem = item.value;
       feedback.textContent = matches.length ? '' : 'No matching items.';
       syncItemActions();
     });
     item.addEventListener('change', syncItemActions);
     syncItemActions();
+    if (qol) items.append(element('p', 'Up to 512 spawned items per run.', 'panel-note'));
     actions(items, ...itemActions);
     actions(items, button('Grant everything', () => { game.grantEverything(); refresh(); }, { primary: true }));
     items.append(feedback);
-
     const wave = group('Wave controls');
     const speedLabel = element('label', 'Game speed multiplier');
     const speed = element('input');
@@ -252,10 +284,11 @@
       const pilot = group('Pilot and currency');
       const god = button('Invulnerability', () => {
         run.godMode = !run.godMode;
+        game.testingInvulnerable = run.godMode;
         god.setAttribute('aria-pressed', String(run.godMode));
       });
       god.setAttribute('aria-pressed', String(Boolean(run.godMode)));
-      actions(pilot, god, button('Restore hull', () => {
+      actions(pilot, ...(qol ? [] : [god]), button('Restore hull', () => {
         game.repair(run.ship.hull);
         status.textContent = 'Hull restored.';
       }), button('Set hull to 25%', () => {
@@ -369,6 +402,13 @@
     leave.append(button(flight ? 'Back to flight' : 'Back', dismiss, { primary: true }),
       button('Exit testing', exitTesting));
     body.append(status, leave);
+    if (qol) for (const input of body.querySelectorAll('input[type="number"]')) {
+      if (input === amount) continue;
+      const key = input.getAttribute('aria-label') || input.closest('label')?.textContent.trim();
+      if (!key) continue;
+      if (game.adminInputs[key] !== undefined) input.value = game.adminInputs[key];
+      input.addEventListener('input', () => { game.adminInputs[key] = input.value; });
+    }
   }
 
   AG.renderAdmin = renderAdmin;

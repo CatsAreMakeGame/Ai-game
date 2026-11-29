@@ -73,7 +73,7 @@ Twin Cannon and Triple Cannon fire at half the normal volley rate. Smoke Bomb an
 | Overdrive | epic | 12 s | Boosts speed by 40% and firing rate for 12 seconds. | — |
 | Fortress Shield | legendary | 18 s | Absorbs up to 200 damage for 18 seconds. 5-second reactivation cooldown. | — |
 
-Fortress Shield is stocked by Alien Battle Pass quests 8 and 12 and can appear in Jolly Gift Bag bonus rolls. It can also roll as a regular-enemy boost pickup that activates immediately. Admin testing can grant stocked copies.
+Fortress Shield is stocked by Alien Battle Pass quests 8 and 12, and by quest 14 from the Alien Event Revamp and can appear in Jolly Gift Bag bonus rolls. It can also roll as a regular-enemy boost pickup that activates immediately. Admin testing can grant stocked copies.
 | Nanite Repair | epic | Instant | Restores up to 60 hull. | — |
 
 **Energy Overdrive** is a temporary flight effect. It starts when eligible ships reach full energy. Energy drains at six percentage points per second. The boost applies until 25% remains. Reapplying the same timed boost extends its remaining duration without multiplying its effects. Different boosts can combine. Regular flight boosts and Energy Overdrive have separate icons.
@@ -178,7 +178,7 @@ The Trails Update starts 28 November 2026 at 10:53 p.m. AEDT. Trails are cosmeti
 
 ## Alien Chest and Alien Token
 
-- **Alien Chest:** Rare. Each enemy defeated during the event rolls a chest drop with probability 1 ÷ (5 × the number of enemies scheduled for its wave), averaging one chest per five fully cleared waves. The event starts 28 November 2026 at 10:55 p.m. AEDT and ends at midnight at the start of 1 January 2027 AEDT. Chests open on pickup and scatter glowing reward tokens outwards before they can be collected. Collect each token to receive its reward. Chests cannot be stored.
+- **Alien Chest:** Rare. Each enemy defeated during the event rolls a chest drop with probability 1 ÷ (5 × the number of enemies scheduled for its wave), averaging one chest per five fully cleared waves. The event starts 28 November 2026 at 10:55 p.m. AEDT and ends at midnight at the start of 1 January 2027 AEDT. Chests open on pickup and scatter glowing reward tokens outwards before they can be collected. Collect each token to receive its reward. Battlefield chests open on pickup. From the Alien Event Revamp, the Battle Pass is the sole source of sealed chests, which can be stored and opened in Inventory → Crates.
 - **Chest rewards:** 5–25 Credits guaranteed. Independent rolls give a 5% chance of 1–3 Star Gems and a 1 in 9,975 chance of an Alien Token. A separate 25% roll grants one seasonal item. During the Alien Event the pool is Alien Cell, Alien Mind and Alien Mind Serum. During Christmas it is Snowflake, Snow Crystal and Jolly Gift Bag. Within each pool the three items are weighted 60%, 30% and 10%, respectively.
 - **Alien Token:** Godly. Confirm use in Inventory → Items for 72 hours of free daily redemptions. Each gem-priced shop option is claimable once per Melbourne calendar day, including Buy 1, Buy 4 and Buy 10 separately for each crate. While active, it skips the waits for the Medium and Large daily gifts after the Small Gift’s three-minute wait, bypasses each eligible listing’s cooldown once per Melbourne day, and respects permanent retirement. The Rocket Trail remains Credits-priced. Using a second token extends the expiry by 72 hours and preserves that day’s redemptions.
 
@@ -224,14 +224,14 @@ Credits are four-sevenths of 1,000 times the recipe’s Star Gem cost, rounded t
 - **Alien Ship recipe:** Uses a Godly recipe outline. The crafted ship retains its original spaceship’s rarity.
 
 - **Enemy boost drops:** Activate on pickup for the current round. Consumables that require manual flight targeting remain in inventory until use.
-- **Milestone payouts:** Multiply each milestone reward by the share of deployed enemies that did not escape and round down. Run finish rewards are calculated independently.
+- **Milestone payouts:** Multiply each milestone reward by the share of deployed enemies that did not escape and round down. Run finish rewards are calculated independently. From the Quality of Life Update, wave 10 adds one random upgrade and wave 20 adds two copies of one random upgrade, before the escaped-enemy adjustment. The pool is Swift Wings, Pulse Cannon and Blast Missile.
 - **Boost Overdrive shield exception:** Ignores the reactivation cooldown for depleted shields. Other Auto Boost variants respect it.
 
 - **Repair loot:** Hull Repair and Nanite Repair have 1.5× their previous chance in eligible random enemy, milestone and Jolly Gift Bag rolls. In Boost Bundles, the 1.5× modifier applies to selections from a partial pass through the pool, capped at guaranteed inclusion. Guaranteed rewards and total drop-roll rates remain unchanged.
 
 ## Alien Battle Pass
 
-The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quests 1–4 each award one reward type, quests 5–9 each award two except for the single crate stack at quest 5, and quests 10–14 each award three entries. Quest 14 requires beating Hard Mode. Quest 15 requires reaching wave 100 in Endless Mode and awards only the UFO. Its tooltip lists 4 special abilities. The UFO cannot be alienated. Admin testing's Grant everything includes the UFO even before the pass opens. Earned rewards can be claimed from the Battle Pass. Random crates roll 30% each for Spaceship, Upgrade and Enemy Crates and 10% for Alien Egg. Quest 5 rolls once for all five crates. Quests 13 and 14 roll each crate independently.
+The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quests 1–4 each award one reward type, quests 5–9 each award two except for the single crate stack at quest 5, and quests 10–14 each award three entries. Quest 14 requires beating Hard Mode. Quest 15 requires reaching wave 100 in Endless Mode and awards only the UFO. Its tooltip lists 4 special abilities. The UFO cannot be alienated. Admin testing's Grant everything includes the UFO even before the pass opens. Earned rewards can be claimed from the Battle Pass. Random crates roll 30% each for Spaceship, Upgrade and Enemy Crates and 10% for Alien Egg. Quest 5 rolls once for all five crates. From the Alien Event Revamp, each random reward stack rolls once for its whole quantity. A completed and fully claimed pass can be replayed for 50,000 Credits per replay. Replays also award 50 sealed Alien Chests and 5 Alien Eggs at tier 15.
 
 - **Boss energy blasts:** Only one boss can be charging or have an energy blast on the field at a time. The charge telegraphs the target for 1.25 seconds. Blasts move at 104 units per second and deal 36–92 base damage depending on the boss. A Trident-charged Nexus Overlord blast deals 200. Each boss has a 20–27 second cooldown after firing.
 - **Small Gift:** The three-minute timer starts on first opening the game each Melbourne day. The Premium Shop can be opened later to claim it.
@@ -250,6 +250,6 @@ The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlo
 | 10 | 3 Energy Cores, 1,000 Credits, 2 Star Gems |
 | 11 | 1 Boost Cycle, 3 Upgrade Bundles, 4 Star Gems |
 | 12 | 4 Fortress Shields, 2,000 Credits, 6 Star Gems |
-| 13 | 1 Boost Cascade, 3 random crates, 6 Star Gems |
-| 14 | 1 Golden Trident, 2 random crates, 2 random crates |
-| 15 | 1 UFO |
+| 13 | 1 Boost Cascade, 3 copies of one random crate, 6 Star Gems |
+| 14 | 1 Golden Trident, 8 Fortress Shields, 30 sealed Alien Chests |
+| 15 | 1 UFO. On replays, also 50 sealed Alien Chests and 5 Alien Eggs. |

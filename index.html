@@ -5,25 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=ship-svg-assets">
-  <script defer src="js/data.js?v=ship-svg-assets"></script>
-  <script defer src="js/game.js?v=alien-egg"></script>
-  <script defer src="js/expansion.js?v=ship-svg-assets"></script>
-  <script defer src="js/quests.js?v=alien-egg"></script>
-  <script defer src="js/flight-view.js?v=ship-svg-assets"></script>
-  <script defer src="js/admin.js?v=alien-battle-pass"></script>
-  <script defer src="js/armory.js?v=ship-svg-assets"></script>
-  <script defer src="js/changelog.js?v=alien-pass-launch-1630"></script>
+  <link rel="stylesheet" href="css/style.css?v=evening-releases-1">
+  <script defer src="js/data.js?v=evening-releases-1"></script>
+  <script defer src="js/game.js?v=evening-releases-1"></script>
+  <script defer src="js/expansion.js?v=evening-releases-1"></script>
+  <script defer src="js/quests.js?v=evening-releases-1"></script>
+  <script defer src="js/flight-view.js?v=evening-releases-1"></script>
+  <script defer src="js/admin.js?v=evening-releases-1"></script>
+  <script defer src="js/armory.js?v=evening-releases-1"></script>
+  <script defer src="js/changelog.js?v=evening-releases-1"></script>
   <script defer src="js/save-storage.js?v=durable-save"></script>
-  <script defer src="js/main.js?v=alien-egg"></script>
+  <script defer src="js/main.js?v=evening-releases-1"></script>
 </head>
 <body>
   <main class="console">
     <header class="top">
       <a class="brand" href="./index.html" aria-label="Alien Shooter home"><span id="brand-ship" class="mark" aria-hidden="true"></span> ALIEN<span class="brand-end">/SHOOTER</span></a>
       <div class="console-actions">
-        <button id="settings" class="quiet" type="button"><img class="menu-icon" src="icons/vector-icon-pack/General/Settings/Gear%20256.png" alt="">Settings</button>
+        <button id="settings" class="quiet" type="button"><img class="menu-icon" src="icons/vector-icon-pack/General/Settings/Gear%20256.png" alt=""><span>Settings</span></button>
         <button id="admin" class="quiet" type="button">Admin</button>
+        <button id="ship-index" class="quiet" type="button" hidden>Index</button>
         <button id="sound" class="quiet" type="button" aria-pressed="false">Sound off</button>
       </div>
     </header>
@@ -70,6 +71,10 @@
             </div>
           </div>
           <div class="home-events">
+          <aside id="scheduled-update-banner" class="update-banner scheduled-update-banner" hidden>
+            <img id="scheduled-update-icon" class="menu-icon" alt="">
+            <div><strong id="scheduled-update-name"></strong><small id="scheduled-update-clock" class="computer-status"></small></div>
+          </aside>
           <aside id="computer-update-banner" class="update-banner computer-banner"><img class="menu-icon" src="icons/vector-icon-pack/Technology/Computer/Computer%20256.png" alt=""><div><strong>Computer Update</strong><small class="computer-status">Soon</small></div></aside>
           <aside id="christmas-update-banner" class="update-banner christmas-banner" hidden>
             <img class="menu-icon" src="icons/vector-icon-pack/Holiday/Christmas%20Tree/Christmas%20Tree%20256.png" alt="">

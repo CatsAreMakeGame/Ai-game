@@ -25,6 +25,8 @@
       this.testProfile = null;
       this.testSpeed = 1;
       this.testTimeOffset = 0;
+      this.testingInvulnerable = false;
+      this.adminInputs = {};
       this.skipItemCooldowns = false;
     }
 
@@ -255,6 +257,9 @@
         for (const [id, odds] of Object.entries(AG.CHRISTMAS_DROPS)) {
           if (this.random() < odds.milestone) queue({ [id]: 1 });
         }
+      }
+      if (AG.qolActive(this.now()) && (wave === 10 || wave === 20)) {
+        queue({ [this.rewardPick(['wings', 'cannon', 'rocket'])]: wave === 10 ? 1 : 2 });
       }
       this.notify('milestone', 'Wave ' + wave + ' milestone · Rewards earned');
     }
@@ -646,6 +651,7 @@
     payGems(key, price) {
       if (price === 0) this.profile.alienTokenClaims[key] = AG.updateGiftDay(this.now());
       this.profile.gems -= price;
+      if (price === 0 && AG.qolActive(this.now())) this.notify('celebration');
     }
 
     selectTrail(id) {
@@ -1013,6 +1019,7 @@
       for (const [id] of rewards) this.discoverItem(id);
       this.save();
       for (const [type, amount] of rewards) this.notify('loot', { type, amount });
+      if (AG.qolActive(now)) this.notify('celebration');
       return true;
     }
 
@@ -1022,11 +1029,11 @@
 
     openBundle(type, count = 1) {
       const spec = CRATES[type];
-      if (!AG.itemAvailable(type, this.now()) || !(spec?.bundle || spec?.gift || spec?.egg) || !this.canVisitBase() || this.run?.practice ||
+      if (!AG.itemAvailable(type, this.now()) || !(spec?.bundle || spec?.gift || spec?.egg || spec?.sealedChest && AG.alienRevampActive(this.now())) || !this.canVisitBase() || this.run?.practice ||
           !Number.isSafeInteger(count) || count < 1 || count > this.crateBatchLimit() || count > this.itemCount(type)) return false;
       const egg = spec.egg && AG.alienEggTotals(spec.egg, count, this.random);
-      const rewards = egg ? egg.rewards : spec.gift ? AG.jollyGiftTotals(count, this.random, this.profile, this.now()) :
-        AG.bundleTotals(spec, count, this.random);
+      const rewards = egg ? egg.rewards : spec.sealedChest ? AG.sealedAlienChestTotals(count, this.random, this.now()) :
+        spec.gift ? AG.jollyGiftTotals(count, this.random, this.profile, this.now()) : AG.bundleTotals(spec, count, this.random);
       if (Object.entries(rewards).some(([id, amount]) => !Number.isSafeInteger(this.itemCount(id) + amount))) return false;
       this.profile.crates[type] -= count;
       for (const [id, amount] of Object.entries(rewards)) {
@@ -1884,7 +1891,7 @@
       const run = this.run;
       const { player, boosts } = run;
       if (damage > 0) player.regenDelay = 5;
-      if ((this.testing && run.godMode) || (!damageOverTime && player.invulnerable > 0) || damage <= 0) return;
+      if ((this.testing && (AG.qolActive(this.now()) ? this.testingInvulnerable : run.godMode)) || (!damageOverTime && player.invulnerable > 0) || damage <= 0) return;
       for (const type of ['fortress', 'shield']) {
         if (!boosts[type] || damage <= 0) continue;
         const available = run.shieldHp[type] ?? BOOSTS[type].shieldHp;
@@ -2091,9 +2098,13 @@
       }
       const removedSavedDrop = savedDropCount !== (checkpoint?.drops?.length ?? 0);
       for (const drop of collected) {
+        const qol = AG.qolActive(this.now());
+        if (qol) this.notify('pickup-' + (drop.type === 'credit' ? 'credit' : drop.type === 'gem' ? 'gem' : 'item'));
         this.recordQuest('pickups');
         if (drop.type === 'gem') run.stats.gems += drop.amount;
-        if (drop.type !== 'alienChest') {
+        const boost = BOOSTS[drop.type];
+        const usesOnPickup = boost && (drop.enemyDrop || (!boost.pickupChance && !boost.storePickup)) && !boost.snowfall && !boost.coreWeapon;
+        if (drop.type !== 'alienChest' && (!qol || !usesOnPickup)) {
           const totals = run.stats.drops ??= {};
           totals[drop.type] = Math.min(Number.MAX_SAFE_INTEGER, (totals[drop.type] ?? 0) + drop.amount);
         }
@@ -2112,14 +2123,14 @@
             token.spill = { vx: (targetX - drop.x) / .36, vy: -125 - i % 2 * 35 };
           });
           this.notify('upgrade', 'Alien Chest opened');
-        } else if (Object.hasOwn(BOOSTS, drop.type) &&
-            (drop.enemyDrop || (!BOOSTS[drop.type].pickupChance && !BOOSTS[drop.type].storePickup)) &&
-            !BOOSTS[drop.type].snowfall && !BOOSTS[drop.type].coreWeapon) {
+        } else if (usesOnPickup) {
           this.discoverItem(drop.type, true);
           for (let i = 0; i < drop.amount; i++) this.applyBoost(drop.type);
           this.notify('loot', { type: drop.type, amount: drop.amount });
           this.save();
-        } else this.grantItem(drop.type, drop.amount, true);
+        } else if (this.grantItem(drop.type, drop.amount, true) && drop.type === 'alienToken' && AG.alienRevampActive(this.now())) {
+          this.notify('token-reveal', drop.amount);
+        }
       }
       if (removedSavedDrop) this.save();
     }

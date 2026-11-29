@@ -2,6 +2,44 @@
   'use strict';
 
   const AG = window.AG;
+  async function readReleaseSchedule() {
+    if (!/^https?:$/.test(location.protocol)) return null;
+    try {
+      const response = await fetch(new URL('release.json', document.baseURI), { cache: 'no-store', signal: AbortSignal.timeout(2500) });
+      if (!response.ok) return null;
+      const manifest = await response.json();
+      if (typeof manifest.revision !== 'string' || typeof manifest.refreshOpenTabs !== 'boolean' ||
+          !['qualityOfLife', 'alienEventRevamp', 'battlePass', 'computer'].every(key =>
+            (key === 'computer' && manifest[key] === null) ||
+            typeof manifest[key] === 'string' && Number.isFinite(Date.parse(manifest[key])))) return null;
+      return Object.fromEntries(Object.keys(AG.releaseSchedule).map(key => [key, manifest[key]]));
+    } catch {
+      return null;
+    }
+  }
+
+  Object.assign(AG.releaseSchedule, await readReleaseSchedule());
+  const loadedSchedule = JSON.stringify(AG.releaseSchedule);
+  let releaseCheckPending = false;
+  async function checkForRelease() {
+    if (releaseCheckPending) return;
+    releaseCheckPending = true;
+    const next = await readReleaseSchedule();
+    releaseCheckPending = false;
+    if (!next || JSON.stringify(next) === loadedSchedule) return;
+    if (!next.refreshOpenTabs) {
+      Object.assign(AG.releaseSchedule, next);
+      return;
+    }
+    const url = new URL(location.href);
+    url.searchParams.set('build', next.revision);
+    url.searchParams.set('checked', Date.now());
+    location.replace(url.href);
+  }
+  setInterval(checkForRelease, 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkForRelease();
+  });
   const changelogTime = new Intl.DateTimeFormat('en-AU', {
     timeZone: 'Australia/Melbourne', day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
@@ -29,6 +67,7 @@
   let hideTopMenu = false;
   let abandonedRewards = [];
   let alienEventTab = 'pass';
+  let indexShip = '';
   const eventArmory = { inventoryTab: 'items', alienEventView: true, grid: Array(9).fill('') };
   let rewardTab = 'milestone';
   let hitFlashUntil = 0;
@@ -83,9 +122,43 @@
     if (sideNotices.length > 4) sideNotices.shift().node.remove();
   }
 
+  const pickupSoundAt = new Map();
+  function celebrate() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const layer = element('div', '', 'reward-confetti');
+    layer.setAttribute('aria-hidden', 'true');
+    const colours = ['#a9fa92', '#fdd66f', '#7be5ff', '#b797ff', '#ff93a8'];
+    for (let i = 0; i < 20; i++) {
+      const bit = element('i');
+      const angle = Math.PI * 2 * i / 20;
+      const distance = 42 + Math.random() * 100;
+      bit.style.setProperty('--dx', Math.round(Math.cos(angle) * distance) + 'px');
+      bit.style.setProperty('--dy', Math.round(Math.sin(angle) * distance) + 'px');
+      bit.style.setProperty('--spin', (i * 23 + 90) + 'deg');
+      bit.style.backgroundColor = colours[i % colours.length];
+      layer.append(bit);
+    }
+    (document.querySelector('dialog[open]') ?? document.body).append(layer);
+    setTimeout(() => layer.remove(), 950);
+  }
+
+  function revealAlienToken(amount) {
+    const reveal = element('aside', '', 'alien-token-reveal');
+    reveal.setAttribute('role', 'status');
+    reveal.append(AG.itemGraphic('alienToken', false), element('strong', 'Alien Token' + (amount > 1 ? ' ×' + amount : '')));
+    (document.querySelector('dialog[open]') ?? document.body).append(reveal);
+    setTimeout(() => reveal.remove(), 3000);
+  }
+
   function notify(type, value) {
     const now = performance.now();
+    if (type.startsWith('pickup-')) {
+      if (now - (pickupSoundAt.get(type) ?? -Infinity) < 75) return;
+      pickupSoundAt.set(type, now);
+    }
     if (game.profile.sound) audio.play(type);
+    if (type === 'celebration') celebrate();
+    if (type === 'token-reveal') revealAlienToken(value);
     if (type === 'hit') hitFlashUntil = now + 210;
     if (type === 'destroy') view.burst(value);
     if (type === 'blast') view.blast(value);
@@ -297,13 +370,33 @@
       const passCountdown = $('alien-event-opens');
       passCountdown.hidden = !eventLocked;
       if (eventLocked) {
+        const opensAt = new Date(AG.ALIEN_PASS_START);
+        passCountdown.dateTime = opensAt.toISOString();
+        passCountdown.title = 'Opens ' + changelogTime.format(opensAt) + ' Melbourne time';
         const left = Math.max(0, Math.ceil((AG.ALIEN_PASS_START - wallTime) / 1000));
         const units = [Math.floor(left / 3600) + 'h', Math.floor(left / 60) % 60 + 'm', left % 60 + 's'];
         setText(passCountdown, 'Opens in ' + units.slice(left >= 3600 ? 0 : 1).join(' '));
       }
-      const computerPending = AG.COMPUTER_UPDATE_RELEASE_AT === null || wallTime < AG.COMPUTER_UPDATE_RELEASE_AT;
-      $('computer-update-banner').hidden = !computerPending;
-      $('christmas-update-banner').hidden = computerPending;
+      const computerAt = AG.releaseAt('computer');
+      const computerPending = computerAt === null || wallTime < computerAt;
+      const scheduled = [
+        ['qualityOfLife', 'Quality of Life Update', 'General/Settings/Gear 256.png'],
+        ['alienEventRevamp', 'Alien Event Revamp', 'Transport/UFO/UFO 256.png']
+      ].map(([key, name, icon]) => ({ key, name, icon, at: AG.releaseAt(key) }))
+        .filter(update => update.at !== null && wallTime < update.at).sort((a, b) => a.at - b.at)[0];
+      const updateBanner = $('scheduled-update-banner');
+      updateBanner.hidden = !scheduled;
+      if (scheduled) {
+        updateBanner.dataset.update = scheduled.key;
+        setText($('scheduled-update-name'), scheduled.name);
+        const icon = 'icons/vector-icon-pack/' + scheduled.icon;
+        if ($('scheduled-update-icon').getAttribute('src') !== icon) $('scheduled-update-icon').src = icon;
+        const seconds = Math.ceil((scheduled.at - wallTime) / 1000);
+        const hours = Math.floor(seconds / 3600);
+        setText($('scheduled-update-clock'), 'In ' + (hours ? hours + 'h ' : '') + Math.floor(seconds / 60) % 60 + 'm ' + seconds % 60 + 's');
+      }
+      $('computer-update-banner').hidden = Boolean(scheduled) || !computerPending;
+      $('christmas-update-banner').hidden = Boolean(scheduled) || computerPending;
       const christmasLive = AG.snowSeason(wallTime);
       const target = christmasLive ? AG.SNOW_END : AG.SNOW_START;
       const datetime = new Date(target).toISOString();
@@ -337,7 +430,13 @@
     $('flight-layout').classList.toggle('boost-left', game.profile.boostSide === 'left');
     $('combat-rim').hidden = !active;
     $('flight-layout').classList.toggle('snow-active', active && run.snowfall > 0);
+    const qol = AG.qolActive(game.now());
+    $('admin').hidden = qol;
+    $('ship-index').hidden = !qol;
     setText($('admin'), game.testing ? 'Admin · Testing' : 'Admin');
+    const settings = $('settings');
+    const title = qol && game.testing ? 'Admin · Testing' : 'Settings';
+    setText(settings.lastElementChild, title);
     alert.hidden = !active || Boolean(panelKind) || now >= Math.max(rewardUntil, creditUntil);
     banner.hidden = !active || Boolean(panelKind) || now >= waveUntil;
     const boss = active && run.enemies.find(enemy => (run.practice ? AG.BOSSES[enemy.type] : enemy.type === AG.mainBoss(run.wave) && !enemy.escort) && enemy.y > 65 && !enemy.allied);
@@ -559,7 +658,7 @@
       return;
     }
     if (kind === 'craft') { armory.grid.fill(''); armory.missing = []; armory.ingredient = ''; armory.ingredientScroll = 0; }
-    if ((armoryPanels.includes(kind) || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'tutorial' || kind === 'rewards') && panelHistory.length) {
+    if ((armoryPanels.includes(kind) || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
       const parent = panelHistory.pop();
       resetPanelDraft();
       Object.assign(armory, { inventoryTab: parent.inventoryTab, shopTab: parent.shopTab, part: parent.part, ship: parent.ship });
@@ -662,7 +761,10 @@
       tabs.append(tab);
     }
     body.append(tabs);
-    const rewards = rewardTab === 'milestone' ? milestones : Object.entries(drops ?? {});
+    const rewards = rewardTab === 'milestone' ? milestones : Object.entries(drops ?? {}).filter(([id]) => {
+      const boost = AG.BOOSTS[id];
+      return !AG.qolActive(game.now()) || !boost || (boost.storePickup || boost.snowfall || boost.coreWeapon);
+    });
     if (!rewards?.length) { body.append(element('p', 'No rewards in this tab.', 'panel-note')); return; }
     const list = element('div', '', 'inventory-tiles');
     const ranks = Object.keys(AG.RARITIES);
@@ -701,6 +803,7 @@
     }
     const pass = game.alienPassProgress();
     const total = AG.ALIEN_QUESTS.length;
+    const revamp = AG.alienRevampActive(game.now());
     const summary = element('header', '', 'alien-pass-summary');
     const completion = element('progress');
     completion.max = total;
@@ -710,6 +813,7 @@
     const current = AG.ALIEN_QUESTS[pass.completed];
     if (current) summary.append(element('p', current.label + ' · ' + Math.min(current.target, pass.progress).toLocaleString() +
       ' / ' + current.target.toLocaleString()));
+    if (revamp && pass.replays) summary.append(element('p', 'Replay ' + pass.replays));
     body.append(summary);
 
     const list = element('ol', '', 'alien-pass-list');
@@ -727,7 +831,7 @@
       header.append(element('b', String(quest.id).padStart(2, '0')),
         element('small', claimed ? 'Claimed' : done ? 'Ready to claim' : active ? 'In progress' : 'Locked'));
       const prizes = element('div', '', 'alien-pass-prizes');
-      for (const [id, amount] of Object.entries(quest.reward)) {
+      for (const [id, amount] of Object.entries(game.alienQuestRewards(quest.id))) {
         const prize = element('div', '', 'alien-pass-reward');
         const icon = element('span', '', 'alien-pass-icon');
         const randomCrate = AG.isAlienPassCrate(id);
@@ -735,7 +839,7 @@
           icon.dataset.questCrate = '';
           icon.title = '30% each: Spaceship, Upgrade or Enemy Crate · 10% Alien Egg';
         } else icon.append(AG.itemGraphic(id));
-        const label = randomCrate ? (quest.id === 5 ? 'Same random crate' : 'Random crates') : AG.itemName(id);
+        const label = randomCrate ? (quest.id === 5 || revamp ? 'Same random crate' : 'Random crates') : AG.itemName(id);
         prize.append(icon, element('span', amount.toLocaleString() + ' × ' + label));
         prizes.append(prize);
       }
@@ -751,6 +855,15 @@
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     }
     arrows.append(button('← Previous tiers', () => advance(-1)), button('Next tiers →', () => advance(1)), button('Back', dismiss));
+    if (revamp && pass.completed === total) {
+      arrows.append(button('Replay · ' + AG.ALIEN_PASS_REPLAY_PRICE.toLocaleString() + ' Credits', () => {
+        if (game.replayAlienPass()) {
+          eventArmory.passScroll = 0;
+          drawPanel(true);
+        }
+      }, { disabled: !game.canReplayAlienPass() }));
+      if (!game.canReplayAlienPass()) summary.append(element('p', 'Claim every tier and have 50,000 Credits to replay.'));
+    }
     body.append(list, arrows);
     rotateQuestCrateIcon(list, alienPassCrateIcons);
     const remembered = eventArmory.passScroll;
@@ -759,6 +872,80 @@
       if (activeTier) list.scrollLeft = activeTier.getBoundingClientRect().left - list.getBoundingClientRect().left;
     } else list.scrollLeft = remembered ?? 0;
     list.addEventListener('scroll', () => { eventArmory.passScroll = list.scrollLeft; }, { passive: true });
+  }
+
+  function renderShipIndex(title) {
+    setText(title, 'Spaceship Index');
+    const now = game.now();
+    const available = Object.entries(AG.BASE_SHIPS).filter(([id]) =>
+      AG.itemAvailable(id, now) && (id !== 'snowman' || now >= AG.SNOW_START) && !['computer', 'quantum', 'supercomputer'].includes(id));
+    const entries = [...available, ...available.filter(([, ship]) => AG.canAlienateShip(ship)).map(([id, ship]) => {
+      const owned = Object.values(game.profile.alienShips).find(variant => variant.frame === ship.frame);
+      return [id + '-alien', owned ?? AG.createAlien(ship)];
+    })];
+    const layout = element('div', '', 'index-layout');
+    const catalogue = element('div', '', 'index-catalogue');
+    const list = element('div', '', 'index-list');
+    const selected = entries.find(([id]) => id === indexShip);
+    const closeDetails = () => { const last = indexShip; indexShip = ''; drawPanel();
+      body.querySelector('[data-ship-index-id="' + last + '"]')?.focus({ preventScroll: true }); };
+    for (const [id, ship] of entries) {
+      const control = button('', () => { indexShip = id; drawPanel();
+        body.querySelector('.index-details button')?.focus({ preventScroll: true }); });
+      control.dataset.shipIndexId = id;
+      control.setAttribute('aria-pressed', String(indexShip === id));
+      control.style.setProperty('--rarity', AG.RARITIES[ship.rarity]);
+      control.append(AG.shipGraphic(id, ship), element('span', ship.name));
+      list.append(control);
+    }
+    catalogue.append(list);
+    layout.append(catalogue);
+    if (selected) {
+      const [id, ship] = selected;
+      const detail = element('aside', '', 'index-details');
+      detail.setAttribute('aria-label', ship.name + ' details');
+      const close = button('Close details', closeDetails);
+      const art = AG.shipGraphic(id, ship);
+      const rarity = element('p', ship.rarity + (ship.alien ? ' · Alienated' : ''), 'index-rarity');
+      rarity.style.color = AG.RARITIES[ship.rarity];
+      const stats = element('dl', '', 'index-stats');
+      const slots = Object.keys(AG.SLOTS).filter(slot => AG.slotAvailable(ship, slot));
+      for (const [name, value] of [['Hull', ship.hull], ['Speed', Math.round(ship.speed)], ['Damage', ship.damage],
+        ['Fire interval', ship.delay.toFixed(2) + ' s'], ['Energy', AG.energyCapacity(ship) + '%'], ['Upgrade slots', slots.length]]) {
+        stats.append(element('dt', name), element('dd', String(value)));
+      }
+      detail.append(close, art, element('h3', ship.name), rarity, stats);
+      if (ship.specialAbilityCount) detail.append(AG.specialAbilityLabel(ship.specialAbilityCount));
+      detail.append(element('p', ship.engines + ' engine · 2 wing · 1 weapon · 2 ability · 1 Ultimate', 'panel-note'));
+      const abilities = [];
+      const limits = [];
+      if (ship.alien) {
+        abilities.push('Tendrils', ship.mindControl ? 'Mind Control' : 'Mind Control can be crafted');
+        limits.push('Alienation removes native Ultimate abilities.');
+      }
+      if (ship.ability) {
+        abilities.push(ship.ability.name + ' absorbs ' + AG.aegisCapacity(ship) + ' damage.');
+        limits.push('Nova Aegis requires an empty Ultimate slot and is lost on alienation.');
+      }
+      if (ship.barrage) {
+        abilities.push(ship.barrage.name + ' costs ' + ship.barrage.energy + '% energy.');
+        limits.push('Requires an empty Ultimate slot and at least two-thirds of the wave remaining. Lost on alienation.');
+      }
+      if (ship.frame === 'snowman') abilities.push('Homing and freezing snowballs. Snowfall improves combat stats.');
+      if (ship.enemyFrame) abilities.push('Enemy-style rounds and reduced enemy detection range.');
+      if (id === 'ufo') limits.push('The UFO cannot be alienated.');
+      for (const [heading, lines] of [['Abilities', abilities], ['Weaknesses and limits', limits]]) {
+        detail.append(element('h4', heading));
+        if (!lines.length) detail.append(element('p', 'None listed.', 'panel-note'));
+        else {
+          const items = element('ul');
+          for (const line of lines) items.append(element('li', line));
+          detail.append(items);
+        }
+      }
+      layout.append(detail);
+    }
+    body.append(layout, button('Back', dismiss));
   }
 
   function drawPanel(restoreFocus = false) {
@@ -775,7 +962,9 @@
     panel.style.removeProperty('--craft-aura');
     body.replaceChildren();
     const title = $('panel-title');
-    if (panelKind === 'alienEvent') {
+    if (panelKind === 'shipIndex') {
+      renderShipIndex(title);
+    } else if (panelKind === 'alienEvent') {
       renderAlienEvent(title);
     } else if (panelKind === 'rewards') {
       setText(title, 'Rewards');
@@ -843,12 +1032,14 @@
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {
-        if (Date.parse(date) > game.now()) continue;
+        const published = date.startsWith('release:') ? AG.releaseAt(date.slice('release:'.length)) : Date.parse(date);
+        if (published === null || published > game.now()) continue;
         const entry = element('article', '', 'card');
         const copy = element('div');
         const [heading, ...details] = message.split('\n');
-        const timestamp = element('time', changelogTime.format(new Date(date)));
-        timestamp.dateTime = date;
+        const releasedAt = new Date(published);
+        const timestamp = element('time', changelogTime.format(releasedAt));
+        timestamp.dateTime = releasedAt.toISOString();
         const metadata = element('small');
         metadata.append(timestamp);
         copy.append(element('strong', heading), metadata);
@@ -944,8 +1135,10 @@
       setText(note, 'Wave ' + game.waveLabel + '  ·  Score ' + game.run.score.toLocaleString());
       note.hidden = false;
       const actions = element('div', '', 'home-actions');
-      if (paused) actions.append(button('Resume', dismiss, { primary: true }), button('Settings', () => navigate('settings')), button('Admin', openAdmin));
-      else {
+      if (paused) {
+        actions.append(button('Resume', dismiss, { primary: true }), button('Settings', () => navigate('settings')));
+        if (!AG.qolActive(game.now())) actions.append(button('Admin', openAdmin));
+      } else {
         const stats = game.run.stats;
         const bosses = Object.entries(stats.bossKills).map(([id, count]) => AG.BOSSES[id].name + ' ×' + count).join(' · ');
         const summary = element('ul', '', 'run-summary');
@@ -954,7 +1147,12 @@
           'Rarest pickup · ' + (stats.rarest ? AG.itemName(stats.rarest) : 'None')]) if (entry) summary.append(element('li', entry));
         body.append(summary);
         appendRewards(game.run.milestoneRewards, stats.drops);
-        actions.append(button('Launch again', () => navigate('launchMode'), { primary: true }),
+        const quickRelaunch = AG.qolActive(game.now()) && !game.run.practice;
+        actions.append(button(quickRelaunch ? 'Relaunch' : 'Launch again', () => {
+          if (!quickRelaunch) { navigate('launchMode'); return; }
+          game.profile.mode = game.run.mode;
+          start();
+        }, { primary: true }),
           button('Rewards', () => navigate('rewards')));
       }
       actions.append(game.run.practice ? button('Exit practice', () => {
@@ -996,9 +1194,19 @@
   $('launch').addEventListener('click', () => open('launchMode'));
   $('continue').addEventListener('click', () => { if (game.continueRun()) resumeFlight(); });
   $('settings').addEventListener('click', () => {
+    if (AG.qolActive(game.now()) && game.testing) { openAdmin(); return; }
+    openSettings();
+  });
+  function openSettings() {
     if (panelKind === 'settings') dismiss();
     else if (panelKind) navigate('settings');
     else open('settings');
+  }
+  $('settings').addEventListener('contextmenu', event => {
+    if (!AG.qolActive(game.now())) return;
+    event.preventDefault();
+    if (game.testing) openSettings();
+    else openAdmin();
   });
   $('merchant-open').addEventListener('click', () => { if (game.canVisitBase()) open('merchant'); });
   $('hud-toggle').addEventListener('click', () => { hideTopMenu = !hideTopMenu; });
@@ -1010,6 +1218,12 @@
   $('hangar-open').addEventListener('click', () => open('hangar'));
   $('shop-open').addEventListener('click', () => open('shop'));
   $('admin').addEventListener('click', openAdmin);
+  $('ship-index').addEventListener('click', () => {
+    if (panelKind === 'shipIndex') { dismiss(); return; }
+    indexShip = '';
+    if (panelKind) navigate('shipIndex');
+    else open('shipIndex');
+  });
   function openInventory() {
     if (panelKind === 'inventory') dismiss();
     else if (!panelKind && game.canVisitBase()) open('inventory');
@@ -1210,6 +1424,8 @@
   let accumulated = 0;
   const tick = 1 / 120;
   let contentLive = AG.contentActive();
+  let eveningReleaseState = '';
+
   let launchDealsLive = AG.launchDealsActive(game.now());
   let balanceLive = AG.balanceActive();
   const cosmeticShopState = time => [
@@ -1222,6 +1438,9 @@
     const dt = Math.min(0.05, (now - previous) / 1000);
     previous = now;
     const wallTime = Date.now();
+    const scheduleState = [AG.qolActive(game.now()), AG.alienRevampActive(game.now())].join(':');
+    if (eveningReleaseState && scheduleState !== eveningReleaseState && panelKind) drawPanel(true);
+    eveningReleaseState = scheduleState;
     const unlocked = AG.contentActive(wallTime);
     const contentChanged = unlocked !== contentLive;
     if (contentChanged) {

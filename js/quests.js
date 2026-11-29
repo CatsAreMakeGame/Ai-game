@@ -27,6 +27,7 @@
     { items: ['alienEgg'], weight: 10 }
   ] };
   const isAlienPassCrate = id => id === 'randomCrate' || id === 'randomCrateExtra';
+  const ALIEN_PASS_REPLAY_PRICE = 50000;
 
   const ALIEN_QUESTS = [
     ['kills', 100, 'Defeat 100 enemies', { heal: 4 }],
@@ -62,7 +63,41 @@
         current.version = 2;
       }
       if (!Number.isFinite(current.progress) || current.progress < 0) current.progress = 0;
+      if (!Number.isSafeInteger(current.replays) || current.replays < 0) current.replays = 0;
       return current;
+    },
+
+    alienQuestRewards(id) {
+      const reward = ALIEN_QUESTS[id - 1]?.reward;
+      if (!AG.alienRevampActive(this.now())) return reward;
+      if (id === 14) return { goldenTrident: 1, fortress: 8, alienChest: 30 };
+      if (id === 15 && this.alienPassProgress().replays) return { ufo: 1, alienChest: 50, alienEgg: 5 };
+      return reward;
+    },
+
+    canReplayAlienPass() {
+      if (!AG.alienRevampActive(this.now()) || !this.canVisitBase() || this.run?.practice) return false;
+      const pass = this.alienPassProgress();
+      return pass.completed === ALIEN_QUESTS.length && ALIEN_QUESTS.every(quest => pass.claimed.includes(quest.id)) &&
+        this.credits >= ALIEN_PASS_REPLAY_PRICE && Number.isSafeInteger(pass.replays + 1);
+    },
+
+    replayAlienPass() {
+      if (!this.canReplayAlienPass()) return false;
+      const { replays } = this.alienPassProgress();
+      this.profile.credits -= ALIEN_PASS_REPLAY_PRICE;
+      this.profile.alienPass = { version: 2, completed: 0, progress: 0, claimed: [], replays: replays + 1 };
+      this.save();
+      return true;
+    },
+
+    finishTestAlienQuest() {
+      if (!this.testing || !AG.qolActive(this.now()) || !AG.alienPassActive(this.now())) return false;
+      const pass = this.alienPassProgress();
+      if (pass.completed >= ALIEN_QUESTS.length) return false;
+      pass.completed++;
+      pass.progress = 0;
+      return true;
     },
 
     recordAlienQuest(key, amount = 1) {
@@ -81,23 +116,27 @@
 
     claimAlienQuest(id) {
       if (!AG.alienPassActive(this.now()) || !this.canVisitBase() || this.run?.practice || !Number.isInteger(id)) return false;
-      const quest = ALIEN_QUESTS[id - 1];
+      const reward = this.alienQuestRewards(id);
       const pass = this.alienPassProgress();
-      if (!quest?.reward || id > pass.completed || pass.claimed.includes(id)) return false;
+      if (!reward || id > pass.completed || pass.claimed.includes(id)) return false;
       const rewards = {};
-      for (const [item, count] of Object.entries(quest.reward)) {
+      for (const [item, count] of Object.entries(reward)) {
         if (!isAlienPassCrate(item)) {
           rewards[item] = count;
           continue;
         }
-        const crates = id === 5 ? [[AG.crateRoll(ALIEN_PASS_CRATES, this.random).id, count]] :
+        const crates = id === 5 || AG.alienRevampActive(this.now()) ? [[AG.crateRoll(ALIEN_PASS_CRATES, this.random).id, count]] :
           AG.crateTotals(ALIEN_PASS_CRATES, count, this.random);
         for (const [crate, amount] of crates) rewards[crate] = (rewards[crate] ?? 0) + amount;
       }
       const entries = Object.entries(rewards);
       if (entries.some(([item, count]) => !Number.isSafeInteger(this.itemCount(item) + count))) return false;
       pass.claimed.push(id);
-      for (const [item, count] of entries) this.grantItem(item, count);
+      for (const [item, count] of entries) this.addItem(item, count);
+      for (const [item] of entries) this.discoverItem(item);
+      this.save();
+      for (const [type, amount] of entries) this.notify('loot', { type, amount });
+      if (AG.qolActive(this.now())) this.notify('celebration');
       return true;
     },
 
@@ -238,5 +277,5 @@
         x: Math.max(20, Math.min(WIDTH - 20, enemy.x)), y: Math.max(20, Math.min(HEIGHT - 20, enemy.y)), fallDelay: 0 });
     }
   });
-  Object.assign(AG, { QUESTS, QUEST_CRATES, ALIEN_QUESTS, ALIEN_PASS_CRATES, isAlienPassCrate });
+  Object.assign(AG, { QUESTS, QUEST_CRATES, ALIEN_QUESTS, ALIEN_PASS_CRATES, ALIEN_PASS_REPLAY_PRICE, isAlienPassCrate });
 })();

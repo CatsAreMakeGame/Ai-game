@@ -87,6 +87,7 @@
   }
   ITEMS.coreRegen.icon = ITEMS.energyCore.icon;
   ITEMS.alienToken.icon = 'icons/game-icons/items/alien_token.svg';
+  ITEMS.alienEgg.icon = 'icons/game-icons/items/alien_egg.svg';
   const clone = value => JSON.parse(JSON.stringify(value));
   const checkpointKeys = ['level', 'xp', 'score', 'energy', 'shieldHp', 'shieldCooldowns', 'escaped', 'deployed', 'serumCooldown', 'total', 'spawned', 'resolved', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
   const eventActive = (time = Date.now()) => time < EVENT_END;
@@ -238,15 +239,37 @@
     return { rewards, pilotXp };
   }
 
+  function alienChestSeasonalPool(now) {
+    return AG.snowSeason(now) ? ['snowflake', 'snowCrystal', 'jollyGiftBag'] :
+      eventActive(now) ? ['alienCell', 'alienMind', 'alienSerum'] : [];
+  }
+
   function alienChestRewards(random, now) {
     const rewards = { credit: 5 + Math.floor(random() * 21) };
     if (random() < .05) rewards.gem = 1 + Math.floor(random() * 3);
     if (random() < AG.ALIEN_TOKEN_ODDS) rewards.alienToken = 1;
-    const seasonal = AG.snowSeason(now) ? ['snowflake', 'snowCrystal', 'jollyGiftBag'] :
-      eventActive(now) ? ['alienCell', 'alienMind', 'alienSerum'] : [];
+    const seasonal = alienChestSeasonalPool(now);
     if (seasonal.length && random() < .25) {
       const roll = random();
       rewards[seasonal[roll < .6 ? 0 : roll < .9 ? 1 : 2]] = 1;
+    }
+    return rewards;
+  }
+
+  function sealedAlienChestTotals(count, random, now) {
+    const uniform = (min, max, rolls) => [...crateTotals({
+      outcomes: [{ weight: 100, items: Array.from({ length: max - min + 1 }, (_, i) => min + i) }]
+    }, rolls, random)].reduce((sum, [amount, copies]) => sum + amount * copies, 0);
+    const rewards = { credit: uniform(5, 25, count) };
+    const gemRolls = binomial(count, .05, random);
+    if (gemRolls) rewards.gem = uniform(1, 3, gemRolls);
+    const tokens = binomial(count, AG.ALIEN_TOKEN_ODDS, random);
+    if (tokens) rewards.alienToken = tokens;
+    const seasonal = alienChestSeasonalPool(now);
+    if (seasonal.length) {
+      const seasons = crateTotals({ outcomes: seasonal.map((id, index) => ({ weight: [60, 30, 10][index], items: [id] })) },
+        binomial(count, .25, random), random);
+      for (const [id, amount] of seasons) if (amount) rewards[id] = amount;
     }
     return rewards;
   }
@@ -508,7 +531,7 @@
         }
       }
       for (const [bucket, specs] of [['materials', MATERIALS], ['upgrades', AG.UPGRADES], ['boosts', BOOSTS], ['crates', AG.CRATES], ['trails', AG.TRAILS]]) {
-        for (const id of Object.keys(specs).filter(id => AG.itemAvailable(id, this.now()))) this.profile[bucket][id] = 999;
+        for (const id of Object.keys(specs).filter(id => id !== 'alienChest' && AG.itemAvailable(id, this.now()))) this.profile[bucket][id] = 999;
       }
       for (const id of this.profile.unlocked) this.profile.copies[id] = 999;
       this.profile.bestPilotLevel = 999;
@@ -832,5 +855,5 @@
     }
   });
 
-  Object.assign(AG, { createAlien, canAlienateShip, MODES, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, alienEggTotals, alienChestRewards, syncShips });
+  Object.assign(AG, { createAlien, canAlienateShip, MODES, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, alienEggTotals, alienChestRewards, sealedAlienChestTotals, syncShips });
 })();

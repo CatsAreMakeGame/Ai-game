@@ -76,6 +76,16 @@
       (barrage ? ' · ' + barrage.name + ' fires ' + barrage.shots + ' shots at 115% energy with at least two-thirds of the wave left. Requires an empty Ultimate slot.' : '');
   };
 
+  function specialAbilityLabel(count) {
+    const label = document.createElement('strong');
+    const icon = document.createElement('img');
+    label.className = 'special-ability-label';
+    icon.src = 'icons/vector-icon-pack/General/Star/Star Gold 256.png';
+    icon.alt = '';
+    label.append(icon, count + ' special abilities');
+    return label;
+  }
+
   let tooltip;
   let tooltipOwner;
   let tooltipId;
@@ -131,6 +141,10 @@
         const description = document.createElement('p');
         description.textContent = tooltipText(id);
         tooltip.append(description);
+      }
+      if (item.specialAbilityCount) {
+        if (AG.qolActive(AG.game?.now())) tooltip.append(specialAbilityLabel(item.specialAbilityCount));
+        else tooltip.append(document.createTextNode(item.specialAbilityCount + ' special abilities'));
       }
       (node.closest?.('dialog') ?? document.body).append(tooltip);
     }
@@ -711,6 +725,8 @@
     const cards = element('div', '', 'cards armory-cards');
     const tiles = element('div', '', 'inventory-tiles');
     const eventTiles = element('div', '', 'inventory-tiles');
+    const starredTiles = element('div', '', 'inventory-tiles starred-ship-tiles');
+    const qol = AG.qolActive(game.now());
     const tileChoices = new Map();
     closeInventoryContext();
 
@@ -797,7 +813,23 @@
       tile.append(graphic(id), element('b', '×' + (count || 1).toLocaleString(), 'inventory-count'));
       tile.draggable = true;
       tile.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', id));
-      tiles.append(tile);
+      if (qol && SHIPS[id]) {
+        const starred = profile.favoriteShips.includes(id);
+        const entry = element('div', '', 'ship-inventory-entry');
+        const name = AG.itemName(id);
+        const star = button('★', () => {
+          profile.favoriteShips = starred ? profile.favoriteShips.filter(ship => ship !== id) : [...profile.favoriteShips, id];
+          game.save();
+          refresh();
+          body.querySelector('[data-favorite-ship="' + id + '"]')?.focus({ preventScroll: true });
+        });
+        star.className = 'favorite-ship';
+        star.dataset.favoriteShip = id;
+        star.setAttribute('aria-pressed', String(starred));
+        star.setAttribute('aria-label', (starred ? 'Unstar ' : 'Star ') + name);
+        entry.append(tile, star);
+        (starred ? starredTiles : tiles).append(entry);
+      } else tiles.append(tile);
       tileChoices.set(id, { tile, action });
     }
 
@@ -805,6 +837,7 @@
       if (kind === 'inventory') { tileCard(id, action, count, doubleClick); return; }
       const item = ITEMS[id];
       const row = element('div', '', 'card item-card');
+      if (qol && (kind === 'merchant' || kind === 'hangar' && SHIPS[id] || kind === 'shop' && AG.TRAILS[id])) row.classList.add('shop-lift');
       if (SHIPS[id]) decorateRarity(row, item);
       const copy = element('div');
       const header = element('strong', AG.itemName(id) + (count ? ' ×' + count : ''));
@@ -930,7 +963,7 @@
         const shipGroup = element('section', '', 'supernova-shop');
         const ship = SHIPS.supernova;
         const ability = ship.ability;
-        const featured = element('article', '', 'flagship');
+        const featured = element('article', '', qol ? 'flagship shop-lift' : 'flagship');
         const visual = element('div', '', 'flagship-visual');
         visual.append(graphic('supernova'));
         const details = element('div', '', 'flagship-details');
@@ -1201,7 +1234,7 @@
         for (const id of sortItems(CRATES, crate => crate.price)) {
           if (!AG.itemAvailable(id, game.now()) || !profile.crates[id]) continue;
           const count = profile.crates[id];
-          const isBundle = Boolean(CRATES[id].bundle || CRATES[id].gift || CRATES[id].egg);
+          const isBundle = Boolean(CRATES[id].bundle || CRATES[id].gift || CRATES[id].egg || CRATES[id].sealedChest);
           const limit = Math.min(count, game.crateBatchLimit());
           function openBatch(quantity) {
             if (isBundle) {
@@ -1210,7 +1243,8 @@
                 ? '+' + amount.toLocaleString() + ' Pilot XP' : AG.itemName(reward) + ' ×' + amount.toLocaleString()).join(' · ') :
                 CRATES[id].name + ' could not be opened.';
               refresh();
-              if (rewards && (quantity > 1 || CRATES[id].egg)) revealBundleRewards(id, rewards, element, button);
+              if (rewards && (quantity > 1 || CRATES[id].egg || CRATES[id].sealedChest)) revealBundleRewards(id, rewards, element, button);
+              if (CRATES[id].sealedChest && rewards?.alienToken) game.notify('token-reveal', rewards.alienToken);
               return;
             }
             const batch = game.openCrates(id, quantity);
@@ -1247,6 +1281,14 @@
         const scroll = element('div', '', 'inventory-scroll');
         scroll.setAttribute('aria-label', 'Collected ' + tab);
         if (tileChoices.size) {
+          if (starredTiles.children.length) {
+            const starred = element('section', '', 'starred-ships');
+            const mark = element('span', '★', 'starred-ships-mark');
+            mark.setAttribute('aria-hidden', 'true');
+            starred.setAttribute('aria-label', 'Starred spaceships');
+            starred.append(mark, starredTiles);
+            scroll.append(starred);
+          }
           if (tiles.children.length) scroll.append(tiles);
           if (eventTiles.children.length) scroll.append(element('h3', 'Event', 'inventory-subsection'), eventTiles);
           shell.append(scroll);
@@ -1386,7 +1428,13 @@
       layout.append(diagram, parts);
       body.append(layout);
       body.append(presets);
-      footer();
+      if (qol) footer(button(profile.ship === ship ? 'Ship equipped' : 'Equip ship', () => {
+        if (game.equip(ship)) {
+          game.notify('ship-equipped', ship);
+          refresh();
+        }
+      }, { primary: true, disabled: !base || profile.ship === ship }));
+      else footer();
     }
     if (state.result) {
       const feedback = element('p', state.result, 'admin-status');
@@ -1394,5 +1442,5 @@
       body.prepend(feedback);
     }
   }
-  Object.assign(AG, { renderArmory, closeInventoryContext, itemGraphic: graphic, menuIcon, hideItemTooltip: hideTooltip, showItemTooltip });
+  Object.assign(AG, { renderArmory, closeInventoryContext, itemGraphic: graphic, specialAbilityLabel, menuIcon, hideItemTooltip: hideTooltip, showItemTooltip });
 })();

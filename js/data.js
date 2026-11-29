@@ -41,7 +41,7 @@ window.AG = (() => {
     return [id, { name, hull, speed, delay, damage, engines, frame, color, rarity, price,
       description: hull + ' hull · ' + speed + ' speed · ' + damage + ' damage · ' + engines + (engines === 1 ? ' engine' : ' engines') }];
   }));
-  SHIPS.ufo.description += ' · 4 special abilities';
+  SHIPS.ufo.specialAbilityCount = 4;
   Object.assign(SHIPS.supernova, {
     gemPrice: 100,
     ability: { name: 'Nova Aegis', interval: 24, capacity: 50 }
@@ -72,9 +72,14 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 28, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const ALIEN_PASS_START = Date.parse('2026-11-29T17:00:00+11:00');
-  const alienPassActive = (now = Date.now()) => now >= ALIEN_PASS_START;
-  const COMPUTER_UPDATE_RELEASE_AT = null; // Set to the release timestamp when scheduled.
+  const releaseSchedule = {"revision":"2026-11-29-evening-1","qualityOfLife":"2026-11-29T18:40:00+11:00","alienEventRevamp":"2026-11-29T18:45:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true};
+  function releaseAt(key) {
+    const value = releaseSchedule[key];
+    return value === null ? null : Date.parse(value);
+  }
+  const alienPassActive = (now = Date.now()) => now >= releaseAt('battlePass');
+  const qolActive = (now = Date.now()) => now >= releaseAt('qualityOfLife');
+  const alienRevampActive = (now = Date.now()) => now >= releaseAt('alienEventRevamp');
   const SNOW_START = Date.parse('2026-12-01T00:00:00+11:00');
   const SNOW_END = Date.parse('2027-01-01T00:00:00+11:00');
   const TRAILS_START = Date.parse('2026-11-28T22:53:00+11:00');
@@ -167,6 +172,8 @@ window.AG = (() => {
     christmasTrail: { name: 'Christmas Trail', rarity: 'legendary', glyph: '🎄', description: 'Red and green sparks celebrate Christmas.' }
   };
   const CRATES = {
+    alienChest: { name: 'Alien Chest', rarity: 'rare', glyph: '▣', sealedChest: true,
+      description: 'Battle Pass copies open from Inventory. Battlefield chests spill their loot when picked up. Contains 5–25 Credits, with chances for Star Gems, seasonal loot and an Alien Token.' },
     alienEgg: { name: 'Alien Egg', rarity: 'epic', glyph: '🥚',
       egg: { mindChance: .35, serumChance: .05, fallbackXp: 10 },
       description: 'Contains 2–4 Alien Cells. Independent rolls: 35% for an Alien Mind and 5% for Alien Mind Serum. Each missed roll grants 10 Pilot XP.' },
@@ -201,7 +208,6 @@ window.AG = (() => {
   };
   const ITEMS = { ...SHIPS, ...UPGRADES, ...BOOSTS, ...CRATES, ...CURRENCIES, ...TRAILS,
     coreRegen: { name: 'Core Regeneration', rarity: 'mythical', glyph: '+', description: 'Restores 4 hull per second for 15 seconds.' },
-    alienChest: { name: 'Alien Chest', rarity: 'rare', glyph: '▣', description: 'Opens immediately on pickup. Contains 5–25 Credits, plus chances for Star Gems, seasonal loot and an Alien Token.' },
     energyOverdrive: { name: 'Energy Overdrive', rarity: 'epic', glyph: '⚡',
       description: 'At full energy, grants 40% more movement speed and a faster fire rate until 25% energy remains.' }
   };
@@ -414,6 +420,7 @@ window.AG = (() => {
       claimed && nextAt <= 8640000000000000 && previousClaim > 0 ? updateGiftDay(previousClaim) : '';
     return {
       unlocked, ship: unlocked.includes(saved?.ship) ? saved.ship : unlocked[0], alienShips,
+      favoriteShips: [...new Set(Array.isArray(saved?.favoriteShips) ? saved.favoriteShips.filter(id => Object.hasOwn(catalog, id)) : [])],
       materials, trails, trail: trails[saved?.trail] ? saved.trail : '',
       alienTokenUntil: Math.min(readNumber('alienTokenUntil'), 8640000000000000),
       alienTokenClaims: Object.fromEntries(Object.entries(saved?.alienTokenClaims ?? {}).filter(([key, day]) =>
@@ -488,6 +495,7 @@ window.AG = (() => {
     return String(amount);
   }
 
-  return { ALIEN_PASS_START, alienPassActive, REPAIR_DROP_MULTIPLIER, COMPUTER_UPDATE_RELEASE_AT, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, CRATE_BUY_AMOUNTS, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
+  return { get ALIEN_PASS_START() { return releaseAt('battlePass'); }, releaseSchedule, releaseAt, alienPassActive,
+    qolActive, alienRevampActive, REPAIR_DROP_MULTIPLIER, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, CRATE_BUY_AMOUNTS, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
     BOOSTS, UPGRADES, SUPPLIES, clamp, difficultyFor, xpForLevel, readProfile };
 })();
