@@ -1,4 +1,5 @@
 window.AG.CHANGELOG = [
+  ["2026-11-29T01:01:24.158Z","Workshop Update\nReorganized the Spaceship and Premium Shops, added inventory context actions and crafting categories, introduced trail restocks and paid Merchant rerolls, and added Snowflake and Energy Core boosts.",null],
   ["2026-11-28T13:05:13.734Z","Game bug fixes\nFixed wave checkpoint recovery and duplicate pickups, final-wave resume, temporary boost and ally timers, flight item and Auto Boost eligibility, and stale shop prices.",null],
   ["2026-11-28T11:55:00.000Z","Alien Chest and seasonal boosts\nAlien Chests open on pickup and can award seasonal loot. Added Gingerbread and Candy Cane, item-slot uses for Alien Mind Serum and Energy Core, and distinct Alien Chest and Alien Token icons.",null],
   ["2026-11-28T11:55:00.000Z","Alien Token Update\nAdded limited-time Alien Chests and the Godly Alien Token, with one free redemption per eligible gem-priced shop option per day for three days.",null],

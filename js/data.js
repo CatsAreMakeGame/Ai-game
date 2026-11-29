@@ -72,6 +72,7 @@ window.AG = (() => {
   };
   const SNOW_START = Date.parse('2026-12-01T00:00:00+11:00');
   const SNOW_END = Date.parse('2027-01-01T00:00:00+11:00');
+  const WORKSHOP_START = 1795914084158;
   const TRAILS_START = Date.parse('2026-11-28T22:53:00+11:00');
   const ALIEN_TOKEN_START = Date.parse('2026-11-28T22:55:00+11:00');
   const trailsActive = (now = Date.now()) => now >= TRAILS_START;
@@ -191,6 +192,7 @@ window.AG = (() => {
     gem: { name: 'Star Gems', rarity: 'legendary', glyph: '◆', file: 'icons/currency/star_gem.png' }
   };
   const ITEMS = { ...SHIPS, ...UPGRADES, ...BOOSTS, ...CRATES, ...CURRENCIES, ...TRAILS,
+    coreRegen: { name: 'Core Regeneration', rarity: 'mythical', glyph: '+', description: 'Restores 4 hull per second for 15 seconds.' },
     alienChest: { name: 'Alien Chest', rarity: 'rare', glyph: '▣', description: 'Opens immediately on pickup. Contains 5–25 Credits, plus chances for Star Gems, seasonal loot and an Alien Token.' },
     energyOverdrive: { name: 'Energy Overdrive', rarity: 'epic', glyph: '⚡',
       description: 'At full energy, grants 40% more movement speed and a faster fire rate until 25% energy remains.' }
@@ -255,7 +257,7 @@ window.AG = (() => {
     return { ...crate, outcomes: crate.outcomes.map(tier =>
       tier.rarity === 'epic' ? { ...tier, items: tier.items.filter(item => item !== 'boostRelay') } : tier) };
   }
-  const isFlightItem = id => Object.hasOwn(BOOSTS, id) || id === 'alienSerum' || id === 'energyCore';
+  const isFlightItem = id => Object.hasOwn(BOOSTS, id) || id === 'alienSerum' || id === 'energyCore' || id === 'snowflake';
   const isRelayBoost = id => Object.hasOwn(BOOSTS, id) && !BOOSTS[id].snowfall && !BOOSTS[id].coreWeapon;
   const newContent = new Set(['zenith', 'enemyCrate', 'enemyGrunt', 'enemyShooter', 'enemyDiver', 'enemyTank', 'enemySmokeNinja', 'boostCascade', 'boostOverdrive', 'twinCannon', 'tripleCannon', 'slimeCannon', 'radioactiveSmoke', 'slime', 'uranium', 'boostBundle', 'upgradeBundle']);
   function itemAvailable(id, now = Date.now()) {
@@ -265,8 +267,7 @@ window.AG = (() => {
   }
   const MERCHANT = { boostCascade: 3200, seeker: 2200, vector: 2400, magnet: 2000 };
   const merchantCatalog = (now = Date.now()) => ({
-    ...(contentActive(now) ? MERCHANT : { boostRelay: 1600, seeker: 2200, vector: 2400, magnet: 2000 }),
-    ...(trailsActive(now) ? { rocketTrail: TRAILS.rocketTrail.creditPrice } : {})
+    ...(contentActive(now) ? MERCHANT : { boostRelay: 1600, seeker: 2200, vector: 2400, magnet: 2000 })
   });
   const TARGET_MODES = { nearest: 'Closest to ship', bottom: 'Closest to bottom', strongest: 'Strongest', weakest: 'Weakest' };
   const SUPPLIES = {
@@ -427,6 +428,9 @@ window.AG = (() => {
       pendingMilestones: counts('pendingMilestones', window.AG?.ITEMS ?? {}),
       lastRewards: counts('lastRewards', window.AG?.ITEMS ?? {}),
       merchant: saved?.merchant ?? null,
+      merchantRestocks: saved?.merchantRestocks ?? null,
+      trailRestocks: Object.fromEntries(Object.entries(saved?.trailRestocks ?? {}).filter(([id, until]) =>
+        Object.hasOwn(TRAILS, id) && Number.isSafeInteger(until) && until > 0)),
       boostSide: saved?.boostSide === 'left' ? 'left' : 'right',
       layoutVersion: 1,
       presets: Array.from({ length: 2 }, (_, i) => {
@@ -471,6 +475,6 @@ window.AG = (() => {
     return String(amount);
   }
 
-  return { isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, CRATE_BUY_AMOUNTS, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
+  return { WORKSHOP_START, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, CRATE_BUY_AMOUNTS, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
     BOOSTS, UPGRADES, SUPPLIES, clamp, difficultyFor, xpForLevel, readProfile };
 })();
