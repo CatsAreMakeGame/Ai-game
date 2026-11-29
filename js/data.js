@@ -71,7 +71,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 28, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const ALIEN_PASS_START = Date.parse('2026-11-29T16:00:00+11:00');
+  const ALIEN_PASS_START = Date.parse('2026-11-29T16:30:00+11:00');
   const alienPassActive = (now = Date.now()) => now >= ALIEN_PASS_START;
   const COMPUTER_UPDATE_RELEASE_AT = null; // Set to the release timestamp when scheduled.
   const SNOW_START = Date.parse('2026-12-01T00:00:00+11:00');

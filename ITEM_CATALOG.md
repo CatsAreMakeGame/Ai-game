@@ -221,7 +221,7 @@ Credits are four-sevenths of 1,000 times the recipe’s Star Gem cost, rounded t
 
 ## Alien Battle Pass
 
-The Alien Event menu opens on 29 November 2026 at 16:00 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quest 5 awards five independent, equally likely draws from the three Premium Shop crates. Quest 10 awards three Energy Cores. Quest 14 requires beating Hard Mode and awards a Golden Trident and two of each Premium Shop crate. Quest 15 requires reaching wave 100 in Endless Mode and awards the UFO, which has no special ability at launch. Earned rewards can be claimed from the Battle Pass.
+The Alien Event menu opens on 29 November 2026 at 16:30 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quest 5 awards five independent, equally likely draws from the three Premium Shop crates. Quest 10 awards three Energy Cores. Quest 14 requires beating Hard Mode and awards a Golden Trident and two of each Premium Shop crate. Quest 15 requires reaching wave 100 in Endless Mode and awards the UFO, which has no special ability at launch. Earned rewards can be claimed from the Battle Pass.
 
 - **Boss energy blasts:** Only one boss can be charging or have an energy blast on the field at a time. The charge telegraphs the target for 1.25 seconds. Blasts move at 104 units per second and deal 36–92 base damage depending on the boss. A Trident-charged Nexus Overlord blast deals 200. Each boss has a 20–27 second cooldown after firing.
 - **Small Gift:** The three-minute timer starts on first opening the game each Melbourne day. The Premium Shop can be opened later to claim it.

@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=alien-reward-track">
-  <script defer src="js/data.js?v=alien-battle-pass"></script>
+  <link rel="stylesheet" href="css/style.css?v=alien-pass-launch-1630">
+  <script defer src="js/data.js?v=alien-pass-launch-1630"></script>
   <script defer src="js/game.js?v=alien-reward-track"></script>
   <script defer src="js/expansion.js?v=alien-battle-pass"></script>
   <script defer src="js/quests.js?v=alien-reward-track"></script>
   <script defer src="js/flight-view.js?v=alien-reward-track"></script>
   <script defer src="js/admin.js?v=alien-battle-pass"></script>
   <script defer src="js/armory.js?v=alien-battle-pass"></script>
-  <script defer src="js/changelog.js?v=alien-reward-track"></script>
+  <script defer src="js/changelog.js?v=alien-pass-launch-1630"></script>
   <script defer src="js/save-storage.js?v=durable-save"></script>
   <script defer src="js/main.js?v=alien-reward-track"></script>
 </head>
@@ -93,11 +93,12 @@
               <button id="outfit-open"><img class="menu-icon" src="new-icons/vector-icon-pack/Tools/Wrench/Wrench%20256.png" alt="">Ship Loadout</button>
             </div>
             <div class="alien-event-callout">
-              <button type="button" id="alien-event-open" disabled>
-                <img src="new-icons/vector-icon-pack/Transport/UFO/UFO%20256.png" alt="">
-                <span>Alien Event</span>
+              <button type="button" id="alien-event-open" aria-describedby="alien-event-opens" disabled>
+                <span class="alien-event-emblem"><img src="new-icons/vector-icon-pack/Transport/UFO/UFO%20256.png" alt=""></span>
+                <span class="alien-event-label"><small>Alien Event</small><strong>Battle Pass</strong></span>
+                <span class="alien-event-arrow" aria-hidden="true">›</span>
               </button>
-              <time id="alien-event-opens" datetime="2026-11-29T16:00:00+11:00">Opens at 4:00 p.m. AEDT</time>
+              <time id="alien-event-opens" datetime="2026-11-29T16:30:00+11:00" title="Opens at 4:30 p.m. AEDT">Opens at 4:30 p.m. AEDT</time>
             </div>
           </div>
           <p id="record" class="record" hidden></p>
