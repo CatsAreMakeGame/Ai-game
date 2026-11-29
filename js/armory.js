@@ -767,13 +767,10 @@
       [cost.toLocaleString() + ' Credits', owned || game.credits >= cost]
     ]) {
       const row = element('li');
-      const checkbox = element('input');
-      checkbox.type = 'checkbox';
-      checkbox.checked = Boolean(met);
-      checkbox.disabled = true;
-      const requirement = element('label');
-      requirement.append(checkbox, element('span', label));
-      row.append(requirement);
+      const status = element('span', met ? '✓' : '–', 'shop-access-status' + (met ? ' is-met' : ''));
+      status.setAttribute('role', 'img');
+      status.setAttribute('aria-label', met ? 'Requirement met' : 'Requirement pending');
+      row.append(status, element('span', label));
       requirements.append(row);
     }
     section.append(requirements);
