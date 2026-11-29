@@ -57,6 +57,7 @@
 
     get credits() { return this.profile.credits; }
     get waveLimit() { return this.testing && this.run?.unlimitedTest ? MAX_WAVE : AG.MODES[this.run?.mode ?? this.profile.mode] ?? LAST_WAVE; }
+    get waveBreakTime() { return this.run.wave >= this.waveLimit ? 7 : 2; }
     get waveLabel() {
       const wave = this.run.wave;
       const limit = this.run.mode === 'endless' ? '∞' : this.waveLimit;
@@ -200,7 +201,7 @@
       this.repair(8, false);
       const repaired = AG.combatLive(this.now()) ? Math.round((run.player.hp - before) * 10) / 10 : run.player.hp - before;
       this.notify('reward', '+' + credits + ' credits' + (repaired ? ' · +' + repaired + ' hull' : ''));
-      run.breakTime = run.wave >= this.waveLimit ? 7 : 4.8;
+      run.breakTime = this.waveBreakTime;
       run.hostile = [];
       this.state = 'intermission';
       run.allyShots = [];

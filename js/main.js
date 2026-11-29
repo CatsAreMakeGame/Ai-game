@@ -18,7 +18,25 @@
     }
   }
 
-  Object.assign(AG.releaseSchedule, await readReleaseSchedule());
+  const builtRevision = AG.releaseSchedule.revision;
+  const initialSchedule = await readReleaseSchedule();
+  Object.assign(AG.releaseSchedule, initialSchedule);
+  const initialUrl = new URL(location.href);
+  let pendingRelease = initialSchedule?.refreshOpenTabs && initialSchedule.revision !== builtRevision &&
+    initialUrl.searchParams.get('build') !== initialSchedule.revision ? initialSchedule : null;
+  let reloading = false;
+  const isFlight = state => ['playing', 'intermission', 'paused'].includes(state);
+
+  async function applyPendingRelease() {
+    if (!pendingRelease || reloading || isFlight(game.state) || isFlight(game.liveSession?.state)) return;
+    reloading = true;
+    await game.storage.flush();
+    if (!pendingRelease || isFlight(game.state) || isFlight(game.liveSession?.state)) { reloading = false; return; }
+    const url = new URL(location.href);
+    url.searchParams.set('build', pendingRelease.revision);
+    url.searchParams.set('checked', Date.now());
+    location.replace(url.href);
+  }
   let loadedSchedule = JSON.stringify(AG.releaseSchedule);
   let releaseCheckPending = false;
   async function checkForRelease() {
@@ -27,20 +45,15 @@
     const next = await readReleaseSchedule();
     releaseCheckPending = false;
     if (!next || JSON.stringify(next) === loadedSchedule) return;
+    loadedSchedule = JSON.stringify(next);
     if (!next.refreshOpenTabs) {
+      pendingRelease = null;
       Object.assign(AG.releaseSchedule, next);
-      loadedSchedule = JSON.stringify(AG.releaseSchedule);
       return;
     }
-    const url = new URL(location.href);
-    url.searchParams.set('build', next.revision);
-    url.searchParams.set('checked', Date.now());
-    location.replace(url.href);
+    pendingRelease = next;
+    applyPendingRelease();
   }
-  setInterval(checkForRelease, 15000);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) checkForRelease();
-  });
   const changelogTime = new Intl.DateTimeFormat('en-AU', {
     timeZone: 'Australia/Melbourne', day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
@@ -50,6 +63,13 @@
   const view = new AG.FlightView(canvas);
   const audio = new AG.FlightAudio();
   const game = new AG.Game(await AG.openSaveStorage(), notify);
+  setInterval(checkForRelease, 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      applyPendingRelease();
+      checkForRelease();
+    }
+  });
   const controls = $('controls');
   const hud = $('hud');
   const overlay = $('overlay');
@@ -432,7 +452,7 @@
       loot.delete(id);
     }
     const run = game.run;
-    const active = ['playing', 'intermission', 'paused'].includes(game.state);
+    const active = isFlight(game.state);
     hud.hidden = controls.hidden = $('wave-actions').hidden = $('boost-dock').hidden = !active;
     const topToggle = $('hud-toggle');
     topToggle.hidden = !active;
@@ -446,14 +466,14 @@
     $('flight-layout').classList.toggle('snow-active', active && run.snowfall > 0);
     const qol = AG.qolActive(game.now());
     $('admin').hidden = qol;
-    $('ship-index').hidden = !qol;
+    $('ship-index').hidden = !qol || active;
     setText($('admin'), game.testing ? 'Admin · Testing' : 'Admin');
     const settings = $('settings');
     const title = qol && game.testing ? 'Admin · Testing' : 'Settings';
     setText(settings.lastElementChild, title);
     alert.hidden = !active || Boolean(panelKind) || now >= Math.max(rewardUntil, creditUntil);
     banner.hidden = !active || Boolean(panelKind) || now >= waveUntil;
-    const boss = active && run.enemies.find(enemy => (run.practice ? AG.BOSSES[enemy.type] : enemy.type === AG.mainBoss(run.wave) && !enemy.escort) && enemy.y > 65 && !enemy.allied);
+    const boss = active && run.enemies.find(enemy => (run.practice ? AG.BOSSES[enemy.type] : enemy.type === AG.mainBoss(run.wave, run.mode) && !enemy.escort) && enemy.y > 65 && !enemy.allied);
     $('boss').hidden = !boss;
     renderActiveBoosts(active ? run : null);
     $('ship-ability').hidden = !active || !(run.ship.ability || run.ship.alien || ((game.testing || AG.contentActive()) && run.ship.barrage));
@@ -619,6 +639,7 @@
   }
 
   function start() {
+    if (reloading) return;
     panelHistory.length = 0;
     if (Object.keys(game.profile.pendingMilestones).length || (AG.balanceActive() && game.canContinue())) {
       abandonedRewards = game.abandonSavedRun();
@@ -682,7 +703,7 @@
       return;
     }
     if (kind === 'craft') { armory.grid.fill(''); armory.missing = []; armory.ingredient = ''; armory.ingredientScroll = 0; }
-    if ((armoryPanels.includes(kind) || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
+    if ((armoryPanels.includes(kind) || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'saveData' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
       const parent = panelHistory.pop();
       resetPanelDraft();
       Object.assign(armory, { inventoryTab: parent.inventoryTab, shopTab: parent.shopTab, part: parent.part, ship: parent.ship, copy: parent.copy });
@@ -1165,7 +1186,7 @@
       setText(title, 'Settings');
       const actions = element('div', '', 'home-actions');
       actions.append(AG.menuIcon(button('Keybinds', () => navigate('keybinds')), 'keybinds'),
-        button('UI Settings', () => navigate('uiSettings')), button('Changelog', () => navigate('changelog')), button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }), button('Back', dismiss));
+        button('UI Settings', () => navigate('uiSettings')), button('Save data', () => navigate('saveData')), button('Changelog', () => navigate('changelog')), button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }), button('Back', dismiss));
       body.append(actions);
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
@@ -1191,6 +1212,56 @@
         }
         entry.append(copy);
         body.append(entry);
+      }
+      body.append(button('Back', dismiss));
+    } else if (panelKind === 'saveData') {
+      setText(title, 'Save data');
+      body.append(element('p', 'Your game saves in this browser. Download a backup to keep a copy or move it to another browser.', 'panel-note'));
+      const inFlight = isFlight(game.state) || isFlight(game.liveSession?.state);
+      const actions = element('div', '', 'home-actions');
+      actions.append(button('Download save', () => {
+        const saved = game.storage.exportSave();
+        if (!saved) return;
+        const url = URL.createObjectURL(new Blob([saved], { type: 'application/json' }));
+        const link = element('a');
+        link.href = url;
+        link.download = 'alien-shooter-save.json';
+        body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, { disabled: !game.storage.exportSave() }));
+      body.append(actions);
+      if (!inFlight && !game.testing) {
+        const field = element('label', 'Restore a save file');
+        const input = element('input');
+        input.type = 'file';
+        input.accept = '.json,application/json';
+        field.append(input);
+        const status = element('p', '', 'panel-note');
+        status.setAttribute('role', 'status');
+        const restore = button('Restore and reload', async () => {
+          const file = input.files[0];
+          if (!file || reloading || isFlight(game.state)) return;
+          if (!window.confirm('Restore this file? Your current save will be kept as a recovery backup.')) return;
+          reloading = true;
+          restore.disabled = true;
+          try {
+            if (file.size > 15 * 1024 * 1024 || !await game.storage.importSave(await file.text())) {
+              status.textContent = 'This file could not be restored. Check that it is an Alien Shooter save and browser storage is available.';
+              return;
+            }
+            await game.storage.flush();
+            location.reload();
+          } catch {
+            status.textContent = 'This file could not be restored.';
+          } finally {
+            reloading = false;
+            restore.disabled = false;
+          }
+        }, { disabled: true });
+        input.addEventListener('change', () => { restore.disabled = !input.files.length; });
+        body.append(field, restore, status);
       }
       body.append(button('Back', dismiss));
     } else if (panelKind === 'uiSettings') {
@@ -1345,7 +1416,7 @@
 
   $('pilot-profile').addEventListener('click', () => { if (AG.economyLive(game.now())) open('pilotProfile'); });
   $('launch').addEventListener('click', () => open('launchMode'));
-  $('continue').addEventListener('click', () => { if (game.continueRun()) resumeFlight(); });
+  $('continue').addEventListener('click', () => { if (!reloading && game.continueRun()) resumeFlight(); });
   $('settings').addEventListener('click', () => {
     if (AG.qolActive(game.now()) && game.testing) { openAdmin(); return; }
     openSettings();
@@ -1372,6 +1443,7 @@
   $('shop-open').addEventListener('click', () => open('shop'));
   $('admin').addEventListener('click', openAdmin);
   $('ship-index').addEventListener('click', () => {
+    if (isFlight(game.state)) return;
     if (panelKind === 'shipIndex') { dismiss(); return; }
     indexShip = '';
     if (panelKind) navigate('shipIndex');
@@ -1656,6 +1728,7 @@
         break;
       }
     }
+    if (pendingRelease) applyPendingRelease();
     if (!panelKind && ['gameover', 'victory'].includes(game.state)) open('result');
     view.draw(game, panelKind && game.run ? 0 : game.run ? (game.simulationSpeed > 10 ? steps * tick : gameDt) : dt);
     if (hoveredDrop && !game.run?.drops.includes(hoveredDrop)) {

@@ -401,7 +401,7 @@
         this.run.total = saved.total ?? 0;
         this.run.spawned = saved.spawned ?? this.run.total;
         this.run.resolved = saved.resolved ?? this.run.total;
-        this.run.breakTime = saved.breakTime;
+        this.run.breakTime = Math.min(saved.breakTime, this.waveBreakTime);
         this.state = 'intermission';
       }
       return true;
