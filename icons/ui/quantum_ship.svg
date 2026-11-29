@@ -1,6 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Quantum spaceship">
-  <path fill="#211338" stroke="#d6abff" stroke-width="3" d="M32 3 54 12 61 32 54 52 32 61 10 52 3 32 10 12Z"/>
-  <path fill="none" stroke="#7953bb" stroke-width="2" d="m32 9 17 7 6 16-6 16-17 7-17-7-6-16 6-16Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 48 48" role="img" aria-label="Quantum spaceship">
   <path fill="#6943a6" stroke="#d6abff" stroke-width="1.5" stroke-linejoin="round" d="M32 11 39 24 49 28 53 39l-12-3-9 13-9-13-12 3 4-11 10-4z"/>
   <path fill="#151537" d="m32 18 8 13-8 12-8-12z"/>
   <g fill="none" stroke="#96f3ff" stroke-width="1.25">

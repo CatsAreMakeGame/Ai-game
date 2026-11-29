@@ -85,7 +85,7 @@
     ITEMS[id].icon = 'new-icons/vector-icon-pack/' + icon;
     ITEMS[id].glyph ??= '◆';
   }
-  ITEMS.energyCore.icon = 'icons/ui/energy_core.svg?v=token-style';
+  ITEMS.energyCore.icon = 'icons/ui/energy_core.svg?v=reactor';
   ITEMS.coreRegen.icon = ITEMS.energyCore.icon;
   ITEMS.alienToken.icon = 'icons/ui/alien_token.svg';
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -156,6 +156,22 @@
     return totals;
   }
 
+  function repairAdjustedWeights(entries) {
+    const repairWeight = entries.reduce((sum, [id, weight]) => sum + (BOOSTS[id]?.repair ? weight : 0), 0);
+    const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
+    if (!repairWeight || repairWeight === total) return entries;
+    const factor = Math.min(AG.REPAIR_DROP_MULTIPLIER, total / repairWeight);
+    const otherFactor = (total - repairWeight * factor) / (total - repairWeight);
+    return entries.map(([id, weight]) => [id, weight * (BOOSTS[id]?.repair ? factor : otherFactor)]);
+  }
+
+  function pickBoost(pool, random, curve = 1) {
+    const chances = pool.map((id, i) => [id,
+      ((i + 1) / pool.length) ** (1 / curve) - (i / pool.length) ** (1 / curve)]);
+    let roll = random();
+    return repairAdjustedWeights(chances).find(([, weight]) => (roll -= weight) < 0)?.[0] ?? pool.at(-1);
+  }
+
   function bundleTotals(spec, count, random) {
     const [min, max] = spec.bundle;
     const sizes = Array.from({ length: max - min + 1 }, (_, index) => min + index);
@@ -179,12 +195,30 @@
         const remainder = ordinary % pool.length;
         if (!remainder) continue;
         const subsetMasks = [];
+        const repairIndexes = pool.map((id, i) => BOOSTS[id]?.repair ? 1 << i : 0).reduce((mask, bit) => mask | bit, 0);
         for (let mask = 1; mask < 2 ** pool.length; mask++) {
           let bits = 0;
           for (let value = mask; value; value &= value - 1) bits++;
           if (bits === remainder) subsetMasks.push(mask);
         }
-        for (const [mask, copies] of roll(subsetMasks, bundles)) {
+        let picks;
+        if (repairIndexes) {
+          const repairs = pool.filter(id => BOOSTS[id]?.repair).length;
+          const baseline = remainder * repairs / pool.length;
+          const maximum = Math.min(repairs, remainder);
+          const ideal = Math.min(maximum, baseline * AG.REPAIR_DROP_MULTIPLIER);
+          const blend = maximum > baseline ? (ideal - baseline) / (maximum - baseline) : 0;
+          const preferred = subsetMasks.filter(mask => {
+            let selected = 0;
+            for (let bits = mask & repairIndexes; bits; bits &= bits - 1) selected++;
+            return selected === maximum;
+          });
+          picks = crateTotals({ outcomes: [
+            { weight: 100 * (1 - blend), items: subsetMasks },
+            { weight: 100 * blend, items: preferred }
+          ].filter(tier => tier.weight > 0) }, bundles, random);
+        } else picks = roll(subsetMasks, bundles);
+        for (const [mask, copies] of picks) {
           pool.forEach((id, index) => {
             if (mask & (1 << index)) rewards[id] = (rewards[id] ?? 0) + copies;
           });
@@ -231,9 +265,10 @@
       return [{ rarity, items: items.filter(id => !rarer.includes(id)), weight: (items.length - rarer.length) * rate },
         { rarity, items: rarer, weight: rarer.length * rate * .8 }];
     }).filter(tier => tier.items.length);
-    const weight = tiers.reduce((sum, tier) => sum + tier.weight, 0);
-    for (const tier of tiers) tier.weight *= 100 / weight;
-    for (const [id, quantity] of crateTotals({ outcomes: tiers }, count * 3, random)) {
+    const weights = repairAdjustedWeights(tiers.flatMap(tier => tier.items.map(id => [id, tier.weight / tier.items.length])));
+    const total = weights.reduce((sum, [, weight]) => sum + weight, 0);
+    const outcomes = weights.filter(([, weight]) => weight > 0).map(([id, weight]) => ({ items: [id], weight: 100 * weight / total }));
+    for (const [id, quantity] of crateTotals({ outcomes }, count * 3, random)) {
       totals[id] = (totals[id] ?? 0) + quantity;
     }
     return totals;
@@ -782,5 +817,5 @@
     }
   });
 
-  Object.assign(AG, { createAlien, MODES, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, bundleTotals, jollyGiftTotals, alienChestRewards, syncShips });
+  Object.assign(AG, { createAlien, MODES, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, alienChestRewards, syncShips });
 })();

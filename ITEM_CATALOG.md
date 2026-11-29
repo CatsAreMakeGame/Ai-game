@@ -51,7 +51,7 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Slime Cannon | epic | Wings | Fires straight slime shots that splash and slow enemies by 50% for six seconds. Deals 75% of unmodified ship damage if the ship has at least 4 base damage. | — |
 | Twin Cannon | mythical | Weapon | Fires two parallel projectiles per shot. | — |
 | Triple Cannon | godly | Weapon | Fires three parallel projectiles per shot. | — |
-| Lightning Beacon | godly | Special | Giant energy beam. Aim with the pointer. Right-click to toggle, or hold the Lightning Beacon key. Each 0.1-second pulse uses 1% energy and deals shot damage divided by 2.75. | — |
+| Lightning Beacon | godly | Special | Giant energy beam. Aim with the pointer. Right-click to toggle, or hold the Lightning Beacon key. Each 0.1-second pulse uses 1% energy and deals shot damage divided by 2.75. The same damage destroys hostile projectiles in the beam. A projectile’s durability is 25% of its damage (minimum 1 HP). Charged Nexus projectiles have double that durability. | — |
 | Loot Magnet | legendary | Ability | Makes drops accelerate toward your ship much faster after their one-second pause. | — |
 | Boost Cycle | epic | Ability | Holds up to 15 each of three boost types, with two seconds between activations. Right-click its equipped slot in Ship Loadout to configure it. Switch it on manually during flight. | — |
 | Boost Cascade | legendary | Ability | Holds up to 30 each of five boost types, with half a second between activations. | — |
@@ -167,7 +167,7 @@ The Trails Update starts 28 November 2026 at 10:53 p.m. AEDT. Trails are cosmeti
 
 ## Alien Chest and Alien Token
 
-- **Alien Chest:** Rare. Each enemy defeated during the event rolls a chest drop with probability 1 ÷ (5 × the number of enemies scheduled for its wave), averaging one chest per five fully cleared waves. The event starts 28 November 2026 at 10:55 p.m. AEDT and ends at midnight at the start of 1 January 2027 AEDT. Chests open on pickup and release glowing reward tokens onto the battlefield. Collect each token to receive its reward. Chests cannot be stored.
+- **Alien Chest:** Rare. Each enemy defeated during the event rolls a chest drop with probability 1 ÷ (5 × the number of enemies scheduled for its wave), averaging one chest per five fully cleared waves. The event starts 28 November 2026 at 10:55 p.m. AEDT and ends at midnight at the start of 1 January 2027 AEDT. Chests open on pickup and scatter glowing reward tokens outwards before they can be collected. Collect each token to receive its reward. Chests cannot be stored.
 - **Chest rewards:** 5–25 Credits guaranteed. Independent rolls give a 5% chance of 1–3 Star Gems and a 1 in 9,975 chance of an Alien Token. A separate 25% roll grants one seasonal item. During the Alien Event the pool is Alien Cell, Alien Mind and Alien Mind Serum. During Christmas it is Snowflake, Snow Crystal and Jolly Gift Bag. Within each pool the three items are weighted 60%, 30% and 10%, respectively.
 - **Alien Token:** Godly. Confirm use in Inventory → Items for 72 hours of free daily redemptions. Each gem-priced shop option is claimable once per Melbourne calendar day, including Buy 1, Buy 4 and Buy 10 separately for each crate. While active, it skips the waits for the Medium and Large daily gifts after the Small Gift’s three-minute wait, bypasses each eligible listing’s cooldown once per Melbourne day, and respects permanent retirement. The Rocket Trail remains Credits-priced. Using a second token extends the expiry by 72 hours and preserves that day’s redemptions.
 
@@ -215,3 +215,5 @@ Credits are four-sevenths of 1,000 times the recipe’s Star Gem cost, rounded t
 - **Enemy boost drops:** Activate on pickup for the current round. Consumables that require manual flight targeting remain in inventory until use.
 - **Milestone payouts:** Multiply each milestone reward by the share of deployed enemies that did not escape and round down. Run finish rewards are calculated independently.
 - **Boost Overdrive shield exception:** Ignores the reactivation cooldown for depleted shields. Other Auto Boost variants respect it.
+
+- **Repair loot:** Hull Repair and Nanite Repair have 1.5× their previous chance in eligible random enemy, milestone and Jolly Gift Bag rolls. In Boost Bundles, the 1.5× modifier applies to selections from a partial pass through the pool, capped at guaranteed inclusion. Guaranteed rewards and total drop-roll rates remain unchanged.

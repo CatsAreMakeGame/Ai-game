@@ -262,7 +262,7 @@
       const count = this.run.cleared;
       if (count % 5) return;
       const boosts = ['heal', 'rapidFire', 'shield', 'doubleDamage', 'nanites', 'overdrive'];
-      const rewards = { [this.rewardPick(boosts)]: 3 };
+      const rewards = { [AG.pickBoost(boosts, this.random)]: 3 };
       if (AG.contentActive()) rewards.boostBundle = 1;
       if (count % 10 === 0) {
         const tier = Math.min(5, count / 10);
@@ -301,7 +301,7 @@
       const tier = { easy: 1, medium: 2, hard: 3 }[mode];
       const upgrade = this.rewardPick(tier === 1 ? ['cannon', 'wings', 'rocket'] :
         ['rail', 'fusion', 'nova', 'carbon']);
-      const boost = this.rewardPick(['nanites', 'overdrive', 'doubleDamage']);
+      const boost = AG.pickBoost(['nanites', 'overdrive', 'doubleDamage'], this.random);
       const rewards = { credit: 4000 * tier, gem: 12 * tier, upgradeCrate: 5 * tier,
         [boost]: 4 * tier, [upgrade]: 2 * tier, shipCrate: [2, 5, 10][tier - 1] };
       if (AG.contentActive()) { rewards.boostBundle = 3 * tier; rewards.upgradeBundle = 2 * tier; }
@@ -315,7 +315,7 @@
       const scale = Math.min(1000, 3 ** ((wave - 50) / 50));
       const scaled = amount => Math.max(1, Math.round(amount * scale));
       const upgrade = this.rewardPick(wave >= 100 ? ['nova', 'carbon', 'fusion', 'rail'] : ['rail', 'fusion', 'carbon', 'rocket']);
-      const boost = this.rewardPick(['nanites', 'overdrive', 'shield', 'doubleDamage']);
+      const boost = AG.pickBoost(['nanites', 'overdrive', 'shield', 'doubleDamage'], this.random);
       if (!AG.contentActive()) {
         const previous = Math.floor(Math.sqrt(wave / 10));
         const rewards = { credit: wave * 100, gem: previous * 8, upgradeCrate: previous * 4, [boost]: previous * 3, [upgrade]: previous * 2 };
@@ -1268,9 +1268,9 @@
       this.updateAlien(dt);
       this.moveEnemies(dt);
       this.updateEnemySmoke(dt);
+      this.updateLaser(dt);
       this.updateProjectiles(dt);
       this.updateMissiles(dt);
-      this.updateLaser(dt);
       this.collectDrops(dt);
       if (player.hp <= 0) {
         if (run.practice) this.fillPractice(run.practice);
@@ -1603,6 +1603,16 @@
         const offset = Math.abs((rock.x - x) * uy - (rock.y - y) * ux);
         if (progress >= 0 && progress <= reach && offset <= rock.size + 19) this.hitAsteroid(rock, damage);
       }
+      run.hostile = run.hostile.filter(shot => {
+        const progress = (shot.x - x) * ux + (shot.y - y) * uy;
+        const offset = Math.abs((shot.x - x) * uy - (shot.y - y) * ux);
+        if (progress < 0 || progress > reach || offset > shot.size + 19) return true;
+        shot.beamHp ??= Math.max(1, shot.damage * .25 * (shot.owner?.coreCharged ? 2 : 1));
+        shot.beamHp -= damage;
+        if (shot.beamHp > 1e-8) return true;
+        this.notify('blast', { x: shot.x, y: shot.y, radius: shot.size + 4, color: shot.color });
+        return false;
+      });
       if (run.energy + 1e-8 < 1) this.laserInput('off');
       if (run.energy === 0) while (this.retractTendril()) {}
     }
@@ -1903,7 +1913,7 @@
       this.gainXp(boss ? 25 : 2);
       if (this.rollLoot(boss ? .10 : .014)) {
         const types = Object.keys(BOOSTS).filter(id => !BOOSTS[id].pickupChance && !BOOSTS[id].storePickup && !BOOSTS[id].coreWeapon && !BOOSTS[id].snowfall);
-        this.dropItem(boss ? 'shield' : types[Math.floor(this.random() ** 1.65 * types.length)], enemy.x - 20, enemy.y, 1, true);
+        this.dropItem(boss ? 'shield' : AG.pickBoost(types, this.random, 1.65), enemy.x - 20, enemy.y, 1, true);
       }
       for (const id of ['quickload', 'salvoAmmo']) {
         if (this.rollLoot(BOOSTS[id].pickupChance)) this.dropItem(id, enemy.x - 35, enemy.y + 18, 1, true);
@@ -2007,6 +2017,11 @@
         }
         const oldAge = drop.age;
         drop.age += dt;
+        if (drop.spill && oldAge < .36) {
+          const elapsed = Math.min(dt, .36 - oldAge);
+          drop.x = clamp(drop.x + drop.spill.vx * elapsed, 22, WIDTH - 22);
+          drop.y = clamp(drop.y + drop.spill.vy * elapsed, 22, HEIGHT - 22);
+        }
         if (drop.age + 1e-8 < 1) return true;
         const movingFor = Math.max(0, drop.age - 1);
         const elapsed = Math.min(dt, Math.max(0, drop.age - Math.max(1, oldAge)));
@@ -2051,8 +2066,11 @@
           const tokens = Object.entries(rewards);
           const center = clamp(drop.x, 94, WIDTH - 94);
           tokens.forEach(([type, amount], i) => {
-            this.dropItem(type, center + (i - (tokens.length - 1) / 2) * 48, drop.y - 35, amount);
-            run.drops.at(-1).chestReward = true;
+            this.dropItem(type, drop.x, drop.y, amount);
+            const token = run.drops.at(-1);
+            token.chestReward = true;
+            const targetX = center + (i - (tokens.length - 1) / 2) * 52;
+            token.spill = { vx: (targetX - drop.x) / .36, vy: -125 - i % 2 * 35 };
           });
           this.notify('upgrade', 'Alien Chest opened');
         } else if (Object.hasOwn(BOOSTS, drop.type) &&

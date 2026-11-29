@@ -1,6 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Quantum computer">
-  <path fill="#161337" stroke="#a591ff" stroke-width="3" d="M32 3 54 12 61 32 54 52 32 61 10 52 3 32 10 12Z"/>
-  <path fill="none" stroke="#6c51ca" stroke-width="2" d="m32 9 17 7 6 16-6 16-17 7-17-7-6-16 6-16Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 10 44 44" role="img" aria-label="Quantum computer">
   <path fill="#233356" stroke="#a591ff" stroke-width="1.5" d="M20 17h24l5 7v17l-5 6H20l-5-6V24z"/>
   <path fill="#0f1638" d="M20 24h24v15l-3 4H23l-3-4z"/>
   <path fill="#ffc683" d="M26 18h12v4h-3v4h-2v4h-2v-4h-2v-4h-3z"/>
