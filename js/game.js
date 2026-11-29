@@ -8,7 +8,7 @@
     arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] };
   const MODE_PAYOUT_SCALE = { hard: .75, alienSiege: 1.4 };
   const FLIGHT_LANE = HEIGHT - 58;
-  const touches = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < (a.size + b.size) ** 2;
+  const touches = (a, b, extraReach = 0) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < (a.size + b.size + extraReach) ** 2;
 
   class Game {
     constructor(storage, notify = () => {}, random = Math.random) {
@@ -597,7 +597,7 @@
     }
 
     upgradeEffects(ship, mounts = ship ? this.shipLoadout(ship) : this.run?.loadout ?? this.shipLoadout(this.profile.ship)) {
-      const effects = { speed: 1, damage: 0, vertical: false, vectors: 0, missile: null, laser: false, magnet: false, boostRelay: null, smoke: 0, radioactive: false, normalSmoke: false, barrels: 1, slimeMounts: [] };
+      const effects = { speed: 1, damage: 0, vertical: false, vectors: 0, missile: null, laser: false, magnet: false, pickupReach: 0, boostRelay: null, smoke: 0, radioactive: false, normalSmoke: false, barrels: 1, slimeMounts: [] };
       for (const [slot, id] of Object.entries(mounts)) {
         const upgrade = UPGRADES[id];
         effects.speed += upgrade.speed ?? 0;
@@ -607,6 +607,7 @@
         effects.missile ||= upgrade.missile ?? null;
         effects.laser ||= Boolean(upgrade.laser);
         effects.magnet ||= Boolean(upgrade.magnet);
+        effects.pickupReach = Math.max(effects.pickupReach, upgrade.pickupReach ?? 0);
         if (upgrade.boostRelay && (!effects.boostRelay || upgrade.boostRelay.interval < UPGRADES[effects.boostRelay].boostRelay.interval)) {
           effects.boostRelay = id;
         }
@@ -2285,7 +2286,7 @@
       const collected = [];
       const checkpoint = this.profile.checkpoint;
       const trackedDrops = checkpoint?.drops?.length ? run.drops.filter(drop => drop.checkpointId != null) : [];
-      const magnet = this.upgradeEffects().magnet;
+      const { magnet, pickupReach } = this.upgradeEffects();
       run.drops = run.drops.filter(drop => {
         if (drop.expired) {
           drop.y += 120 * dt;
@@ -2322,7 +2323,7 @@
           if (drop.y < FLIGHT_LANE) drop.y = Math.min(FLIGHT_LANE, drop.y + speed * elapsed);
           else if (drop.y > FLIGHT_LANE) drop.y = Math.max(FLIGHT_LANE, drop.y - speed * elapsed);
         }
-        if (touches(drop, run.player)) {
+        if (touches(drop, run.player, pickupReach)) {
           collected.push(drop);
           return false;
         }

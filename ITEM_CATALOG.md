@@ -53,12 +53,13 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Twin Cannon | mythical | Weapon | Fires two parallel projectiles per shot. | — |
 | Triple Cannon | godly | Weapon | Fires three parallel projectiles per shot. | — |
 | Lightning Beacon | godly | Special | Giant energy beam. Aim with the pointer. Right-click to toggle, or hold the Lightning Beacon key. Each 0.1-second pulse uses 1% energy and deals shot damage divided by 2.75. The same damage destroys hostile projectiles in the beam. A projectile’s durability is 25% of its damage (minimum 1 HP). Charged Nexus projectiles have double that durability. | — |
+| Salvage Scanner | epic | Ability | Adds 8 pixels of pickup reach for ordinary loot after its one-second pause. Extra copies do not stack. | — |
 | Loot Magnet | legendary | Ability | Makes drops accelerate toward your ship much faster after their one-second pause. | — |
 | Boost Cycle | epic | Ability | Holds up to 15 each of three boost types, with two seconds between activations. Right-click its equipped slot in Ship Loadout to configure it. Switch it on manually during flight. | — |
 | Boost Cascade | legendary | Ability | Holds up to 30 each of five boost types, with half a second between activations. | — |
 | Boost Overdrive | mythical | Ability | Holds up to 150 each of three boost types and activates eligible boosts without a delay. Starts at 75 Star Gems. Price and restock wait double after each purchase, starting with a one-hour wait. | — |
 
-Twin Cannon and Triple Cannon fire at half the normal volley rate. Smoke Bomb and Radioactive Smoke Bomb boost range and duration with multiple fitted copies, without multiplying damage. Merchant credits prices are Boost Cascade 3,200, Heat-Seeking Missile 2,200, Vector Engine 2,400, Loot Magnet 2,000.
+Twin Cannon and Triple Cannon fire at half the normal volley rate. Smoke Bomb and Radioactive Smoke Bomb boost range and duration with multiple fitted copies, without multiplying damage. Merchant credits prices are Boost Cascade 3,200, Heat-Seeking Missile 2,200, Vector Engine 2,400, Loot Magnet 2,000, Salvage Scanner 1,600.
 
 ## Boosts
 

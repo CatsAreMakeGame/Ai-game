@@ -74,6 +74,7 @@
   "beacon": "upgrades/beacon.png",
   "smokeBomb": "upgrades/smoke-bomb.png",
   "magnet": "upgrades/magnet.png",
+  "salvageScanner": "upgrades/salvage-scanner.png",
   "boostBundle": "crates/boost-bundle.png",
   "upgradeBundle": "crates/upgrade-bundle.png",
   "boostCascade": "upgrades/boost-cascade.png",

@@ -74,7 +74,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 28, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-11-30-shop-checklist-4","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-11-30-merchant-scanner-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -174,6 +174,8 @@ window.AG = (() => {
       description: 'Fires three parallel projectiles per shot.' },
     beacon: { name: 'Lightning Beacon', slot: 'Special', rarity: 'godly', glyph: '⚡', laser: true,
       description: 'Giant energy beam. Aim with the pointer. Right-click to toggle, or hold the Lightning Beacon key. Each 0.1-second pulse uses 1% energy and deals shot damage divided by 2.75 to enemies and enemy projectiles. Charged Nexus projectiles are tougher.' },
+    salvageScanner: { name: 'Salvage Scanner', slot: 'Ability', rarity: 'epic', glyph: '⌖', pickupReach: 8,
+      description: 'Adds 8 pixels of pickup reach for ordinary loot. Additional copies do not stack.' },
     magnet: { name: 'Loot Magnet', slot: 'Ability', rarity: 'legendary', glyph: '∪', magnet: true,
       description: 'Makes drops accelerate toward your ship much faster after their one-second pause.' },
     boostRelay: { name: 'Boost Cycle', slot: 'Ability', rarity: 'epic', glyph: '▣', boostRelay: { types: 3, capacity: 15, interval: 2 },
@@ -312,7 +314,7 @@ window.AG = (() => {
     if (id === 'alienToken' || id === 'alienChest') return alienTokenActive(now);
     return contentActive(now) || !newContent.has(id);
   }
-  const MERCHANT = { boostCascade: 3200, seeker: 2200, vector: 2400, magnet: 2000 };
+  const MERCHANT = { boostCascade: 3200, seeker: 2200, vector: 2400, magnet: 2000, salvageScanner: 1600 };
   const merchantCatalog = (now = Date.now()) => ({
     ...(contentActive(now) ? MERCHANT : { boostRelay: 1600, seeker: 2200, vector: 2400, magnet: 2000 })
   });
