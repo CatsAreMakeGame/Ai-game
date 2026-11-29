@@ -80,6 +80,8 @@ Fortress Shield is stocked by Alien Battle Pass quests 8 and 12 and can appear i
 
 ## Materials and currencies
 
+Right-click a boost or slot-compatible item in Inventory to place it in an unlocked flight slot. Right-click an assigned slot to clear it.
+
 | Item | Rarity | Use |
 | --- | --- | --- |
 | Slime | common | Dropped by green Grunts. Used to craft a Slime Cannon. |
@@ -129,6 +131,8 @@ A Legendary-or-higher upgrade that appears in both the Upgrade Crate and Upgrade
 
 
 ## Daily quests
+
+- **View reward ↓** jumps to the Supernova reward at the bottom of the daily quests panel.
 
 - Unlocks at 3:00 p.m. AEDT on 28 November 2026. Quests reset at midnight Melbourne time. There are 30 daily objectives across enemies, loot, waves cleared, deepest wave cleared and bosses. Fresh pilots have 10 unlocked, with all 30 open at level 20. Complete objectives sequentially, then claim their rewards manually. Quests 11–29 pay 1 Star Gem each, with the milestone totals below replacing that amount for quests 10, 20 and 30.
 - **Golden Trident:** Legendary single-use item-slot weapon from quest 20 with a 100-second cooldown between uses. Works on any wave. Golden arcs halve the health of spawned enemies and briefly display damage and health bars. Wave 50 spawns its bosses and regular enemies together. On that wave it can fire once, destroying every other hostile and exposing the lead Nexus Overlord’s core. The lead Nexus Overlord gets 10× max health and refills to full, deals 2× damage, moves twice as fast, and doubles projectile count, speed, and firing rate. Its 500 HP shield blocks hull damage and refreshes every 30 seconds. Every 10 percentage points of hull lost summons three escorts. At 50% it fires a 3-second barrage, followed by a 5-second barrage at 10%. Its defeat drops three Alien Chests and one random Premium Shop crate in addition to its Energy Core.
@@ -223,7 +227,7 @@ Credits are four-sevenths of 1,000 times the recipe’s Star Gem cost, rounded t
 
 ## Alien Battle Pass
 
-The Alien Event menu opens on 29 November 2026 at 16:30 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quests 1–4 each award one reward type, quests 5–9 each award two, and quests 10–14 each award three. Quest 14 requires beating Hard Mode. Quest 15 requires reaching wave 100 in Endless Mode and awards only the UFO, which has no special ability at launch. The UFO cannot be alienated. Admin testing's Grant everything includes the UFO even before the pass opens. Earned rewards can be claimed from the Battle Pass.
+The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quests 1–4 each award one reward type, quests 5–9 each award two, and quests 10–14 each award three. Quest 14 requires beating Hard Mode. Quest 15 requires reaching wave 100 in Endless Mode and awards only the UFO, which has no special ability at launch. The UFO cannot be alienated. Admin testing's Grant everything includes the UFO even before the pass opens. Earned rewards can be claimed from the Battle Pass.
 
 - **Boss energy blasts:** Only one boss can be charging or have an energy blast on the field at a time. The charge telegraphs the target for 1.25 seconds. Blasts move at 104 units per second and deal 36–92 base damage depending on the boss. A Trident-charged Nexus Overlord blast deals 200. Each boss has a 20–27 second cooldown after firing.
 - **Small Gift:** The three-minute timer starts on first opening the game each Melbourne day. The Premium Shop can be opened later to claim it.
@@ -236,11 +240,11 @@ The Alien Event menu opens on 29 November 2026 at 16:30 AEDT. Its 15 quests unlo
 | 4 | 3 Nanite Repairs |
 | 5 | 3 Spaceship Crates, 2 Enemy Crates |
 | 6 | 1 Carbon Wing, 4 Double Damage |
-| 7 | 2 Boost Bundles, 500 Credits |
+| 7 | 4 Boost Bundles, 500 Credits |
 | 8 | 1 Rail Lance, 3 Fortress Shields |
 | 9 | 1 Fusion Drive, 12 Alien Cells |
 | 10 | 3 Energy Cores, 1,000 Credits, 5 Star Gems |
-| 11 | 1 Boost Cycle, 3 Boost Bundles, 6 Star Gems |
+| 11 | 1 Boost Cycle, 5 Boost Bundles, 6 Star Gems |
 | 12 | 4 Fortress Shields, 2,000 Credits, 8 Star Gems |
 | 13 | 1 Boost Cascade, 3 Enemy Crates, 10 Star Gems |
 | 14 | 1 Golden Trident, 2 Spaceship Crates, 2 Enemy Crates |

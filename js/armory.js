@@ -1126,8 +1126,30 @@
         }
       } else if (tab === 'boosts' || tab === 'items') {
         const assigned = element('div', '', 'boost-assign');
+        function assign(index, type) {
+          if (!game.boostSlotOpen(index)) return;
+          if (type && (!AG.isFlightItem(type) || !game.itemCount(type))) {
+            state.result = 'Item can’t be put in a slot.';
+            refresh();
+            return;
+          }
+          profile.boostSlots[index] = type;
+          game.save();
+          refresh();
+        }
+        function placement(type) {
+          const actions = element('div', '', 'inventory-slot-actions');
+          profile.boostSlots.forEach((current, index) => {
+            if (!game.boostSlotOpen(index)) return;
+            const label = (current && current !== type ? 'Replace slot ' : 'Place in slot ') + (index + 1);
+            const control = button(label, () => assign(index, type), { disabled: current === type });
+            if (current) control.title = AG.itemName(current);
+            actions.append(control);
+          });
+          return actions;
+        }
         profile.boostSlots.forEach((id, i) => {
-          const slot = button('', () => { if (state.selectedItem) assign(state.selectedItem); });
+          const slot = button('', () => { if (state.selectedItem) assign(i, state.selectedItem); });
           slot.setAttribute('aria-label', 'Flight item slot ' + (i + 1));
           const unlocked = game.boostSlotOpen(i);
           slot.disabled = !unlocked;
@@ -1138,26 +1160,19 @@
             slot.append(lock);
           } else if (id) slot.append(graphic(id));
           slot.append(element('small', 'Level ' + [1, 5, 10][i]));
-          function assign(type) {
-            if (!game.boostSlotOpen(i)) return;
-            if (type && (!AG.isFlightItem(type) || !game.itemCount(type))) { state.result = 'Item can’t be put in a slot.'; refresh(); return; }
-            profile.boostSlots[i] = type;
-            game.save();
-            refresh();
-          }
-          slot.addEventListener('contextmenu', event => { event.preventDefault(); assign(''); });
+          slot.addEventListener('contextmenu', event => { event.preventDefault(); assign(i, ''); });
           slot.addEventListener('dragover', event => event.preventDefault());
           slot.addEventListener('drop', event => {
             event.preventDefault();
             const type = event.dataTransfer.getData('text/plain');
-            if (type) assign(type);
+            if (type) assign(i, type);
           });
           assigned.append(slot);
         });
-        body.append(assigned, element('p', 'Drag a boost or item to an item slot, or select it and tap a slot. Right-click to clear.', 'panel-note'));
+        body.append(assigned, element('p', 'Drag, select, or right-click a boost or item to place it in a slot. Right-click a slot to clear it.', 'panel-note'));
         if (tab === 'boosts') for (const id of sortItems(BOOSTS, boost => boost.repair ?? boost.duration)) {
           if (!profile.boosts[id]) continue;
-          card(id, BOOSTS[id].description, null, profile.boosts[id]);
+          card(id, BOOSTS[id].description, placement(id), profile.boosts[id]);
         }
         if (tab === 'items') for (const id of sortItems(AG.MATERIALS, () => 0)) {
           if (!AG.itemAvailable(id, game.now()) || !profile.materials[id] || (state.alienEventView && !id.startsWith('alien'))) continue;
@@ -1176,7 +1191,7 @@
             dialog.addEventListener('close', () => dialog.remove(), { once: true });
             dialog.showModal();
           }, { disabled: !base });
-          if (!action && !AG.isFlightItem(id)) action = element('p', 'Item can’t be put in a slot.');
+          if (!action) action = AG.isFlightItem(id) ? placement(id) : element('p', 'Item can’t be put in a slot.');
           card(id, ITEMS[id].description, action, profile.materials[id]);
           if (id.startsWith('alien')) eventTiles.append(tileChoices.get(id).tile);
         }

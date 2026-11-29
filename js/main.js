@@ -211,7 +211,18 @@
     const close = button('Close', () => drawer.close());
     drawer.replaceChildren(element('h2', 'Quests'), close, element('p', completed + '/30 completed · ' + unlocked + ' unlocked', 'panel-note'));
     const claimAll = button('Claim All', () => { if (game.claimAllQuests()) renderQuestPanel(); }, { primary: true, disabled: completed <= daily.claimed.filter(id => id <= completed).length });
-    drawer.append(claimAll, button('Supernova reward', () => drawer.querySelector('.quest-prize')?.scrollIntoView({ block: 'end' })));
+    const actions = element('div', '', 'quest-actions');
+    const viewReward = button('View reward', () => {
+      prize.focus({ preventScroll: true });
+      drawer.scrollTo({ top: drawer.scrollHeight,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    });
+    const arrow = element('span', '↓');
+    arrow.setAttribute('aria-hidden', 'true');
+    viewReward.append(' ', arrow);
+    viewReward.setAttribute('aria-controls', 'quest-supernova-reward');
+    actions.append(claimAll, viewReward);
+    drawer.append(actions);
     for (const quest of AG.QUESTS) {
       const locked = quest.id > unlocked;
       const done = daily.claimed.includes(quest.id);
@@ -239,6 +250,9 @@
       drawer.append(row);
     }
     const prize = element('section', '', 'quest-prize');
+    prize.id = 'quest-supernova-reward';
+    prize.tabIndex = -1;
+    prize.setAttribute('aria-label', 'Supernova reward');
     const cooldown = game.now() - game.profile.questSupernovaTime < 86400000;
     const copy = !retirement ? 'Available when Premium Shop stock ends on 1 December.' :
       cooldown ? 'You can claim another Supernova 24 hours after your last claim.' :
