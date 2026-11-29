@@ -54,11 +54,13 @@ window.AG = (() => {
     prism: { name: 'Prism Carrier', hp: 145, size: 44, color: '#bf8cff', score: 850, tier: 1, shots: 3, spread: .15, cadence: 1.8 },
     dread: { name: 'Iron Dreadnought', hp: 205, size: 53, color: '#ffc26e', score: 1150, tier: 2, shots: 8, spread: .22, cadence: 2.7 },
     phantom: { name: 'Phantom Ark', hp: 255, size: 46, color: '#6ef6d9', score: 1500, tier: 3, shots: 4, spread: .1, cadence: 1.6 },
-    nexus: { name: 'Nexus Overlord', hp: 350, size: 57, color: '#fa83d9', score: 2100, tier: 4, shots: 9, spread: .27, cadence: 2.45 }
+    nexus: { name: 'Nexus Overlord', hp: 350, size: 57, color: '#fa83d9', score: 2100, tier: 4, shots: 9, spread: .27, cadence: 2.45 },
+    alienKing: { name: 'The Alien King', hp: 550, size: 61, color: '#a7f964', score: 2800, tier: 5, shots: 5, spread: .19, cadence: 2.9 }
   };
-  function bossLineup(wave) {
+  function bossLineup(wave, mode) {
     if (wave % 10) return [];
-    const types = Object.keys(BOSSES);
+    if (mode === 'alienSiege' && wave === 30) return ['alienKing', 'prism', 'dread'];
+    const types = Object.keys(BOSSES).filter(type => type !== 'alienKing');
     const tiers = Math.floor(wave / 10);
     const count = tiers <= 5 ? tiers : Math.min(48, 5 + Math.ceil(9 * Math.log10(wave / 50)));
     return Array.from({ length: count }, (_, i) => types[i % types.length]);
@@ -72,7 +74,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 28, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-11-30-midnight-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00"};
+  const releaseSchedule = {"revision":"2026-11-30-alien-siege-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -85,6 +87,7 @@ window.AG = (() => {
   const rewardsLive = now => updateLive('rewardsRefresh', now);
   const economyLive = now => updateLive('pilotEconomy', now);
   const hangarLive = now => updateLive('hangarRefresh', now);
+  const siegeLive = now => updateLive('alienSiege', now);
   const originalUfoDescription = SHIPS.ufo.description;
   Object.defineProperties(SHIPS.ufo, {
     engines: { enumerable: true, get: () => combatLive(window.AG?.game?.now()) ? 3 : 2 },
@@ -303,6 +306,7 @@ window.AG = (() => {
   const isRelayBoost = id => Object.hasOwn(BOOSTS, id) && !BOOSTS[id].snowfall && !BOOSTS[id].coreWeapon;
   const newContent = new Set(['zenith', 'enemyCrate', 'enemyGrunt', 'enemyShooter', 'enemyDiver', 'enemyTank', 'enemySmokeNinja', 'boostCascade', 'boostOverdrive', 'twinCannon', 'tripleCannon', 'slimeCannon', 'radioactiveSmoke', 'slime', 'uranium', 'boostBundle', 'upgradeBundle']);
   function itemAvailable(id, now = Date.now()) {
+    if (id === 'alienCore') return siegeLive(now);
     if (id === 'ufo' || id === 'alienEgg') return alienPassActive(now);
     if (Object.hasOwn(TRAILS, id)) return trailsActive(now);
     if (id === 'alienToken' || id === 'alienChest') return alienTokenActive(now);
@@ -373,6 +377,7 @@ window.AG = (() => {
     if (!unlocked.length) unlocked.push('scout');
     const counts = (key, catalog) => Object.fromEntries(Object.entries(saved?.[key] ?? {})
       .filter(([id, count]) => Object.hasOwn(catalog, id) && Number.isSafeInteger(count) && count > 0));
+    const shipCopies = counts('copies', catalog);
     const upgrades = counts('upgrades', UPGRADES);
     const trails = counts('trails', TRAILS);
     const loadouts = {};
@@ -386,6 +391,16 @@ window.AG = (() => {
       if (mounts.ability3 && !mounts.ability1) mounts.ability1 = mounts.ability3;
       else if (mounts.ability3 && !mounts.ability2) mounts.ability2 = mounts.ability3;
       loadouts[ship] = fitLoadout(catalog[ship], mounts, upgrades);
+    }
+    const copyLoadouts = {};
+    for (const ship of unlocked) {
+      const count = shipCopies[ship] ?? 1;
+      for (const [ordinal, mounts] of Object.entries(saved?.copyLoadouts?.[ship] ?? {})) {
+        const copy = Number(ordinal);
+        if (!Number.isSafeInteger(copy) || copy < 2 || copy > count || !mounts || typeof mounts !== 'object') continue;
+        const fitted = fitLoadout(catalog[ship], mounts, upgrades);
+        if (Object.keys(fitted).length) (copyLoadouts[ship] ??= {})[copy] = fitted;
+      }
     }
     const materials = counts('materials', window.AG?.MATERIALS ?? {});
     const canonicalMaterial = id => id === 'alienBrain' ? 'alienMind' : id === 'craftingSerum' ? 'alienSerum' : id;
@@ -448,6 +463,7 @@ window.AG = (() => {
       claimed && nextAt <= 8640000000000000 && previousClaim > 0 ? updateGiftDay(previousClaim) : '';
     return {
       unlocked, ship: unlocked.includes(saved?.ship) ? saved.ship : unlocked[0], alienShips,
+      enhancedNexusDefeated: saved?.enhancedNexusDefeated === true,
       premiumShopAccess: saved?.premiumShopAccess === true,
       vipShopAccess: saved?.vipShopAccess === true,
       lifetime: Object.fromEntries(['kills', 'waves', 'wins'].map(key => [key,
@@ -460,16 +476,16 @@ window.AG = (() => {
         const [id, ordinal, extra] = key.split(':');
         const copy = Number(ordinal);
         return extra === undefined && /^\d+$/.test(ordinal) && unlocked.includes(id) && Number.isSafeInteger(copy) &&
-          copy > 0 && copy <= (counts('copies', catalog)[id] ?? 1);
+          copy > 0 && copy <= (shipCopies[id] ?? 1);
       }))],
       shipCopy: Number.isSafeInteger(saved?.shipCopy) && saved.shipCopy > 0 &&
-        saved.shipCopy <= (counts('copies', catalog)[saved?.ship] ?? 1) ? saved.shipCopy : 1,
+        saved.shipCopy <= (shipCopies[saved?.ship] ?? 1) ? saved.shipCopy : 1,
       materials, trails, trail: trails[saved?.trail] ? saved.trail : '',
       alienTokenUntil: Math.min(readNumber('alienTokenUntil'), 8640000000000000),
       alienTokenClaims: Object.fromEntries(Object.entries(saved?.alienTokenClaims ?? {}).filter(([key, day]) =>
         /^(supernova|boostOverdrive|trail:(bubbleTrail|rainbowTrail|rocketTrail)|crate:(shipCrate|enemyCrate|upgradeCrate):(1|4|10))$/.test(key) &&
         typeof day === 'string')),
-      copies: counts('copies', catalog), flagshipPurchases: Math.max(0, saved?.flagshipPurchases === undefined ? Number(unlocked.includes('supernova')) : readNumber('flagshipPurchases')),
+      copies: shipCopies, copyLoadouts, flagshipPurchases: Math.max(0, saved?.flagshipPurchases === undefined ? Number(unlocked.includes('supernova')) : readNumber('flagshipPurchases')),
       flagshipTime: readNumber('flagshipTime'), boostOverdriveTime: readNumber('boostOverdriveTime'),
       boostOverdrivePurchases: saved?.boostOverdrivePurchases === undefined ? Number(readNumber('boostOverdriveTime') > 0) : readNumber('boostOverdrivePurchases'),
       serumUsed: saved?.serumUsed === true, mindControlPerShip: true,
@@ -539,6 +555,6 @@ window.AG = (() => {
   }
 
   return { get ALIEN_PASS_START() { return releaseAt('battlePass'); }, releaseSchedule, releaseAt, alienPassActive,
-    qolActive, alienRevampActive, combatLive, rewardsLive, economyLive, hangarLive, hullText, REPAIR_DROP_MULTIPLIER, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, ALIEN_EGG_DROP_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, CRATE_BUY_AMOUNTS, SHOP_ACCESS, gemBasePrice, creditShipPrice, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
+    qolActive, alienRevampActive, combatLive, rewardsLive, economyLive, hangarLive, siegeLive, hullText, REPAIR_DROP_MULTIPLIER, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, ALIEN_EGG_DROP_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, CRATE_BUY_AMOUNTS, SHOP_ACCESS, gemBasePrice, creditShipPrice, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
     BOOSTS, UPGRADES, SUPPLIES, clamp, difficultyFor, xpForLevel, readProfile };
 })();

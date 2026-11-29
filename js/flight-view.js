@@ -180,9 +180,15 @@
         ctx.arc(0, 0, size + 6, 0, Math.PI * 2);
         ctx.stroke();
       }
-      if (enemy.allied) ctx.filter = 'sepia(1) hue-rotate(44deg) saturate(1.5)';
+      if (enemy.allied || (enemy.alienated && type !== 'alienKing')) ctx.filter = 'sepia(1) hue-rotate(44deg) saturate(2)';
       else if (enemy.flash > 0) ctx.filter = 'brightness(1.9) saturate(.35)';
-      if (!this.sprite('enemies/' + type, size * 1.25)) disc(ctx, 0, 0, size * .65, color);
+      if (type === 'alienKing') {
+        polygon(ctx, [[-55, -13], [-43, 24], [-20, 39], [0, 45], [20, 39], [43, 24], [55, -13], [27, -4], [0, -24], [-27, -4]], '#246a43');
+        polygon(ctx, [[-43, 8], [-34, 26], [-13, 31], [0, 40], [13, 31], [34, 26], [43, 8], [22, 12], [0, -6], [-22, 12]], '#7de256');
+        polygon(ctx, [[-28, -10], [-35, -42], [-15, -29], [0, -49], [15, -29], [35, -42], [28, -10]], '#e0ab4b');
+        disc(ctx, 0, 9, 12, '#13252f');
+        disc(ctx, 0, 9, 7, '#e6ff8a');
+      } else if (!this.sprite('enemies/' + type, size * 1.25)) disc(ctx, 0, 0, size * .65, color);
       ctx.restore();
       if (AG.BOSSES[type] && enemy.y > 75) {
         ctx.fillStyle = '#131921';
@@ -455,6 +461,18 @@
         disc(ctx, shot.x + 1, shot.y - 2, 2, '#c4ff8e');
       }
       for (const shot of run.hostile) {
+        if (shot.tendril) {
+          ctx.save();
+          ctx.strokeStyle = '#8cff57';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(shot.x - shot.vx * .14, shot.y - shot.vy * .14);
+          ctx.quadraticCurveTo(shot.x - shot.vx * .07 + 12, shot.y - shot.vy * .07, shot.x, shot.y);
+          ctx.stroke();
+          ctx.restore();
+          disc(ctx, shot.x, shot.y, 6, '#ddffac');
+          continue;
+        }
         if (shot.energyBlast) {
           disc(ctx, shot.x, shot.y, shot.size + 7, shot.color + '36');
           disc(ctx, shot.x, shot.y, shot.size, shot.color);
@@ -582,6 +600,17 @@
       }
       for (const enemy of run.enemies) {
         this.enemy(enemy);
+        if (enemy.tendrilCharge) {
+          const target = enemy.tendrilCharge;
+          ctx.save();
+          ctx.strokeStyle = '#9aff7599';
+          ctx.setLineDash([7, 10]);
+          ctx.beginPath();
+          ctx.moveTo(enemy.x, enemy.y);
+          ctx.lineTo(target.x, target.y);
+          ctx.stroke();
+          ctx.restore();
+        }
         if (enemy.energyBlastCharge) {
           const charge = enemy.energyBlastCharge;
           const strength = Math.max(0, 1 - charge.remaining / 1.25);

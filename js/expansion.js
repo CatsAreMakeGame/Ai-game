@@ -2,11 +2,12 @@
   'use strict';
   const AG = window.AG;
   const { Game, SHIPS, BOSSES, BOOSTS, ITEMS, WIDTH, HEIGHT, MAX_WAVE, clamp } = AG;
-  const MODES = { easy: 20, medium: 30, hard: 50, endless: MAX_WAVE };
+  const MODES = { easy: 20, medium: 30, hard: 50, endless: MAX_WAVE, alienSiege: 30 };
   const EVENT_END = Date.parse('2026-12-01T00:00:00+11:00');
   const MATERIALS = {
     alienToken: { name: 'Alien Token', rarity: 'godly', glyph: '◈', description: 'Redeem one of each eligible Star Gem shop option free per Melbourne calendar day for 72 hours. Skips daily gift timers and bypasses each eligible shop cooldown once per day. Supernova retirement still applies.' },
     energyCore: { name: 'Energy Core', rarity: 'mythical', glyph: '◉', description: 'Redeem it for Supernova in Quests, or use it to fill your energy and regenerate 4 hull per second for 15 seconds.' },
+    alienCore: { name: 'Alien Energy Core', rarity: 'mythical', icon: 'icons/game-icons/items/alien_energy_core.svg', glyph: '◆', description: 'A 50% drop from The Alien King. Quest 15 consumes one each time you complete the Alien Battle Pass.' },
     snowflake: { name: 'Snowflake', rarity: 'common', glyph: '❄', description: 'Craft five into a Snow Crystal, or use one in flight for a 5% combat stat boost for 5 seconds. Energy is unaffected.' },
     slime: { name: 'Slime', rarity: 'common', glyph: '●', description: 'Dropped by green Grunts. Used to craft a Slime Cannon.' },
     uranium: { name: 'Uranium Ore', rarity: 'epic', glyph: '◆', description: 'Found in green asteroids. Used to craft a Radioactive Smoke Bomb.' },
@@ -98,7 +99,8 @@
   const clone = value => JSON.parse(JSON.stringify(value));
   const checkpointKeys = ['level', 'xp', 'score', 'energy', 'shieldHp', 'shieldCooldowns', 'escaped', 'deployed', 'serumCooldown', 'total', 'spawned', 'resolved', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
   const eventActive = (time = Date.now()) => time < EVENT_END;
-  const mainBoss = wave => wave >= 10 && wave % 10 === 0 ? Object.keys(BOSSES)[Math.min(wave / 10 - 1, 4)] : null;
+  const mainBoss = (wave, mode) => wave >= 10 && wave % 10 === 0 ?
+    mode === 'alienSiege' && wave === 30 ? 'alienKing' : Object.keys(BOSSES)[Math.min(wave / 10 - 1, 4)] : null;
 
   function crateRoll(crate, random = Math.random) {
     let value = random() * 100;
@@ -508,11 +510,13 @@
       const copies = this.shipCount(donor);
       if (copies > 1) {
         profile.copies[donor] = copies - 1;
+        if (profile.copyLoadouts[donor]) delete profile.copyLoadouts[donor][copies];
         if (profile.ship === donor && profile.shipCopy >= copies) profile.shipCopy = copies - 1;
       } else {
         profile.unlocked = profile.unlocked.filter(ship => ship !== donor);
         delete profile.alienShips[donor];
         delete profile.loadouts[donor];
+        delete profile.copyLoadouts[donor];
         delete profile.copies[donor];
         if (profile.checkpoint?.shipId === donor) profile.checkpoint = null;
         if (profile.ship === donor) {
@@ -594,7 +598,7 @@
         }
       } else if (boss) {
         this.dropItem('alienCell', x, y, 6);
-        if (enemy.type === mainBoss(run.wave) && this.rollLoot(.5)) this.dropItem('alienMind', x - 20, y);
+        if (enemy.type === mainBoss(run.wave, run.mode) && this.rollLoot(.5)) this.dropItem('alienMind', x - 20, y);
         if (enemy.type === 'nexus') this.dropItem('alienSerum', x + 20, y);
       }
     },
@@ -762,7 +766,7 @@
       const enemy = run.enemies.find(target => !target.allied && target.y >= 0 &&
         Math.hypot(target.x - point.x, target.y - point.y) <= target.size + 8);
       if (!enemy) return false;
-      if (enemy.type === mainBoss(run.wave) && enemy.bornWave === run.wave && !enemy.escort) {
+      if (enemy.type === mainBoss(run.wave, run.mode) && enemy.bornWave === run.wave && !enemy.escort) {
         this.notify('upgrade', 'The lead boss resists mind control');
         return true;
       }

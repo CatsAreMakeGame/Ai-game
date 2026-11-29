@@ -839,9 +839,9 @@
       tile.style.setProperty('--rarity', RARITIES[rarity]);
       decorateRarity(tile, item);
       itemHover(tile, id, false);
-      tile.setAttribute('aria-label', AG.itemName(id) + ', ' + rarity + (copy ? ', copy ' + copy : ', quantity ' + (count || 1)));
+      tile.setAttribute('aria-label', AG.itemName(id) + ', ' + rarity + (copy && count === 1 ? ', copy ' + copy : ', quantity ' + (count || 1)));
       tile.append(graphic(id));
-      if (!copy) tile.append(element('b', '×' + (count || 1).toLocaleString(), 'inventory-count'));
+      if (!copy || count > 1) tile.append(element('b', '×' + (count || 1).toLocaleString(), 'inventory-count'));
       if (copy && profile.ship === id && profile.shipCopy === copy) tile.classList.add('equipped-ship-copy');
       tile.draggable = true;
       tile.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', id));
@@ -866,7 +866,7 @@
         star.className = 'favorite-ship';
         star.dataset.favoriteShip = key;
         star.setAttribute('aria-pressed', String(starred));
-        star.setAttribute('aria-label', (starred ? 'Unstar ' : 'Star ') + name + (copy ? ' copy ' + copy : ''));
+        star.setAttribute('aria-label', (starred ? 'Unstar ' : 'Star ') + name + (count > 1 ? ' stack' : copy ? ' copy ' + copy : ''));
         entry.append(tile, star);
         (starred ? starredTiles : tiles).append(entry);
       } else tiles.append(tile);
@@ -900,7 +900,7 @@
       const list = element('div', '', 'ship-picker');
       for (const id of [...profile.unlocked].sort((a, b) => rarityRank(b) - rarityRank(a) || shipRank(a) - shipRank(b))) {
         const ship = SHIPS[id];
-        const pick = button('', () => open('outfit', { ship: id, part: state.part }));
+        const pick = button('', () => open('outfit', { ship: id, copy: profile.ship === id ? profile.shipCopy : 1, part: state.part }));
         pick.append(graphic(id), element('strong', AG.itemName(id)),
           element('small', ship.alien ? 'Alienated · ' + titleCase(ship.rarity) : titleCase(ship.rarity)));
         itemHover(pick, id, false);
@@ -1171,7 +1171,7 @@
       }
       if (tab === 'ships') {
         const models = [...profile.unlocked].sort((a, b) => rarityRank(b) - rarityRank(a) || shipRank(a) - shipRank(b));
-        function renderShipCopy(id, copy) {
+        function renderShipCopy(id, copy, count = 1) {
           const equipped = profile.ship === id && (!copy || profile.shipCopy === copy);
           const ship = SHIPS[id];
           const info = tooltipText(id) + (ship.ability ? ' · ' + ship.ability.name : '');
@@ -1182,14 +1182,15 @@
             refresh();
           }
           controls.append(button(equipped ? 'Equipped' : 'Equip', equip, { disabled: equipped || !base }),
-            button('Configure', () => open('outfit', { ship: id }), { disabled: !base }));
+            button(count > 1 ? 'Configure one' : 'Configure', () => open('outfit', { ship: id, copy: copy ?? 1 }), { disabled: !base }));
           const onDoubleClick = () => { if (!equipped) equip(); };
-          if (copy) tileCard(id, controls, 1, onDoubleClick, copy);
+          if (copy) tileCard(id, controls, count, onDoubleClick, copy);
           else card(id, info, controls, game.shipCount(id), onDoubleClick);
         }
         if (AG.hangarLive(game.now())) {
           const favorites = new Set(profile.favoriteShipCopies);
-          const total = models.reduce((sum, id) => Math.min(Number.MAX_SAFE_INTEGER, sum + game.shipCount(id)), 0);
+          const groups = AG.siegeLive(game.now()) ? new Map(models.map(id => [id, game.shipInventoryGroups(id)])) : null;
+          const total = models.reduce((sum, id) => Math.min(Number.MAX_SAFE_INTEGER, sum + (groups?.get(id).length ?? game.shipCount(id))), 0);
           const pageSize = 60;
           const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
           const page = Math.min(lastPage, state.shipPage ?? 0);
@@ -1197,14 +1198,19 @@
           for (const key of favorites) {
             const [id, raw] = key.split(':');
             const copy = Number(raw);
-            if (models.includes(id) && copy <= game.shipCount(id)) renderShipCopy(id, copy);
+            const group = groups?.get(id)?.find(entry => entry.copy === copy);
+            if (group || (!groups && models.includes(id) && copy <= game.shipCount(id))) renderShipCopy(id, copy, group?.count);
           }
           let offset = 0;
           for (const id of models) {
-            const count = game.shipCount(id);
+            const modelGroups = groups?.get(id);
+            const count = modelGroups?.length ?? game.shipCount(id);
             const start = Math.max(1, first - offset + 1);
             const end = Math.min(count, first - offset + pageSize);
-            for (let copy = start; copy <= end; copy++) if (!favorites.has(id + ':' + copy)) renderShipCopy(id, copy);
+            for (let ordinal = start; ordinal <= end; ordinal++) {
+              const copy = modelGroups?.[ordinal - 1]?.copy ?? ordinal;
+              if (!favorites.has(id + ':' + copy)) renderShipCopy(id, copy, modelGroups?.[ordinal - 1]?.count);
+            }
             offset += count;
             if (offset >= first + pageSize) break;
           }
@@ -1402,7 +1408,8 @@
       footer();
     } else {
       const ship = base ? (profile.unlocked.includes(state.ship) ? state.ship : profile.ship) : game.run.shipId;
-      const crafts = profile.loadouts[ship] ?? {};
+      const copy = base ? state.copy ?? (profile.ship === ship ? profile.shipCopy : 1) : undefined;
+      const crafts = base ? game.shipLoadout(ship, copy) : game.run.loadout;
       const layout = element('div', '', 'outfit-layout');
       const diagram = element('div', '', 'ship-diagram');
       const art = graphic(ship);
@@ -1411,7 +1418,7 @@
       const parts = element('div', '', 'outfit-parts');
       function place(slot, id) {
         if (!id) return;
-        const ok = game.mountUpgrade(ship, slot, id);
+        const ok = game.mountUpgrade(ship, slot, id, copy);
         state.result = ok ? AG.itemName(id) + ' fitted.' : 'Choose a matching mount and an available copy.';
         if (ok) state.part = '';
         refresh();
@@ -1419,7 +1426,7 @@
       const spec = SHIPS[ship];
       const preview = element('p', '', 'outfit-summary');
       preview.setAttribute('aria-live', 'polite');
-      const current = game.upgradeEffects(ship);
+      const current = game.upgradeEffects(ship, crafts);
       const describe = effects => {
         const speed = Math.round(spec.speed * effects.speed);
         const vertical = Math.round(spec.speed * effects.speed * (1 + (effects.vectors - 1) * .2));
@@ -1438,7 +1445,7 @@
         const mount = button(name, () => {
           if (state.part) place(slot, state.part);
           else if (mounted) {
-            game.mountUpgrade(ship, slot, null);
+            game.mountUpgrade(ship, slot, null, copy);
             state.result = AG.itemName(mounted) + ' removed.';
             refresh();
           }
@@ -1507,9 +1514,9 @@
       for (let i = 0; i < profile.presets.length; i++) {
         const row = element('div');
         row.append(element('strong', 'Preset ' + (i + 1)), button('Save', () => {
-          if (game.setPreset(i, ship, true)) { state.result = 'Preset saved.'; refresh(); }
+          if (game.setPreset(i, ship, true, copy)) { state.result = 'Preset saved.'; refresh(); }
         }), button('Apply', () => {
-          if (game.setPreset(i, ship, false)) { state.result = 'Available parts fitted from preset.'; refresh(); }
+          if (game.setPreset(i, ship, false, copy)) { state.result = 'Available parts fitted from preset.'; refresh(); }
         }, { disabled: !profile.presets[i] }));
         presets.append(row);
       }
@@ -1518,12 +1525,13 @@
       layout.append(diagram, parts);
       body.append(layout);
       body.append(presets);
-      if (qol) footer(button(profile.ship === ship ? 'Ship equipped' : 'Equip ship', () => {
-        if (game.equip(ship)) {
+      const equipped = profile.ship === ship && (!AG.siegeLive(game.now()) || profile.shipCopy === copy);
+      if (qol) footer(button(equipped ? 'Ship equipped' : 'Equip ship', () => {
+        if (game.equip(ship, copy ?? 1)) {
           game.notify('ship-equipped', ship);
           refresh();
         }
-      }, { primary: true, disabled: !base || profile.ship === ship }));
+      }, { primary: true, disabled: !base || equipped }));
       else footer();
     }
     if (state.result) {

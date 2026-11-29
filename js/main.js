@@ -392,7 +392,8 @@
         ['combatBalance', 'Combat and Flight Update', 'events/combat.png'],
         ['rewardsRefresh', 'Rewards and Admin Update', 'events/rewards.png'],
         ['pilotEconomy', 'Pilot Profile and Shop Update', 'events/pilot.png'],
-        ['hangarRefresh', 'Hangar and Icon Update', 'ui/spaceships.png']
+        ['hangarRefresh', 'Hangar and Icon Update', 'ui/spaceships.png'],
+        ['alienSiege', 'Alien Siege Defense', 'events/alien.png']
       ].map(([key, name, icon]) => ({ key, name, icon, at: AG.releaseAt(key) }))
         .filter(update => update.at !== null && wallTime < update.at).sort((a, b) => a.at - b.at)[0];
       const updateBanner = $('scheduled-update-banner');
@@ -660,7 +661,7 @@
   function navigate(kind, values = {}) {
     if (kind !== panelKind) panelHistory.push({
       kind: panelKind, inventoryTab: armory.inventoryTab, shopTab: armory.shopTab,
-      part: armory.part, ship: armory.ship, focus: document.activeElement?.textContent
+      part: armory.part, ship: armory.ship, copy: armory.copy, focus: document.activeElement?.textContent
     });
     open(kind, false);
     if (Object.keys(values).length) {
@@ -682,7 +683,7 @@
     if ((armoryPanels.includes(kind) || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
       const parent = panelHistory.pop();
       resetPanelDraft();
-      Object.assign(armory, { inventoryTab: parent.inventoryTab, shopTab: parent.shopTab, part: parent.part, ship: parent.ship });
+      Object.assign(armory, { inventoryTab: parent.inventoryTab, shopTab: parent.shopTab, part: parent.part, ship: parent.ship, copy: parent.copy });
       if (!parent.kind) closePanel();
       else {
         panelKind = parent.kind;
@@ -1076,7 +1077,8 @@
       const modes = element('div', '', 'mode-carousel');
       for (const [id, title, waves, recommendation] of [
         ['easy', 'Easy', '20 waves', 'Common or higher'], ['medium', 'Medium', '30 waves', 'Rare or higher'],
-        ['hard', 'Hard', '50 waves', 'Epic or higher'], ['endless', 'Endless', 'Unlimited waves', 'Legendary or higher']
+        ['hard', 'Hard', '50 waves', 'Epic or higher'], ['endless', 'Endless', 'Unlimited waves', 'Legendary or higher'],
+        ...(AG.siegeLive(game.now()) ? [['alienSiege', 'Alien Siege Defense', '30 waves · Alienated fleet', 'Legendary or higher']] : [])
       ]) {
         const card = element('article', '', 'mode-card');
         card.append(element('h3', title), element('p', waves), element('p', 'Recommended ship · ' + recommendation),

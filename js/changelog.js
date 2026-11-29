@@ -1,4 +1,5 @@
 window.AG.CHANGELOG = [
+  ["release:alienSiege","Alien Siege Defense\nAdded a 30-wave alien fleet mode, The Alien King, Alien Energy Cores, new Battle Pass goals, and per-copy ship loadouts.",null],
   ["release:hangarRefresh","Hangar and Icon Update\nAdded individual ship copies, vector favorite stars, and an external Index details panel.",null],
   ["release:pilotEconomy","Pilot Profile and Shop Update\nAdded pilot statistics, unlockable Premium Shop and VIP access, and updated prices.",null],
   ["release:rewardsRefresh","Rewards and Admin Update\nImproved claims, Alien Token gifts, reward sorting and confetti, and made Admin spawning unlimited in batches.",null],

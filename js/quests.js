@@ -53,12 +53,25 @@
     14: [{ key: 'alienEggs', target: 5, label: 'Obtain 5 Alien Eggs' }, { key: 'hardWin', target: 1, label: 'Beat Hard Mode' }]
   };
 
+  const siegeObjectives = {
+    10: [{ key: 'easyWin', target: 1, label: 'Beat Easy Mode' }],
+    11: [{ key: 'mediumWin', target: 1, label: 'Beat Medium Mode' }],
+    12: [{ key: 'hardWin', target: 1, label: 'Beat Hard Mode' }],
+    13: [{ key: 'endlessCleared', target: 75, label: 'Clear wave 75 in Endless Mode' }],
+    14: [{ key: 'siegeCleared', target: 15, label: 'Clear wave 15 in Alien Siege Defense' }],
+    15: [{ key: 'alienSiegeWin', target: 1, label: 'Beat Alien Siege Defense' },
+      { key: 'alienCore', target: 1, label: 'Turn in 1 Alien Energy Core' }]
+  };
+
   Object.assign(Game.prototype, {
     alienQuestObjectives(quest) {
-      return AG.alienRevampActive(this.now()) && revampObjectives[quest.id] || [quest];
+      const original = AG.alienRevampActive(this.now()) && revampObjectives[quest.id] || [quest];
+      if (!AG.siegeLive(this.now()) || !siegeObjectives[quest.id]) return original;
+      return [original[0], ...siegeObjectives[quest.id]];
     },
 
     alienObjectiveProgress(pass, quest, objective) {
+      if (objective.key === 'alienCore') return Math.min(objective.target, this.itemCount('alienCore'));
       const count = objective.key === quest.key ? pass.progress : pass.requirements?.[objective.key];
       return Number.isFinite(count) && count > 0 ? Math.min(objective.target, count) : 0;
     },
@@ -125,7 +138,7 @@
     },
 
     recordAlienQuest(key, amount = 1) {
-      if (!AG.alienPassActive(this.now()) || (!this.run && key !== 'alienEggs') || this.run?.practice) return;
+      if (!AG.alienPassActive(this.now()) || (!this.run && key !== 'alienEggs' && key !== 'alienCore') || this.run?.practice) return;
       const pass = this.alienPassProgress();
       const quest = ALIEN_QUESTS[pass.completed];
       if (!quest) return;
@@ -133,14 +146,15 @@
       const objective = objectives.find(goal => goal.key === key);
       if (!objective) return;
       const prior = this.alienObjectiveProgress(pass, quest, objective);
-      const count = key === 'depth' || key === 'endlessWave' ? Math.max(prior, amount) : prior + amount;
+      const count = ['depth', 'endlessWave', 'endlessCleared', 'siegeCleared'].includes(key) ? Math.max(prior, amount) : prior + amount;
       const capped = Math.min(objective.target, count);
       if (key === quest.key) pass.progress = capped;
-      else {
+      else if (key !== 'alienCore') {
         if (!pass.requirements || typeof pass.requirements !== 'object' || Array.isArray(pass.requirements)) pass.requirements = {};
         pass.requirements[key] = capped;
       }
       if (objectives.every(goal => this.alienObjectiveProgress(pass, quest, goal) >= goal.target)) {
+        if (objectives.some(goal => goal.key === 'alienCore')) this.profile.materials.alienCore--;
         pass.completed++;
         pass.progress = 0;
         delete pass.requirements;
@@ -318,8 +332,12 @@
     },
 
     dropEnergyCore(enemy) {
-      this.run.drops.push({ type: 'energyCore', amount: 1, size: 18, age: 0,
+      const siege = AG.siegeLive(this.now());
+      const amount = siege && this.profile.enhancedNexusDefeated ? 1 + Math.floor(this.random() * 3) : 1;
+      if (siege) this.profile.enhancedNexusDefeated = true;
+      this.run.drops.push({ type: 'energyCore', amount, size: 18, age: 0,
         x: Math.max(20, Math.min(WIDTH - 20, enemy.x)), y: Math.max(20, Math.min(HEIGHT - 20, enemy.y)), fallDelay: 0 });
+      if (siege) this.save();
     }
   });
   Object.assign(AG, { QUESTS, QUEST_CRATES, ALIEN_QUESTS, ALIEN_PASS_CRATES, ALIEN_PASS_REPLAY_PRICE, isAlienPassCrate });

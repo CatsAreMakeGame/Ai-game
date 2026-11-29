@@ -124,7 +124,7 @@
       const ship = SHIPS[shipId];
       this.releaseInput();
       this.run = {
-        wave: 0, level: this.profile.bestPilotLevel, xp: this.profile.pilotXp, score: 0, cleared: 0, activeSeconds: 0, loadout: { ...this.profile.loadouts[shipId] }, boosts: {}, boostCycleOn: false, boostCycleDelay: 0, ship, shipId, mode, mindCooldown: 30, controlSequence: 0, tendrils: [], shieldHp: {}, shieldCooldowns: {}, escaped: 0, deployed: 0,
+        wave: 0, level: this.profile.bestPilotLevel, xp: this.profile.pilotXp, score: 0, cleared: 0, activeSeconds: 0, loadout: { ...this.shipLoadout(shipId) }, boosts: {}, boostCycleOn: false, boostCycleDelay: 0, ship, shipId, mode, mindCooldown: 30, controlSequence: 0, tendrils: [], shieldHp: {}, shieldCooldowns: {}, escaped: 0, deployed: 0,
         stats: { bossKills: {}, gems: 0, rarest: null, lastHit: '', drops: {} }, allyShots: [], aegisCooldown: AG.contentActive() ? (ship.ability?.interval ?? 0) : 0, aegisShield: 0, smoke: [], smokeIn: 0, enemySmoke: [], smokeDamageIn: .5, asteroids: [], asteroidField: null, snowfall: 0, snowCooldown: 0, snowShotCount: 0, slimeShots: [], slimeIn: 0,
         player: { x: WIDTH / 2, y: FLIGHT_LANE, size: 13, hp: ship.hull, invulnerable: 0, regenDelay: 5, fireIn: 0.15 },
         enemies: [], carryWaves: [], shots: [], hostile: [], drops: [],
@@ -138,11 +138,17 @@
     beginWave(number, carryShots = false) {
       const run = this.run;
       number = clamp(Math.trunc(number) || 1, 1, this.waveLimit);
-      const diff = difficultyFor(number);
+      const siege = run.mode === 'alienSiege';
+      const diff = difficultyFor(siege ? number + 10 : number);
+      if (siege) {
+        diff.boss = number % 10 === 0;
+        diff.bossHealth *= 1.2;
+        diff.pack = 2;
+      }
       run.wave = number;
       run.diff = diff;
-      run.pending = AG.bossLineup(number);
-      const lead = AG.mainBoss(number);
+      run.pending = AG.bossLineup(number, run.mode);
+      const lead = AG.mainBoss(number, run.mode);
       if (lead) run.pending.unshift(...run.pending.splice(run.pending.indexOf(lead), 1));
       const pool = Object.keys(ENEMIES).filter(type => type !== 'smokeNinja' && !BOSSES[type] && ENEMIES[type].unlock <= number);
       const count = diff.boss ? Math.ceil(diff.count * 0.42) : diff.count;
@@ -203,6 +209,8 @@
       this.recordLifetime('waves');
       this.recordQuest('waves');
       this.recordQuest('depth', run.wave);
+      if (!run.unlimitedTest && run.mode === 'endless') this.recordAlienQuest('endlessCleared', run.wave);
+      if (!run.unlimitedTest && run.mode === 'alienSiege') this.recordAlienQuest('siegeCleared', run.wave);
       if (AG.balanceActive()) {
         if (run.wave % 10 === 0) this.awardWaveMilestone(run.wave);
       } else {
@@ -229,6 +237,7 @@
         easy: { credit: 1500, gem: 3, upgradeCrate: 1 },
         medium: { credit: 3000, gem: 6, upgradeCrate: 2 },
         hard: { credit: 6000, gem: 10, upgradeCrate: 2, shipCrate: 1 },
+        alienSiege: { credit: 6000, gem: 10, upgradeCrate: 2, shipCrate: 1 },
         endless: { credit: 6000, gem: 10, upgradeCrate: 2, shipCrate: 1 }
       };
       const progress = Math.min(mode === 'endless' ? 1000 : 1, wave / (mode === 'endless' ? 50 : AG.MODES[mode]));
@@ -513,7 +522,37 @@
         (run.ship.damage * this.snowmanMultiplier() + (includeNose ? this.upgradeEffects().damage : 0)) * 2 ** this.boostCount('doubleDamage') * this.snowflakeMultiplier());
     }
 
-    upgradeEffects(ship, mounts = (ship ? this.profile.loadouts[ship] : this.run?.loadout ?? this.profile.loadouts[this.profile.ship]) ?? {}) {
+    shipLoadout(ship, copy = ship === this.profile.ship ? this.profile.shipCopy : 1) {
+      if (!AG.siegeLive(this.now()) || copy === 1) return this.profile.loadouts[ship] ?? {};
+      return this.profile.copyLoadouts[ship]?.[copy] ?? {};
+    }
+
+    saveShipLoadout(ship, copy, mounts) {
+      if (!AG.siegeLive(this.now()) || copy === 1) this.profile.loadouts[ship] = mounts;
+      else if (Object.keys(mounts).length) (this.profile.copyLoadouts[ship] ??= {})[copy] = mounts;
+      else if (this.profile.copyLoadouts[ship]) delete this.profile.copyLoadouts[ship][copy];
+    }
+
+    shipInventoryGroups(id) {
+      const count = this.shipCount(id);
+      if (count <= 5) return Array.from({ length: count }, (_, i) => ({ copy: i + 1, count: 1 }));
+      const fitted = Object.keys(this.profile.copyLoadouts[id] ?? {}).map(Number)
+        .filter(copy => copy <= count && Object.keys(this.shipLoadout(id, copy)).length);
+      if (Object.keys(this.shipLoadout(id, 1)).length) fitted.unshift(1);
+      const customized = new Set(fitted);
+      const groups = fitted.map(copy => ({ copy, count: 1 }));
+      if (fitted.length < count) {
+        const equipped = this.profile.ship === id ? this.profile.shipCopy : undefined;
+        const favorite = this.profile.favoriteShipCopies.map(key => key.split(':'))
+          .find(([ship, copy]) => ship === id && Number(copy) <= count && !customized.has(Number(copy)));
+        let copy = equipped && !customized.has(equipped) ? equipped : Number(favorite?.[1]) || 1;
+        while (customized.has(copy)) copy++;
+        groups.push({ copy, count: count - fitted.length });
+      }
+      return groups;
+    }
+
+    upgradeEffects(ship, mounts = ship ? this.shipLoadout(ship) : this.run?.loadout ?? this.shipLoadout(this.profile.ship)) {
       const effects = { speed: 1, damage: 0, vertical: false, vectors: 0, missile: null, laser: false, magnet: false, boostRelay: null, smoke: 0, radioactive: false, normalSmoke: false, barrels: 1, slimeMounts: [] };
       for (const [slot, id] of Object.entries(mounts)) {
         const upgrade = UPGRADES[id];
@@ -538,10 +577,11 @@
       return effects;
     }
 
-    mountUpgrade(ship, slot, type) {
+    mountUpgrade(ship, slot, type, copy = ship === this.profile.ship ? this.profile.shipCopy : 1) {
       if (!this.profile.unlocked.includes(ship) || !Object.hasOwn(SLOTS, slot) || (type && !AG.itemAvailable(type))) return false;
       if (!AG.slotAvailable(SHIPS[ship], slot) || !this.canVisitBase()) return false;
-      const mounts = this.profile.loadouts[ship] ??= {};
+      if (!Number.isSafeInteger(copy) || copy < 1 || copy > this.shipCount(ship)) return false;
+      const mounts = { ...this.shipLoadout(ship, copy) };
       if (type) {
         if (UPGRADES[type]?.slot !== SLOTS[slot][0] || !this.profile.upgrades[type]) return false;
         const used = Object.entries(mounts).filter(([key, id]) => key !== slot && id === type).length;
@@ -550,6 +590,7 @@
       } else {
         delete mounts[slot];
       }
+      this.saveShipLoadout(ship, copy, mounts);
       this.save();
       return true;
     }
@@ -586,6 +627,7 @@
           !Number.isSafeInteger(this.itemCount(type) + amount) || this.run?.practice) return false;
       this.addItem(type, amount);
       if (type === 'alienEgg' && AG.alienRevampActive(this.now())) this.recordAlienQuest('alienEggs', amount);
+      if (type === 'alienCore') this.recordAlienQuest('alienCore');
       this.discoverItem(type, announceDiscovery);
       this.save();
       this.notify('loot', { type, amount });
@@ -767,13 +809,14 @@
       return this.grantItem(id);
     }
 
-    setPreset(index, ship, save) {
+    setPreset(index, ship, save, copy = ship === this.profile.ship ? this.profile.shipCopy : 1) {
       if (!this.canVisitBase() || !this.shipCount(ship) || ![0, 1].includes(index)) return false;
-      if (save) this.profile.presets[index] = { ...this.profile.loadouts[ship] };
+      if (!Number.isSafeInteger(copy) || copy < 1 || copy > this.shipCount(ship)) return false;
+      if (save) this.profile.presets[index] = { ...this.shipLoadout(ship, copy) };
       else {
         const preset = this.profile.presets[index];
         if (!preset) return false;
-        this.profile.loadouts[ship] = AG.fitLoadout(SHIPS[ship], preset, this.profile.upgrades);
+        this.saveShipLoadout(ship, copy, AG.fitLoadout(SHIPS[ship], preset, this.profile.upgrades));
       }
       this.save();
       return true;
@@ -1200,11 +1243,13 @@
       if (formation === 'diagonal') x = 240 + source.spawned % 12 * 110;
       if (formation === 'cluster') x = WIDTH / 2 + (source.spawned % 10 - 1.5) * 34;
       if (formation === 'pair') x = WIDTH / 2 + (source.spawned % 8 ? 45 : -45);
-      const hp = boss ? Math.round(spec.hp * source.diff.bossHealth) : Math.ceil(spec.hp * source.diff.health);
+      const alienated = run.mode === 'alienSiege';
+      const scale = alienated ? 1.1 : 1;
+      const hp = boss ? Math.round(spec.hp * source.diff.bossHealth * scale) : Math.ceil(spec.hp * source.diff.health * scale);
       run.enemies.push({
-        type, x, origin: x, y: -spec.size, size: spec.size, hp, maxHp: hp,
-        speed: source.diff.speed * (formation ? .91 : spec.speed ?? 0), lane: (source.spawned + 2) % 5, fireIn: 1 + this.random() * source.diff.fire,
-        fireDelay: source.diff.fire, damageScale: source.diff.damage, smokeIn: 0, age: 0, bornWave: source.wave, waveEnemyCount: source.total, flash: 0, volley: 0, formation,
+        type, alienated, x, origin: x, y: -spec.size, size: spec.size, hp, maxHp: hp,
+        speed: source.diff.speed * scale * (formation ? .91 : spec.speed ?? 0), lane: (source.spawned + 2) % 5, fireIn: 1 + this.random() * source.diff.fire,
+        fireDelay: source.diff.fire / scale, damageScale: source.diff.damage * scale, smokeIn: 0, age: 0, bornWave: source.wave, waveEnemyCount: source.total, flash: 0, volley: 0, formation,
         escort: Boolean(boss && (source.spawned !== 0 || extra))
       });
       run.deployed = (run.deployed ?? 0) + 1;
@@ -1386,7 +1431,7 @@
         }
         const boss = BOSSES[enemy.type];
         if (boss) {
-          enemy.y = Math.min(enemy.y + (68 + boss.tier * 8) * travel * (enemy.coreCharged ? 2 : 1), 128 + enemy.lane * 33);
+          enemy.y = Math.min(enemy.y + (68 + boss.tier * 8) * travel * (enemy.coreCharged ? 2 : enemy.alienated ? 1.1 : 1), 128 + enemy.lane * 33);
           const center = enemy.bornWave === 10 ? WIDTH / 2 : 120 + enemy.lane * 164;
           enemy.x = clamp(center + (enemy.teleportOffset ?? 0) + Math.sin(enemy.age * (.78 + boss.tier * .18) * (enemy.coreCharged ? 2 : 1)) * (enemy.bornWave === 10 ? 275 : 90), boss.size + 12, WIDTH - boss.size - 12);
           if (enemy.teleportIn > 0 && (enemy.teleportIn -= dt) <= 0) {
@@ -1415,14 +1460,15 @@
           if (!boss) this.removeEnemy(index, false);
           continue;
         }
+        if (enemy.type === 'alienKing' && enemy.y >= 75) this.updateAlienKing(enemy, dt);
         if (enemy.coreCharged && enemy.y >= 75 && this.updateNexusBarrage(enemy, dt)) continue;
         if (!recognized || enemy.y < 75 || !boss && !['shooter', 'tank'].includes(enemy.type)) continue;
-        if (boss && this.updateBossEnergyBlast(enemy, boss, dt)) continue;
+        if (boss && enemy.type !== 'alienKing' && this.updateBossEnergyBlast(enemy, boss, dt)) continue;
         enemy.fireIn -= dt;
         if (enemy.fireIn <= 0) {
           const phase = enemy.hp / enemy.maxHp < 0.45;
           this.fireAtPlayer(enemy, boss ? (boss.shots + (phase ? 2 : 0)) * (enemy.coreCharged ? 2 : 1) : 1);
-          enemy.fireIn = boss ? boss.cadence * (phase ? .72 : 1) / (enemy.coreCharged ? 2 : 1) : enemy.fireDelay;
+          enemy.fireIn = boss ? boss.cadence * (phase ? .72 : 1) / (enemy.coreCharged ? 2 : enemy.alienated ? 1.1 : 1) : enemy.fireDelay;
         }
       }
     }
@@ -1439,7 +1485,7 @@
         run.hostile.push({
           owner: enemy, x: enemy.x, y,
           vx: Math.cos(angle) * 104, vy: Math.sin(angle) * 104, size: chargedNexus ? 24 : 17,
-          damage: chargedNexus ? 200 : 36 + 14 * boss.tier,
+          damage: chargedNexus ? 200 : Math.round((36 + 14 * boss.tier) * (enemy.alienated ? 1.1 : 1)),
           source: boss.name + ' energy blast', color: boss.color, energyBlast: true
         });
         enemy.energyBlastCharge = null;
@@ -1452,6 +1498,38 @@
       enemy.energyBlastCharge = { remaining: 1.25, x: run.player.x, y: run.player.y };
       this.notify('wave', boss.name + ' · Energy blast incoming');
       return true;
+    }
+
+    updateAlienKing(enemy, dt) {
+      const run = this.run;
+      const enraged = enemy.hp <= enemy.maxHp / 2;
+      enemy.summonIn = (enemy.summonIn ?? 9) - dt;
+      if (enemy.summonIn <= 0 && (enemy.summons ?? 0) < 3 &&
+          run.enemies.filter(other => other.kingGuard && !other.allied).length < 2) {
+        enemy.summons = (enemy.summons ?? 0) + 1;
+        enemy.summonIn = enraged ? 10 : 14;
+        for (const type of ['shooter', 'diver', 'tank', 'grunt']) {
+          this.spawn(type, true);
+          run.enemies.at(-1).kingGuard = true;
+        }
+        this.notify('wave', 'The Alien King · Royal guard incoming');
+      }
+      if (enemy.tendrilCharge) {
+        const target = enemy.tendrilCharge;
+        target.remaining -= dt;
+        if (target.remaining > 0) return;
+        const aim = Math.atan2(target.y - enemy.y, target.x - enemy.x);
+        for (const offset of [-.18, 0, .18]) {
+          const angle = aim + offset;
+          run.hostile.push({ owner: enemy, tendril: true, x: enemy.x, y: enemy.y, size: 10,
+            vx: Math.cos(angle) * 310, vy: Math.sin(angle) * 310, damage: 5, source: 'Alien King tendril' });
+        }
+        enemy.tendrilCharge = null;
+        enemy.tendrilIn = enraged ? 3.6 : 5;
+        return;
+      }
+      enemy.tendrilIn = (enemy.tendrilIn ?? 2.7) - dt;
+      if (enemy.tendrilIn <= 0) enemy.tendrilCharge = { x: run.player.x, y: run.player.y, remaining: .8 };
     }
 
     fireAtPlayer(enemy, count) {
@@ -1933,7 +2011,13 @@
           return false;
         }
         if (touches(shot, run.player)) {
-          this.hurt(shot.damage, shot.source);
+          if (shot.tendril) {
+            const hull = run.player.hp;
+            this.hurt(shot.damage, shot.source, true);
+            if (run.player.hp < hull && run.enemies.includes(shot.owner)) {
+              shot.owner.hp = Math.min(shot.owner.maxHp, shot.owner.hp + 50);
+            }
+          } else this.hurt(shot.damage, shot.source);
           return false;
         }
         return shot.x > -Math.max(20, shot.size) && shot.x < WIDTH + Math.max(20, shot.size) &&
@@ -2009,6 +2093,10 @@
       if (!enemy.allied) this.recordLifetime('kills');
       this.recordQuest('kills');
       if (boss) this.recordQuest('bosses');
+      if (enemy.type === 'alienKing' && run.mode === 'alienSiege' && this.random() < .5) {
+        this.dropItem('alienCore', enemy.x, enemy.y);
+        run.drops.at(-1).chestReward = true;
+      }
       if (enemy.coreCharged) {
         this.dropEnergyCore(enemy);
         const center = clamp(enemy.x, 100, WIDTH - 100);
@@ -2058,7 +2146,7 @@
       if (updateLive && this.rollLoot(UPGRADES.cannon.killDropChance)) {
         this.dropItem('cannon', enemy.x + 21, enemy.y - 19);
       }
-      const lead = boss && !enemy.escort && enemy.bornWave === run.wave && AG.mainBoss(run.wave) === enemy.type;
+      const lead = boss && !enemy.escort && enemy.bornWave === run.wave && AG.mainBoss(run.wave, run.mode) === enemy.type;
       if (AG.contentActive() && enemy.type === 'grunt' && this.rollLoot(AG.balanceActive() ? .024 : .12)) this.dropItem('slime', enemy.x - 20, enemy.y);
       if (AG.contentActive() && this.rollLoot(boss ? .04 : .002)) {
         this.dropItem(this.random() < .7 ? 'boostBundle' : 'upgradeBundle', enemy.x + 33, enemy.y);
