@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   'use strict';
 
   const AG = window.AG;
@@ -6,7 +6,7 @@
   const canvas = $('sky');
   const view = new AG.FlightView(canvas);
   const audio = new AG.FlightAudio();
-  const game = new AG.Game(getStorage(), notify);
+  const game = new AG.Game(await AG.openSaveStorage(), notify);
   const controls = $('controls');
   const hud = $('hud');
   const overlay = $('overlay');
@@ -54,10 +54,6 @@
     ['Use your inventory', 'Fly into drops to store them. Between runs, open Inventory for boosts or Ship Loadout for upgrades.'],
     ['Fly the Falcon', 'Spend Credits on the Falcon, or use Star Gems for a crate. Equip ships in the Hangar. Both menus are available before or after a run.']
   ];
-
-  function getStorage() {
-    try { return window.localStorage; } catch { return null; }
-  }
 
   function setText(element, text) {
     const value = String(text);
@@ -989,6 +985,9 @@
     if (key === game.profile.bindings.laser) game.laserInput('release');
   });
   window.addEventListener('pagehide', () => game.save());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') game.save();
+  });
   window.addEventListener('blur', () => {
     game.releaseInput();
     pointerId = null;
