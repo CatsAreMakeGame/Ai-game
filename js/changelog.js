@@ -1,4 +1,5 @@
 window.AG.CHANGELOG = [
+  ["2026-11-29T03:03:06.190Z","Native ultimates and computer artwork\nAdded 24-hour changelog timestamps, refreshed six SVG icons, and made fitted Ultimate upgrades take priority over built-in ultimates. Snowman and Alien Snowman retain both of their passives.",null],
   ["2026-11-29T02:53:45.508Z","Computer Update\nAdded finite shields, updated the charged Nexus encounter, improved quest scrolling and reward tabs, and fixed snowball collisions with asteroids.",null],
   ["2026-11-29T01:58:19.917Z","Workshop follow-up\nUpdated crafting prices, inventory context menus, Alien Token perks, battlefield loot, passive regeneration, and the charged Nexus Overlord fight.",null],
   ["2026-11-29T01:12:00.000Z","Workshop Update\nReorganized the Spaceship and Premium Shops, added inventory context actions and crafting categories, introduced trail restocks and paid Merchant rerolls, and added Snowflake and Energy Core boosts.",null],

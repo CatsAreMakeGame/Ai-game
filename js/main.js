@@ -2,6 +2,10 @@
   'use strict';
 
   const AG = window.AG;
+  const changelogTime = new Intl.DateTimeFormat('en-AU', {
+    timeZone: 'Australia/Melbourne', day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  });
   const $ = id => document.getElementById(id);
   const canvas = $('sky');
   const view = new AG.FlightView(canvas);
@@ -311,8 +315,8 @@
     renderActiveBoosts(active ? run : null);
     $('ship-ability').hidden = !active || !(run.ship.ability || run.ship.alien || ((game.testing || AG.contentActive()) && run.ship.barrage));
     if (!active) return;
-    if (run.ship.ability) {
-      const state = run.aegisShield > 0 ? Number(run.aegisShield.toFixed(1)) + ' shield' : run.aegisCooldown > 0 ? Math.ceil(run.aegisCooldown) + 's' : 'Ready';
+    if (run.ship.ability && !run.ship.alien) {
+      const state = !game.nativeUltimateEnabled() ? 'Disabled by fitted ultimate' : run.aegisShield > 0 ? Number(run.aegisShield.toFixed(1)) + ' shield' : run.aegisCooldown > 0 ? Math.ceil(run.aegisCooldown) + 's' : 'Ready';
       setText($('ship-ability'), run.ship.ability.name + ' · ' + state);
     }
     if ((game.testing || AG.contentActive()) && !run.ship.alien && run.ship.barrage) {
@@ -724,7 +728,11 @@
         const entry = element('article', '', 'card');
         const copy = element('div');
         const [heading, ...details] = message.split('\n');
-        copy.append(element('strong', heading), element('small', new Date(date).toLocaleDateString('en-AU', { timeZone: 'Australia/Melbourne' })));
+        const timestamp = element('time', changelogTime.format(new Date(date)));
+        timestamp.dateTime = date;
+        const metadata = element('small');
+        metadata.append(timestamp);
+        copy.append(element('strong', heading), metadata);
         for (const line of details.filter(Boolean)) copy.append(element('p', line));
         if (url) {
           const link = element('a', 'View change');

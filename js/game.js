@@ -1659,9 +1659,12 @@
       return true;
     }
 
+    nativeUltimateEnabled(ship = this.run?.ship, loadout = this.run?.loadout) {
+      return Boolean(ship && (ship.ability || ship.barrage) && !ship.alien && !loadout?.special);
+    }
+
     hasSingularityBarrage() {
-      const run = this.run;
-      return Boolean((this.testing || AG.contentActive()) && run?.ship.barrage && !run.ship.alien && !run.loadout?.special);
+      return Boolean((this.testing || AG.contentActive()) && this.run?.ship.barrage && this.nativeUltimateEnabled());
     }
 
     updateBarrage(dt) {
@@ -1842,12 +1845,12 @@
         if (run.shieldHp[type] <= 0) delete boosts[type];
       }
       if (damage <= 0) return;
-      const ability = run.ship.ability;
+      const ability = this.nativeUltimateEnabled() ? run.ship.ability : null;
       if (ability && damage > 0 && !run.aegisShield && run.aegisCooldown === 0) {
         run.aegisShield = AG.aegisCapacity(run.ship) * this.snowflakeMultiplier();
         this.notify('upgrade', ability.name + ' active');
       }
-      if (run.aegisShield > 0) {
+      if (ability && run.aegisShield > 0) {
         const absorbed = Math.min(damage, run.aegisShield);
         run.aegisShield -= absorbed;
         damage -= absorbed;
@@ -1948,7 +1951,7 @@
     }
 
     snowmanMultiplier() {
-      return this.run.shipId === 'snowman' && this.run.snowfall > 0 ? 1.5 : 1;
+      return this.run.ship.frame === 'snowman' && this.run.snowfall > 0 ? 1.5 : 1;
     }
 
     maxHull() {

@@ -85,7 +85,7 @@
     ITEMS[id].icon = 'new-icons/vector-icon-pack/' + icon;
     ITEMS[id].glyph ??= '◆';
   }
-  ITEMS.energyCore.icon = 'icons/ui/energy_core.svg';
+  ITEMS.energyCore.icon = 'icons/ui/energy_core.svg?v=token-style';
   ITEMS.coreRegen.icon = ITEMS.energyCore.icon;
   ITEMS.alienToken.icon = 'icons/ui/alien_token.svg';
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -305,6 +305,10 @@
       else if (this.run.loadout.ability3 && !this.run.loadout.ability2) this.run.loadout.ability2 = this.run.loadout.ability3;
       delete this.run.loadout.ability3;
       this.run.loadout = AG.fitLoadout(this.run.ship, this.run.loadout, this.profile.upgrades);
+      if (!this.nativeUltimateEnabled()) {
+        this.run.aegisShield = 0;
+        this.run.barrage = null;
+      }
       if (!this.upgradeEffects().vertical) this.run.player.y = HEIGHT - 58;
       // Older checkpoints had no break timer. Resume them at the next wave as before.
       if (!Number.isFinite(saved.breakTime)) {

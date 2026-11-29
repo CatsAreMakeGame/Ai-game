@@ -65,12 +65,14 @@
   const titleCase = value => value[0].toUpperCase() + value.slice(1);
   const tooltipText = id => {
     const item = ITEMS[id];
+    const snowman = item.frame === 'snowman' ?
+      ' · Homing snowballs freeze the strongest enemy for 8 seconds every 25th shot. Hull, speed, damage and fire rate are 1.5× during snowfall. Both passives work with a fitted Ultimate.' : '';
     if (item.alien) return item.hull + ' hull · ' + Math.round(item.speed) + ' speed · ' + item.damage +
-      ' damage · ' + item.engines + (item.engines === 1 ? ' engine' : ' engines') + ' · ' + AG.energyCapacity(item) + '% energy';
+      ' damage · ' + item.engines + (item.engines === 1 ? ' engine' : ' engines') + ' · ' + AG.energyCapacity(item) + '% energy' + snowman;
     if (!SHIPS[id]) return (item.description ?? '') + (AG.MATERIALS[id] && !AG.isFlightItem(id) ? ' Item can’t be put in a slot.' : '');
     const barrage = AG.contentActive() && !item.alien && item.barrage;
     return item.description + ' · ' + AG.energyCapacity(item) + '% energy' +
-      (id === 'snowman' ? ' · Homing snowballs. Every 25th projectile launches a crystal that freezes the strongest enemy for 8 seconds. Hull, speed, damage and fire rate are 1.5× during snowfall.' : '') +
+      snowman + (item.ability ? ' · ' + item.ability.name + ' requires an empty Ultimate slot.' : '') +
       (barrage ? ' · ' + barrage.name + ' fires ' + barrage.shots + ' shots at 115% energy with at least two-thirds of the wave left. Requires an empty Ultimate slot.' : '');
   };
 
@@ -963,7 +965,7 @@
           }, 1000);
         }
         details.append(element('span', 'Godly', 'flagship-rarity'), element('h3', ship.name), stats,
-          element('h4', ability.name), element('p', 'Absorbs up to ' + AG.aegisCapacity(ship) + ' damage. Recharges ' + ability.interval + ' seconds after the shield breaks.'),
+          element('h4', ability.name), element('p', 'Absorbs up to ' + AG.aegisCapacity(ship) + ' damage. Recharges ' + ability.interval + ' seconds after the shield breaks. Requires an empty Ultimate slot.'),
           element('p', 'Owned ×' + game.shipCount('supernova') + ' · ' + AG.formatCurrency(profile.gems) + ' Star Gems saved'),
           savings, wait, buy);
         featured.append(visual, details);
@@ -1343,6 +1345,9 @@
       }
       if (!parts.children.length) parts.append(element('p', 'Collect upgrades in flight or open an Upgrade Crate.', 'panel-note'));
       body.append(element('h3', AG.itemName(ship)));
+      const nativeUltimate = spec.ability ?? spec.barrage;
+      if (nativeUltimate && !spec.alien) body.append(element('p', nativeUltimate.name +
+        (game.nativeUltimateEnabled(spec, crafts) ? ' · Active' : ' · Disabled by fitted Ultimate'), 'panel-note'));
       for (const id of new Set(Object.values(crafts))) {
         if (UPGRADES[id]?.boostRelay) body.append(button('Configure ' + AG.itemName(id), () => open('autoBoost', { ship, relayItem: id })));
       }

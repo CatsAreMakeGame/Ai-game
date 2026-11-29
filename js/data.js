@@ -309,6 +309,7 @@ window.AG = (() => {
       Number.isFinite(ship.hull) && Number.isFinite(ship.speed) && ship.delay > 0 && ship.engines >= 1 && ship.engines <= 3));
     for (const ship of Object.values(alienShips)) {
       delete ship.barrage;
+      delete ship.ability;
       const original = Object.values(SHIPS).find(base => !base.alien && base.name === ship.donor?.replace(/^(Alien )+/, ''));
       if (original && ship.donor !== original.name) {
         Object.assign(ship, window.AG.createAlien(original), { mindControl: ship.mindControl });

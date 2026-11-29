@@ -1,11 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <defs>
-    <radialGradient id="energy"><stop stop-color="#fff4c7"/><stop offset=".48" stop-color="#ff864d"/><stop offset="1" stop-color="#bc244e"/></radialGradient>
-    <linearGradient id="shell" x2="1" y2="1"><stop stop-color="#755573"/><stop offset="1" stop-color="#221e3b"/></linearGradient>
-  </defs>
-  <path d="M64 6 103 27 118 64 103 101 64 122 25 101 10 64 25 27Z" fill="url(#shell)" stroke="#b292b0" stroke-width="4"/>
-  <path d="M64 22 97 42 97 86 64 106 31 86 31 42Z" fill="url(#energy)" stroke="#ffb58c" stroke-width="3"/>
-  <path d="m64 29 22 35-22 35-22-35Z" fill="#fff0bb" stroke="#fff8e5" stroke-width="2"/>
-  <path d="M64 6v16m0 84v16M25 27l13 10m52 54 13 10m0-74L90 37M38 91l-13 10" stroke="#eea5b0" stroke-width="4"/>
-  <path d="m64 44-9 21h9l-3 18 13-24H64Z" fill="#bb3454"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Energy Core">
+  <path fill="#31142c" stroke="#ffadad" stroke-width="3" d="M32 3 54 12 61 32 54 52 32 61 10 52 3 32 10 12Z"/>
+  <path fill="none" stroke="#9c4169" stroke-width="2" d="m32 9 17 7 6 16-6 16-17 7-17-7-6-16 6-16Z"/>
+  <path fill="#7a294e" stroke="#ffadad" stroke-width="1.8" stroke-linejoin="round" d="M32 13 45 21 48 33 44 44 32 51 20 44 16 33 19 21z"/>
+  <path fill="#ff834c" d="m32 18 10 9 2 9-6 9-6 3-6-3-6-9 2-9z"/>
+  <path fill="#ffe794" d="m32 22 8 12-8 12-8-12z"/>
+  <path fill="#a72b52" d="m33 26-5 9h4l-1 6 6-9h-4z"/>
+  <path fill="none" stroke="#ffd2b8" stroke-width="2" stroke-linecap="round" d="M15 26h5m24 0h5M16 40h5m22 0h5m-16 9v4"/>
 </svg>

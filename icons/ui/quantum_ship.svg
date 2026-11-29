@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Quantum spaceship">
+  <path fill="#211338" stroke="#d6abff" stroke-width="3" d="M32 3 54 12 61 32 54 52 32 61 10 52 3 32 10 12Z"/>
+  <path fill="none" stroke="#7953bb" stroke-width="2" d="m32 9 17 7 6 16-6 16-17 7-17-7-6-16 6-16Z"/>
+  <path fill="#6943a6" stroke="#d6abff" stroke-width="1.5" stroke-linejoin="round" d="M32 11 39 24 49 28 53 39l-12-3-9 13-9-13-12 3 4-11 10-4z"/>
+  <path fill="#151537" d="m32 18 8 13-8 12-8-12z"/>
+  <g fill="none" stroke="#96f3ff" stroke-width="1.25">
+    <ellipse cx="32" cy="31" rx="11" ry="3.3" transform="rotate(27 32 31)"/>
+    <ellipse cx="32" cy="31" rx="11" ry="3.3" transform="rotate(-27 32 31)"/>
+  </g>
+  <path fill="#82e9ff" d="m32 25 4 6-4 7-4-7z"/>
+  <path fill="#f4deff" d="m32 28 2 3-2 3-2-3z"/>
+  <path fill="#c8a5ff" d="m15 31 6-2-4 4zm34 0-6-2 4 4z"/>
+  <path stroke="#a595ff" stroke-width="2.2" stroke-linecap="round" d="M28 45v3m8-3v3m-4 1v4"/>
+</svg>
