@@ -274,6 +274,9 @@
       $('home-gems').title = gems.toLocaleString();
       const release = $('update-time');
       const wallTime = game.now();
+      const computerPending = AG.COMPUTER_UPDATE_RELEASE_AT === null || wallTime < AG.COMPUTER_UPDATE_RELEASE_AT;
+      $('computer-update-banner').hidden = !computerPending;
+      $('christmas-update-banner').hidden = computerPending;
       const christmasLive = AG.snowSeason(wallTime);
       const target = christmasLive ? AG.SNOW_END : AG.SNOW_START;
       const datetime = new Date(target).toISOString();

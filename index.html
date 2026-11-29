@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=computer-update">
-  <script defer src="js/data.js?v=native-ultimates"></script>
+  <link rel="stylesheet" href="css/style.css?v=computer-soon">
+  <script defer src="js/data.js?v=computer-soon"></script>
   <script defer src="js/game.js?v=native-ultimates"></script>
   <script defer src="js/expansion.js?v=native-ultimates"></script>
   <script defer src="js/quests.js?v=computer-update"></script>
@@ -15,7 +15,7 @@
   <script defer src="js/armory.js?v=native-ultimates"></script>
   <script defer src="js/changelog.js?v=native-ultimates"></script>
   <script defer src="js/save-storage.js?v=durable-save"></script>
-  <script defer src="js/main.js?v=native-ultimates"></script>
+  <script defer src="js/main.js?v=computer-soon"></script>
 </head>
 <body>
   <main class="console">
@@ -69,8 +69,8 @@
             </div>
           </div>
           <div class="home-events">
-          <aside class="update-banner computer-banner"><img class="menu-icon" src="new-icons/vector-icon-pack/Technology/Computer/Computer%20256.png" alt=""><strong>Computer Update</strong></aside>
-          <aside class="update-banner christmas-banner">
+          <aside id="computer-update-banner" class="update-banner computer-banner"><img class="menu-icon" src="new-icons/vector-icon-pack/Technology/Computer/Computer%20256.png" alt=""><div><strong>Computer Update</strong><small class="computer-status">Soon</small></div></aside>
+          <aside id="christmas-update-banner" class="update-banner christmas-banner" hidden>
             <img class="menu-icon" src="new-icons/vector-icon-pack/Holiday/Christmas%20Tree/Christmas%20Tree%20256.png" alt="">
             <div><strong>Christmas Event</strong><time id="update-time" datetime="2026-12-01T00:00:00+11:00">Starts 1 December</time></div>
             <img class="christmas-sprig" src="new-icons/vector-icon-pack/Holiday/Holly/Holly%20256.png" alt="">
