@@ -430,17 +430,12 @@
     }
 
     tickBoosts(dt) {
-      const run = this.run;
-      const regen = run.boosts.coreRegen?.[0] ?? 0;
-      if (regen > 0) this.repair(4 * Math.min(dt, regen), false);
-      const wasBoosted = this.boostCount('snowflake');
       for (const [type, timers] of Object.entries(this.run.boosts)) {
         if (type === 'shield' && this.run.boosts.fortress?.length) continue;
         const remaining = timers.reduce((sum, time) => sum + time, 0) - dt;
         if (remaining > 1e-8) this.run.boosts[type] = [remaining];
         else delete this.run.boosts[type];
       }
-      if (wasBoosted && !this.boostCount('snowflake')) run.player.hp = Math.min(run.player.hp, this.maxHull());
     }
 
     boostCount(type) {
@@ -455,19 +450,15 @@
       return this.random() < chance * this.lootLuck();
     }
 
-    snowflakeMultiplier() {
-      return 1 + .05 * this.boostCount('snowflake');
-    }
-
     projectileSpeed() {
-      return (1 + .2 * this.boostCount('candyCane')) * this.snowflakeMultiplier();
+      return 1 + .2 * this.boostCount('candyCane');
     }
 
     shotDamage(includeNose = true, includeTestDamage = true) {
       const run = this.run;
       if (includeTestDamage && this.testing && run.testDamage != null) return run.testDamage;
       return Math.min(Number.MAX_SAFE_INTEGER,
-        (run.ship.damage * this.snowmanMultiplier() + (includeNose ? this.upgradeEffects().damage : 0)) * 2 ** this.boostCount('doubleDamage') * this.snowflakeMultiplier());
+        (run.ship.damage * this.snowmanMultiplier() + (includeNose ? this.upgradeEffects().damage : 0)) * 2 ** this.boostCount('doubleDamage'));
     }
 
     upgradeEffects(ship, mounts = (ship ? this.profile.loadouts[ship] : this.run?.loadout ?? this.profile.loadouts[this.profile.ship]) ?? {}) {
@@ -565,23 +556,6 @@
       return stock;
     }
 
-    merchantRestockPrice(now = this.now()) {
-      const saved = this.profile.merchantRestocks;
-      const used = saved?.hour === Math.floor(now / 3600000) ? saved.used : 0;
-      return used >= 3 ? null : 250 * 2 ** used;
-    }
-
-    buyMerchantRestock(quotedPrice) {
-      const now = this.now();
-      const price = this.merchantRestockPrice(now);
-      if (!this.canVisitBase() || this.run?.practice || price === null || price !== quotedPrice || this.credits < price) return false;
-      this.profile.credits -= price;
-      this.profile.merchantRestocks = { hour: Math.floor(now / 3600000), used: Math.log2(price / 250) + 1 };
-      this.profile.merchant = null;
-      this.merchantStock(now);
-      return true;
-    }
-
     resetMerchant() {
       if (!this.testing) return false;
       this.profile.merchant = null;
@@ -627,28 +601,19 @@
       return true;
     }
 
-    trailWait(id) {
-      return Math.max(0, (this.profile.trailRestocks[id] ?? 0) - this.now());
-    }
-
-    recordTrailPurchase(id) {
-      this.profile.trailRestocks[id] = this.now() + 900000;
-      return this.grantItem(id);
-    }
-
     premiumTrailPrice(id) {
       return this.gemPurchasePrice('trail:' + id, AG.TRAILS[id]?.gemPrice);
     }
 
     canBuyPremiumTrail(id) {
       return Boolean(AG.TRAILS[id]?.gemPrice && AG.trailsActive(this.now()) && this.canVisitBase() &&
-        !this.run?.practice && !this.trailWait(id) && this.profile.gems >= this.premiumTrailPrice(id) && Number.isSafeInteger(this.itemCount(id) + 1));
+        !this.run?.practice && this.profile.gems >= this.premiumTrailPrice(id) && Number.isSafeInteger(this.itemCount(id) + 1));
     }
 
     buyPremiumTrail(id, quotedPrice = this.premiumTrailPrice(id)) {
       if (!this.canBuyPremiumTrail(id) || quotedPrice !== this.premiumTrailPrice(id)) return false;
       this.payGems('trail:' + id, quotedPrice);
-      return this.recordTrailPurchase(id);
+      return this.grantItem(id);
     }
 
     premiumUpgradePrice(id) {
@@ -674,15 +639,9 @@
     }
 
     buyMerchant(id) {
-      const isRocketTrail = id === 'rocketTrail';
-      const price = isRocketTrail ? AG.TRAILS[id].creditPrice : AG.merchantCatalog(this.now())[id];
+      const price = AG.merchantCatalog(this.now())[id];
       if (!this.canVisitBase() || this.run?.practice || !Number.isInteger(price) || this.credits < price ||
           !Number.isSafeInteger(this.itemCount(id) + 1)) return false;
-      if (isRocketTrail) {
-        if (!AG.trailsActive(this.now()) || this.trailWait(id)) return false;
-        this.profile.credits -= price;
-        return this.recordTrailPurchase(id);
-      }
       const stock = this.merchantStock();
       if (!stock.ids.includes(id) || stock.sold.includes(id)) return false;
       stock.sold.push(id);
@@ -872,11 +831,11 @@
     }
 
     canUseBoost(type) {
-      if (type === 'alienSerum' || type === 'energyCore' || type === 'snowflake') {
+      if (type === 'alienSerum' || type === 'energyCore') {
         const run = this.run;
         if (!run || run.practice || run.player.hp <= 0 || !this.itemCount(type)) return false;
         return type === 'alienSerum' ? this.state === 'playing' :
-          ['playing', 'intermission'].includes(this.state);
+          ['playing', 'intermission'].includes(this.state) && run.energy < run.energyCap;
       }
       return Boolean(BOOSTS[type] && this.run && !this.run.practice && !this.canVisitBase() && this.run.player.hp > 0 && this.profile.boosts[type] &&
         (!BOOSTS[type].repair || this.run.player.hp < this.maxHull()) &&
@@ -891,15 +850,10 @@
         this.notify('upgrade', this.run.serumAim ? 'Select an enemy to use Alien Mind Serum' : 'Alien Mind Serum cancelled');
         return true;
       }
-      if (type === 'energyCore' || type === 'snowflake') {
-        this.profile.materials[type]--;
-        const effect = type === 'energyCore' ? 'coreRegen' : 'snowflake';
-        const hull = this.maxHull();
-        this.run.boosts[effect] = [(this.run.boosts[effect]?.[0] ?? 0) + (type === 'energyCore' ? 15 : 5)];
-        if (type === 'energyCore') {
-          this.run.energy = this.run.energyCap;
-          this.tryEnergyOverdrive();
-        } else this.run.player.hp += this.maxHull() - hull;
+      if (type === 'energyCore') {
+        this.profile.materials.energyCore--;
+        this.run.energy = this.run.energyCap;
+        this.tryEnergyOverdrive();
         this.recordQuest('boosts');
         this.save();
         return true;
@@ -1119,7 +1073,7 @@
       player.invulnerable -= dt;
       if (this.laserActive()) return;
       const effects = this.upgradeEffects();
-      const speed = this.run.ship.speed * this.snowmanMultiplier() * effects.speed * (1 + .4 * this.overdriveStacks()) * this.snowflakeMultiplier();
+      const speed = this.run.ship.speed * this.snowmanMultiplier() * effects.speed * (1 + .4 * this.overdriveStacks());
       const vertical = effects.vertical;
       const verticalBoost = 1 + Math.max(0, effects.vectors - 1) * .2;
       let x = 0;
@@ -1220,7 +1174,7 @@
             size: enemyRounds ? 6 : 5, damage, color: ship.color, enemyRound: enemyRounds });
         }
         player.fireIn = Math.max(.055,
-          ship.delay * barrelDelay / (this.snowmanMultiplier() * this.snowflakeMultiplier()) * .52 ** this.boostCount('rapidFire') * .68 ** this.overdriveStacks());
+          ship.delay * barrelDelay / this.snowmanMultiplier() * .52 ** this.boostCount('rapidFire') * .68 ** this.overdriveStacks());
         this.notify('fire');
       }
 
@@ -1366,9 +1320,9 @@
       const baseDamage = run.ship.donorDamage ?? run.ship.damage;
       for (const mount of mounts) {
         const x = run.player.x + (mount === 'leftWing' ? -22 : 22);
-        run.slimeShots.push({ x, y: run.player.y - 13, vx: 0, vy: -1, size: 6, damage: baseDamage >= 4 ? .75 * baseDamage * this.snowflakeMultiplier() : 0 });
+        run.slimeShots.push({ x, y: run.player.y - 13, vx: 0, vy: -1, size: 6, damage: baseDamage >= 4 ? .75 * baseDamage : 0 });
       }
-      run.slimeIn = 2 / this.snowflakeMultiplier();
+      run.slimeIn = 2;
     }
 
     updateSlime(dt) {
@@ -1453,7 +1407,7 @@
       run.missiles.push({ x, y: y - 14, angle: Math.atan2(target.y - y + 14, target.x - x),
         range: Math.hypot(target.x - x, target.y - y + 14), kind, target,
         size: 6, life: 3.5, damage: this.shotDamage() * (kind === 'homing' ? 3 : 2) });
-      run.missileIn = (kind === 'homing' ? 1.35 : 1.65) / this.snowflakeMultiplier();
+      run.missileIn = kind === 'homing' ? 1.35 : 1.65;
       this.notify('missile');
     }
 
@@ -1595,7 +1549,7 @@
             run.energy + 1e-8 < spec.energy) return;
         run.energy = Math.max(0, run.energy - spec.energy);
         const rateBoost = AG.balanceActive() ? Math.min(4, .52 ** -this.boostCount('rapidFire')) : 1;
-        run.barrage = { elapsed: 0, emitted: 0, shots: Math.round(spec.shots * rateBoost * this.snowflakeMultiplier()), arcDegrees: AG.balanceActive() ? 80 : spec.arcDegrees };
+        run.barrage = { elapsed: 0, emitted: 0, shots: Math.round(spec.shots * rateBoost), arcDegrees: AG.balanceActive() ? 80 : spec.arcDegrees };
         this.notify('upgrade', spec.name + ' active');
       }
       const barrage = run.barrage;
@@ -1737,7 +1691,7 @@
       const run = this.run;
       const ability = run.ship.ability;
       if (ability && damage > 0 && !run.aegisShield && run.aegisCooldown === 0) {
-        run.aegisShield = AG.aegisCapacity(run.ship) * this.snowflakeMultiplier();
+        run.aegisShield = AG.aegisCapacity(run.ship);
         this.notify('upgrade', ability.name + ' active');
       }
       if (run.aegisShield > 0) {
@@ -1835,7 +1789,7 @@
     }
 
     maxHull() {
-      return this.run.ship.hull * this.snowmanMultiplier() * this.snowflakeMultiplier();
+      return this.run.ship.hull * this.snowmanMultiplier();
     }
 
     startSnowfall() {

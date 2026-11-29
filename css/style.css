@@ -771,14 +771,3 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
   .home .christmas-sprig, .home .christmas-cane { display: none; }
   .home .quest-panel { width: min(320px, calc(100vw - 46px)); }
 }
-
-.inventory-context { pointer-events: auto; width: max-content; max-width: calc(100vw - 8px); max-height: calc(100dvh - 8px); overflow: auto; }
-.inventory-context > div { margin-top: 8px; }
-.inventory-context input { width: 8ch; }
-.craft-bank { min-width: 0; }
-.craft-tabs { flex-wrap: wrap; margin-bottom: 6px; }
-.craft-tabs button { padding-inline: 8px; }
-.recipe-card, .recipe-card.alien-recipe { border-color: var(--recipe-rarity, var(--line)); }
-.panel:has(.craft-layout[data-match]) { border-color: var(--craft-aura); box-shadow: inset 0 0 28px color-mix(in srgb, var(--craft-aura) 28%, transparent), 0 0 30px color-mix(in srgb, var(--craft-aura) 45%, transparent); }
-.workshop-banner { background: #22233c; border-color: #aa98f6; color: #e7ddff; }
-.workshop-banner[hidden] { display: none; }

@@ -67,7 +67,7 @@
     const item = ITEMS[id];
     if (item.alien) return item.hull + ' hull · ' + Math.round(item.speed) + ' speed · ' + item.damage +
       ' damage · ' + item.engines + (item.engines === 1 ? ' engine' : ' engines') + ' · ' + AG.energyCapacity(item) + '% energy';
-    if (!SHIPS[id]) return (item.description ?? '') + (AG.MATERIALS[id] && !AG.isFlightItem(id) ? ' Item can’t be put in a slot.' : '');
+    if (!SHIPS[id]) return item.description ?? '';
     const barrage = AG.contentActive() && !item.alien && item.barrage;
     return item.description + ' · ' + AG.energyCapacity(item) + '% energy' +
       (id === 'snowman' ? ' · Homing snowballs. Every 25th projectile launches a crystal that freezes the strongest enemy for 8 seconds. Hull, speed, damage and fire rate are 1.5× during snowfall.' : '') +
@@ -77,11 +77,6 @@
   let tooltip;
   let tooltipOwner;
   let tooltipId;
-  let openInventoryContext;
-  function closeInventoryContext() {
-    openInventoryContext?.();
-  }
-
   function hideTooltip() {
     tooltip?.remove();
     tooltip = null;
@@ -90,7 +85,6 @@
   }
 
   function showItemTooltip(node, id, x, y) {
-    if (openInventoryContext) return;
     if (tooltipOwner !== node || tooltipId !== id || !tooltip?.isConnected) {
       hideTooltip();
       tooltipOwner = node;
@@ -297,8 +291,6 @@
     const recipesAvailable = Object.entries(AG.RECIPES).filter(([, spec]) => (!spec.available || spec.available(game)) && (spec.event || AG.contentActive()));
     const parts = new Set(recipesAvailable.flatMap(([, recipe]) => recipe.pattern ?? recipe.ingredients));
     const choices = [...game.profile.unlocked, ...parts].filter(id => ITEMS[id] && available(id));
-    const category = state.ingredientTab ?? 'items';
-    const categoryFor = id => SHIPS[id] ? 'ships' : UPGRADES[id] ? 'upgrades' : 'items';
     const grid = element('div', '', 'craft-grid');
     const ingredients = element('div', '', 'ingredient-bank');
     const missing = state.missing ??= [];
@@ -325,7 +317,7 @@
       tile.addEventListener('drop', event => { event.preventDefault(); place(index, event.dataTransfer.getData('text/plain')); });
       grid.append(tile);
     });
-    for (const id of choices.filter(id => categoryFor(id) === category)) {
+    for (const id of choices) {
       const remaining = available(id) - state.grid.filter(item => item === id).length;
       const option = button('', () => { state.ingredient = state.ingredient === id ? '' : id; refresh(); }, { disabled: remaining <= 0 });
       option.setAttribute('aria-pressed', String(state.ingredient === id));
@@ -335,16 +327,7 @@
       ingredients.append(option);
     }
     const layout = element('div', '', 'craft-layout');
-    const bank = element('div', '', 'craft-bank');
-    const tabs = element('div', '', 'inventory-tabs craft-tabs');
-    for (const [id, label] of [['ships', 'Spaceships'], ['upgrades', 'Upgrades'], ['items', 'Items']]) {
-      const tab = button(label, () => { state.ingredientTab = id; state.ingredientScroll = 0; refresh(); });
-      tab.setAttribute('aria-pressed', String(category === id));
-      tabs.append(tab);
-    }
-    if (!ingredients.children.length) ingredients.append(element('p', 'No ingredients available in this tab.', 'panel-note'));
-    bank.append(tabs, ingredients);
-    layout.append(grid, bank);
+    layout.append(grid, ingredients);
     if (game.profile.bestPilotLevel >= 10) {
       const controls = element('div', '', 'recipe-autofill');
       const recipes = element('select');
@@ -397,19 +380,14 @@
     const label = recipe === 'ship' ? 'Consume ' + AG.itemName(state.grid[4]) + ' and craft Alien Ship' :
       recipe === 'mind' ? 'Craft Alien Mind' : recipe === 'serum' ? 'Craft Alien Mind Serum' :
         recipe === 'control' ? 'Add Mind Control' : recipe ? 'Craft ' + AG.RECIPES[recipe].name : 'Craft';
-    const { gems, credits } = AG.recipeCost(recipe);
-    if (recipe) {
-      const ship = recipe === 'control' ? game.controlRecipeShip(state.grid) : state.grid[4];
-      layout.dataset.match = '';
-      body.closest('.panel')?.style.setProperty('--craft-aura', RARITIES[recipeRarity(recipe, ship)]);
-    }
+    const gemCost = AG.RECIPES[recipe]?.gems ?? 0;
     const actions = element('div', '', 'home-actions');
-    actions.append(button(recipe ? label + ' · ' + recipeCostLabel(recipe) : label, () => {
+    actions.append(button(gemCost ? label + ' · ' + gemCost + ' Star Gems' : label, () => {
       const id = game.craft(state.grid);
       if (id) { state.grid.fill(''); state.missing = []; state.ingredient = ''; }
       state.result = id ? AG.itemName(id) + (recipe === 'control' ? ' gained Mind Control.' : ' added to Inventory.') : 'Check the ingredients in the grid.';
       refresh();
-    }, { primary: true, disabled: !recipe || game.profile.gems < gems || game.credits < credits }), button('Clear grid', () => {
+    }, { primary: true, disabled: !recipe || game.profile.gems < gemCost }), button('Clear grid', () => {
       state.grid.fill(''); state.missing = []; state.ingredient = ''; refresh();
     }));
     body.append(element('p', 'Drag an ingredient or select it and tap a slot. Tap a filled slot with nothing selected to clear it.', 'panel-note'),
@@ -431,16 +409,6 @@
     if (id && ITEMS[id]) result.append(graphic(id));
     result.append(copy);
     return result;
-  }
-
-  function recipeRarity(id, ship) {
-    const result = AG.RECIPES[id]?.output ?? ({ mind: 'alienMind', serum: 'alienSerum' })[id] ?? ship;
-    return ITEMS[result]?.rarity ?? 'common';
-  }
-
-  function recipeCostLabel(id) {
-    const { gems, credits } = AG.recipeCost(id);
-    return gems + ' Star Gems + ' + credits.toLocaleString() + ' Credits';
   }
 
   function renderRecipes(body, element, button, game, state, refresh) {
@@ -465,21 +433,16 @@
       serum: [['alienCell', 'Alien Cells ×8'], ['alienMind', 'Alien Mind ×1']],
       control: [[alienExample, 'Any Alien spaceship ×1'], ['alienSerum', 'Alien Mind Serum ×1'], ['alienMind', 'Alien Mind ×1']]
     };
-    const rank = id => Object.keys(RARITIES).indexOf(recipeRarity(id, id === 'control' ? alienExample : example));
-    const order = game.profile.bestPilotLevel >= 10 ? -1 : 1;
-    const recipes = Object.entries(AG.RECIPES).sort(([a], [b]) => order *
-      (rank(a) - rank(b) || AG.recipeCost(a).gems - AG.recipeCost(b).gems));
-    for (const [key, recipe] of recipes) {
+    for (const [key, recipe] of Object.entries(AG.RECIPES)) {
       if (recipe.available && !recipe.available(game)) continue;
       if (Boolean(recipe.event) !== (activeTab === 'event') || (!recipe.event && !AG.contentActive())) continue;
       const card = element('article', '', 'recipe-card');
-      card.style.setProperty('--recipe-rarity', RARITIES[recipeRarity(key, key === 'control' ? alienExample : example)]);
       card.append(element('h3', recipe.name));
       if (key === 'ship') {
         card.classList.add('alien-recipe');
         card.append(element('p', 'Enhanced ship · 1.1× donor stats', 'alien-recipe-label'));
       }
-      card.append(element('p', recipeCostLabel(key), 'panel-note'));
+      if (recipe.gems) card.append(element('p', recipe.gems + ' Star Gems', 'panel-note'));
       if (recipe.pattern) {
         const grid = element('div', '', 'craft-grid recipe-grid');
         for (const id of recipe.pattern) {
@@ -699,84 +662,34 @@
     const cards = element('div', '', 'cards armory-cards');
     const tiles = element('div', '', 'inventory-tiles');
     const eventTiles = element('div', '', 'inventory-tiles');
+    const details = element('div', '', 'inventory-actions');
     const tileChoices = new Map();
-    closeInventoryContext();
 
-    function inventoryContext(tile, id, action, x, y) {
-      if (!action) return;
-      closeInventoryContext();
+    details.hidden = true;
+    function selectTile(id, toggle = false) {
+      const choice = tileChoices.get(id);
+      if (!choice) return;
       hideTooltip();
-      const menu = element('div', '', 'item-tooltip inventory-context');
-      menu.setAttribute('role', 'group');
-      menu.setAttribute('aria-label', AG.itemName(id) + ' actions');
-      menu.style.setProperty('--rarity', RARITIES[ITEMS[id].rarity ?? 'common']);
-      menu.append(element('strong', AG.itemName(id)), element('small', titleCase(ITEMS[id].rarity ?? 'common')), action);
-      document.body.append(menu);
-      menu.style.left = Math.max(4, Math.min(x, innerWidth - menu.offsetWidth - 4)) + 'px';
-        const anchor = tile.getBoundingClientRect();
-      const top = y + menu.offsetHeight <= innerHeight - 4 ? y : anchor.top - menu.offsetHeight - 4;
-      menu.style.top = Math.max(4, top) + 'px';
-      tile.setAttribute('aria-expanded', 'true');
-      const listeners = new AbortController();
-      openInventoryContext = () => {
-        listeners.abort();
-        menu.remove();
-        tile.setAttribute('aria-expanded', 'false');
-        openInventoryContext = null;
-      };
-      document.addEventListener('pointerdown', event => {
-        if (!menu.contains(event.target)) closeInventoryContext();
-      }, { signal: listeners.signal });
-      document.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        closeInventoryContext();
-        tile.focus({ preventScroll: true });
-      }, { capture: true, signal: listeners.signal });
-      menu.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
-    }
-
-    function trailPurchase(id, quote, canBuy, buy, label) {
-      let price = quote();
-      const control = button('', () => {
-        if (buy(price)) state.result = AG.itemName(id) + ' acquired.';
-        refresh();
-      });
-      function update() {
-        price = quote();
-        const wait = game.trailWait(id);
-        control.disabled = Boolean(wait) || !canBuy();
-        control.textContent = wait ? 'Restocks in ' + premiumTime(wait) : label(price);
+      const closing = toggle && Object.hasOwn(CRATES, id) && state.selectedItem === id && state.showItemDetails;
+      state.selectedItem = closing ? null : id;
+      state.showItemDetails = Boolean(choice.action) && !closing;
+      details.hidden = !state.showItemDetails;
+      for (const [key, entry] of tileChoices) {
+        entry.tile.setAttribute('aria-pressed', String(key === state.selectedItem));
+        if (Object.hasOwn(CRATES, key)) entry.tile.setAttribute('aria-expanded', String(key === id && state.showItemDetails));
       }
-      update();
-      const timer = setInterval(() => {
-        if (control.isConnected) update();
-        else clearInterval(timer);
-      }, 1000);
-      return control;
+      details.replaceChildren(...(state.showItemDetails ? [choice.action] : []));
     }
 
     function tileCard(id, action, count, doubleClick) {
       const item = ITEMS[id];
       const rarity = item.rarity ?? 'common';
-      function showActions(event) {
-        const box = tile.getBoundingClientRect();
-        inventoryContext(tile, id, action, event.clientX || box.left, box.bottom + 4);
-      }
-      const tile = button('', event => {
-        state.selectedItem = state.selectedItem === id ? '' : id;
-        for (const [key, entry] of tileChoices) entry.tile.setAttribute('aria-pressed', String(key === state.selectedItem));
-        if (!Object.hasOwn(CRATES, id) || event.pointerType === 'touch' || event.detail === 0) showActions(event);
+      const tile = button('', () => {
+        if (id === 'alienToken') action?.click();
+        else selectTile(id, !doubleClick);
       });
       if (doubleClick) tile.addEventListener('dblclick', doubleClick);
-      if (action) {
-        tile.setAttribute('aria-expanded', 'false');
-        tile.addEventListener('contextmenu', event => { event.preventDefault(); showActions(event); });
-        tile.addEventListener('keydown', event => {
-          if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) { event.preventDefault(); showActions(event); }
-        });
-      }
+      if (Object.hasOwn(CRATES, id)) tile.setAttribute('aria-expanded', 'false');
       tile.className = 'inventory-tile';
       tile.style.setProperty('--rarity', RARITIES[rarity]);
       decorateRarity(tile, item);
@@ -835,23 +748,10 @@
         clock.textContent = 'Restock in ' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
         return seconds;
       };
-      const restock = button('', () => {
-        if (game.buyMerchantRestock(restockPrice)) state.result = 'Merchant restocked.';
-        refresh();
-      });
-      let restockPrice;
-      function updateRestock() {
-        restockPrice = game.merchantRestockPrice();
-        restock.textContent = restockPrice === null ? 'Restock limit reached · Resets next hour' :
-          'Restock · ' + AG.formatCurrency(restockPrice) + ' Credits';
-        restock.disabled = !base || restockPrice === null || game.credits < restockPrice;
-      }
       updateStockClock();
-      updateRestock();
-      body.append(clock, restock);
+      body.append(clock);
       const timer = setInterval(() => {
         if (!clock.isConnected) { clearInterval(timer); return; }
-        updateRestock();
         if (!updateStockClock()) { clearInterval(timer); refresh(); }
       }, 1000);
       for (const id of stock.ids) {
@@ -861,12 +761,6 @@
           if (game.buyMerchant(id)) state.result = ITEMS[id].name + ' purchased.';
           refresh();
         }, { disabled: sold || !base || game.credits < price }));
-      }
-      if (AG.trailsActive(game.now())) {
-        const id = 'rocketTrail';
-        const price = AG.TRAILS[id].creditPrice;
-        card(id, ITEMS[id].description, trailPurchase(id, () => price, () => base && game.credits >= price,
-          () => game.buyMerchant(id), value => AG.formatCurrency(value) + ' Credits'));
       }
       body.append(cards);
       footer();
@@ -905,13 +799,24 @@
         body.append(element('p', 'Alien Token active until ' + expires + ' Melbourne time. Free options reset at midnight.', 'panel-note'));
       }
       const options = element('div', '', 'inventory-tabs');
-      for (const [id, name] of [['flagship', 'Deals'], ['crates', 'Crates']]) {
+      for (const [id, name] of [['ships', 'Spaceships'], ['crates', 'Star Gem crates'], ['flagship', 'Premium Shop']]) {
         const tab = menuIcon(button(name, () => { state.shopTab = id; refresh(); }), id);
         tab.setAttribute('aria-pressed', String(state.shopTab === id));
         options.append(tab);
       }
       body.append(options, element('p', AG.formatCurrency(game.credits) + ' Credits · ' + AG.formatCurrency(profile.gems) + ' Star Gems', 'panel-note'));
-      if (state.shopTab === 'flagship') {
+      if (state.shopTab === 'ships') {
+        for (const id of Object.keys(AG.BASE_SHIPS).filter(id => Number.isFinite(SHIPS[id].price)).sort((a, b) => shipRank(b) - shipRank(a))) {
+          const ship = SHIPS[id];
+          if (!ship.price && game.shipCount(id)) continue;
+          const owned = profile.unlocked.includes(id);
+          card(id, ship.description, button(owned ? 'Owned' : ship.price ? AG.formatCurrency(ship.price) + ' Credits' : 'Reclaim Scout', () => {
+            game.unlockShip(id);
+            refresh();
+          }, { disabled: !game.canUnlockShip(id) }));
+        }
+        body.append(cards);
+      } else if (state.shopTab === 'flagship') {
         const shipGroup = element('section', '', 'supernova-shop');
         const ship = SHIPS.supernova;
         const ability = ship.ability;
@@ -933,7 +838,7 @@
         savings.value = Math.min(profile.gems, savings.max);
         savings.setAttribute('aria-label', 'Star Gems saved toward next Supernova');
         const buy = button((Number.isSafeInteger(price) ? gemLabel(price) : 'Maximum price'), () => {
-          if (game.unlockFlagship('supernova', price)) state.result = 'Supernova acquired. Equip it in Inventory.';
+          if (game.unlockFlagship('supernova', price)) state.result = 'Supernova acquired. Equip it in the Hangar.';
           refresh();
         }, { primary: true, disabled: !game.canUnlockFlagship('supernova') });
         const wait = element('p');
@@ -1002,8 +907,11 @@
           trailTitle.id = 'premium-trails-title';
           trailShop.setAttribute('aria-labelledby', trailTitle.id);
           for (const id of ['bubbleTrail', 'rainbowTrail']) {
-            card(id, AG.TRAILS[id].description, trailPurchase(id, () => game.premiumTrailPrice(id),
-              () => game.canBuyPremiumTrail(id), price => game.buyPremiumTrail(id, price), gemLabel), game.itemCount(id));
+            const price = game.premiumTrailPrice(id);
+            card(id, AG.TRAILS[id].description, button(gemLabel(price), () => {
+              if (game.buyPremiumTrail(id, price)) state.result = AG.itemName(id) + ' acquired.';
+              refresh();
+            }, { disabled: !game.canBuyPremiumTrail(id) }), game.itemCount(id));
           }
           trailShop.append(trailTitle, cards);
           body.append(trailShop);
@@ -1048,24 +956,13 @@
       }
       if (state.shopTab === 'crates' && !AG.contentActive()) body.append(cards);
       footer();
-    } else if (kind === 'hangar') {
-        for (const id of Object.keys(AG.BASE_SHIPS).filter(id => Number.isFinite(SHIPS[id].price)).sort((a, b) => shipRank(b) - shipRank(a))) {
-          const ship = SHIPS[id];
-          if (!ship.price && game.shipCount(id)) continue;
-          const owned = profile.unlocked.includes(id);
-          card(id, ship.description, button(owned ? 'Owned' : ship.price ? AG.formatCurrency(ship.price) + ' Credits' : 'Reclaim Scout', () => {
-            game.unlockShip(id);
-            refresh();
-          }, { disabled: !game.canUnlockShip(id) }));
-        }
-        body.append(cards);
-        footer();
-    } else if (kind === 'inventory') {
-      const tab = state.inventoryTab;
-      {
+    } else if (kind === 'inventory' || kind === 'hangar') {
+      const inventory = kind === 'inventory';
+      const tab = inventory ? state.inventoryTab : 'ships';
+      if (inventory) {
         const tabs = element('div', '', 'inventory-tabs');
         for (const [id, label] of [['ships', 'Spaceships'], ['upgrades', 'Upgrades'], ['boosts', 'Boosts'], ['items', 'Items'], ['crates', 'Crates'], ...(AG.trailsActive(game.now()) ? [['trails', 'Trails']] : [])]) {
-          const control = menuIcon(button(label, () => { state.inventoryTab = id; state.selectedItem = ''; refresh(); }), id);
+          const control = menuIcon(button(label, () => { state.inventoryTab = id; refresh(); }), id);
           control.setAttribute('aria-pressed', String(tab === id));
           tabs.append(control);
         }
@@ -1077,15 +974,9 @@
           const equipped = profile.ship === id;
           const ship = SHIPS[id];
           const info = tooltipText(id) + (ship.ability ? ' · ' + ship.ability.name : '');
-          const controls = element('div', '', 'home-actions');
-          function equip() {
-            if (!game.equip(id)) return;
-            game.notify('ship-equipped', id);
-            refresh();
-          }
-          controls.append(button(equipped ? 'Equipped' : 'Equip', equip, { disabled: equipped || !base }),
-            button('Configure', () => open('outfit', { ship: id }), { disabled: !base }));
-          card(id, info, controls, game.shipCount(id), () => { if (!equipped) equip(); });
+          card(id, info, button(equipped ? 'Equipped' : 'Equip', () => {
+            game.equip(id); refresh();
+          }, { disabled: equipped || !base }), inventory || game.shipCount(id) > 1 ? game.shipCount(id) : 0);
         }
       } else if (tab === 'upgrades') {
         for (const id of sortItems(UPGRADES, part => (part.damage ?? part.speed ?? 0))) {
@@ -1108,7 +999,7 @@
       } else if (tab === 'boosts' || tab === 'items') {
         const assigned = element('div', '', 'boost-assign');
         profile.boostSlots.forEach((id, i) => {
-          const slot = button('', () => { if (state.selectedItem) assign(state.selectedItem); });
+          const slot = button('', () => { if (AG.isFlightItem(state.selectedItem)) assign(state.selectedItem); });
           slot.setAttribute('aria-label', 'Flight item slot ' + (i + 1));
           const unlocked = game.boostSlotOpen(i);
           slot.disabled = !unlocked;
@@ -1120,8 +1011,7 @@
           } else if (id) slot.append(graphic(id));
           slot.append(element('small', 'Level ' + [1, 5, 10][i]));
           function assign(type) {
-            if (!game.boostSlotOpen(i)) return;
-            if (type && (!AG.isFlightItem(type) || !game.itemCount(type))) { state.result = 'Item can’t be put in a slot.'; refresh(); return; }
+            if (!game.boostSlotOpen(i) || (type && (!AG.isFlightItem(type) || !game.itemCount(type)))) return;
             profile.boostSlots[i] = type;
             game.save();
             refresh();
@@ -1131,7 +1021,7 @@
           slot.addEventListener('drop', event => {
             event.preventDefault();
             const type = event.dataTransfer.getData('text/plain');
-            if (type) assign(type);
+            if (AG.isFlightItem(type)) assign(type);
           });
           assigned.append(slot);
         });
@@ -1157,7 +1047,6 @@
             dialog.addEventListener('close', () => dialog.remove(), { once: true });
             dialog.showModal();
           }, { disabled: !base });
-          if (!action && !AG.isFlightItem(id)) action = element('p', 'Item can’t be put in a slot.');
           card(id, ITEMS[id].description, action, profile.materials[id]);
           if (id.startsWith('alien')) eventTiles.append(tileChoices.get(id).tile);
         }
@@ -1188,7 +1077,6 @@
 
           const controls = element('div', '', 'crate-batch-controls');
           controls.append(button('Open 1', () => openBatch(1)),
-            button('Open 4', () => openBatch(4), { disabled: limit < 4 }),
             button('Open 10', () => openBatch(10), { disabled: limit < 10 }));
           if (game.testing || game.adminUnlocked) {
             const quantity = element('input');
@@ -1201,18 +1089,19 @@
             controls.append(quantity, button('Open', () => openBatch(quantity.valueAsNumber), { primary: true }),
               button('Open all', () => openBatch(limit)));
           }
-          card(id, '', controls, count);
+          card(id, '', controls, count, isBundle ? () => openBatch(1) : undefined);
         }
       }
-      {
+      if (inventory) {
         const shell = element('div', '', 'inventory-shell');
         const scroll = element('div', '', 'inventory-scroll');
         scroll.setAttribute('aria-label', 'Collected ' + tab);
         if (tileChoices.size) {
           if (tiles.children.length) scroll.append(tiles);
           if (eventTiles.children.length) scroll.append(element('h3', 'Event', 'inventory-subsection'), eventTiles);
-          shell.append(scroll);
+          shell.append(scroll, details);
           body.append(shell);
+          if (state.selectedItem !== 'alienToken' && tileChoices.has(state.selectedItem) && state.showItemDetails) selectTile(state.selectedItem);
           const positions = state.inventoryScroll ??= {};
           scroll.scrollTop = positions[tab] ?? 0;
           scroll.addEventListener('scroll', () => { positions[tab] = scroll.scrollTop; });
@@ -1220,6 +1109,9 @@
           shell.append(element('p', 'No ' + tab + ' collected yet.', 'panel-note'));
           body.append(shell);
         }
+      } else {
+        if (!cards.children.length) cards.append(element('p', 'No ships collected yet.', 'panel-note'));
+        body.append(cards);
       }
       
       footer();
@@ -1353,5 +1245,5 @@
       body.prepend(feedback);
     }
   }
-  Object.assign(AG, { renderArmory, closeInventoryContext, itemGraphic: graphic, menuIcon, hideItemTooltip: hideTooltip, showItemTooltip });
+  Object.assign(AG, { renderArmory, itemGraphic: graphic, menuIcon, hideItemTooltip: hideTooltip, showItemTooltip });
 })();

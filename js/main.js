@@ -18,7 +18,7 @@
   let panelKind = '';
   let returnFocus = $('launch');
   let tutorialIndex = 0;
-  const armory = { inventoryTab: 'ships', shopTab: 'flagship', result: '', part: '', ship: '', ingredient: '', grid: Array(9).fill('') };
+  const armory = { inventoryTab: 'ships', shopTab: 'ships', result: '', part: '', ship: '', ingredient: '', grid: Array(9).fill('') };
   const armoryPanels = ['hangar', 'shop', 'inventory', 'outfit', 'craft', 'recipes', 'merchant', 'shipPicker', 'autoBoost'];
   const panelHistory = [];
   let mindAim = false;
@@ -52,7 +52,7 @@
     ['Skip reinforcements', 'Skip Wave advances to the next wave and enemies already on the field stay in play. Auto Skip waits for 60% to spawn. Boss waves must be cleared.'],
     ['Level up and resupply', 'Earn pilot XP from combat. At level 5, spend Credits on repairs and rapid fire between cleared waves.'],
     ['Use your inventory', 'Fly into drops to store them. Between runs, open Inventory for boosts or Ship Loadout for upgrades.'],
-    ['Fly the Falcon', 'Spend Credits on the Falcon, or use Star Gems for a crate. Equip ships in Inventory. Both menus are available before or after a run.']
+    ['Fly the Falcon', 'Spend Credits on the Falcon, or use Star Gems for a crate. Equip ships in the Hangar. Both menus are available before or after a run.']
   ];
 
   function setText(element, text) {
@@ -63,10 +63,7 @@
   function sideNotice(title, value, graphic) {
     const node = element('div', '', 'side-notice');
     const label = element('div');
-    const message = element('small');
-    message.append(value);
-    if (title) label.append(element('strong', title));
-    label.append(message);
+    label.append(element('strong', title), element('small', value));
     if (graphic) node.append(graphic);
     node.append(label);
     $('side-notices').append(node);
@@ -84,13 +81,6 @@
       const category = AG.SHIPS[value] ? 'ship' : AG.UPGRADES[value] ? 'upgrade' :
         AG.CRATES[value] ? 'crate' : AG.BOOSTS[value] ? 'boost' : 'item';
       sideNotice('New ' + category, AG.itemName(value), AG.itemGraphic(value, false));
-    }
-    if (type === 'ship-equipped') {
-      const label = element('span');
-      const name = element('b', AG.itemName(value));
-      name.style.color = AG.RARITIES[AG.SHIPS[value].rarity];
-      label.append(name, ' equipped');
-      sideNotice('', label);
     }
     if (type === 'milestone') sideNotice('Wave milestone', value);
     if (type === 'loot') {
@@ -260,8 +250,6 @@
       $('home-gems').title = gems.toLocaleString();
       const release = $('update-time');
       const wallTime = game.now();
-      const workshop = $('workshop-banner');
-      workshop.hidden = wallTime < AG.WORKSHOP_START || wallTime >= AG.WORKSHOP_START + 2 * 86400000;
       const christmasLive = AG.snowSeason(wallTime);
       const target = christmasLive ? AG.SNOW_END : AG.SNOW_START;
       const datetime = new Date(target).toISOString();
@@ -505,7 +493,6 @@
   }
 
   function dismiss() {
-    AG.closeInventoryContext();
     const kind = panelKind;
     mindAim = false;
     if (kind === 'craft') { armory.grid.fill(''); armory.missing = []; armory.ingredient = ''; armory.ingredientScroll = 0; }
@@ -545,7 +532,6 @@
   }
 
   function closePanel() {
-    AG.closeInventoryContext();
     AG.hideItemTooltip();
     panelKind = '';
     panel.hidden = true;
@@ -625,8 +611,6 @@
     overlay.hidden = panel.hidden = false;
     $('home').hidden = true;
     note.hidden = true;
-    AG.closeInventoryContext();
-    panel.style.removeProperty('--craft-aura');
     body.replaceChildren();
     const title = $('panel-title');
     if (panelKind === 'rewards') {
@@ -658,7 +642,7 @@
           () => tutorialIndex === tutorial.length - 1 ? dismiss() : showSlide(tutorialIndex + 1), { primary: true }));
       body.append(slide, nav);
     } else if (armoryPanels.includes(panelKind)) {
-      const titles = { hangar: 'Spaceship Shop', shop: 'Premium Shop', inventory: 'Inventory', outfit: 'Ship Loadout', craft: 'Crafting', recipes: 'Recipes', shipPicker: 'Select a ship', merchant: 'Merchant', autoBoost: AG.itemName(armory.relayItem ?? 'boostRelay') };
+      const titles = { hangar: 'Hangar', shop: 'Shop', inventory: 'Inventory', outfit: 'Ship Loadout', craft: 'Crafting', recipes: 'Recipes', shipPicker: 'Select a ship', merchant: 'Merchant', autoBoost: AG.itemName(armory.relayItem ?? 'boostRelay') };
       setText(title, titles[panelKind]);
       AG.renderArmory({ kind: panelKind, state: armory, game, body, button, element, dismiss,
         open: navigate, refresh: () => drawPanel(true) });
@@ -857,7 +841,7 @@
   $('admin').addEventListener('click', openAdmin);
   function openInventory() {
     if (panelKind === 'inventory') dismiss();
-    else if (!panelKind && game.canVisitBase()) open('inventory');
+    else if (!panelKind && game.canVisitBase()) { armory.showItemDetails = false; open('inventory'); }
   }
   $('inventory-home').addEventListener('click', openInventory);
   $('close').addEventListener('click', dismiss);
