@@ -72,6 +72,8 @@
   let indexShip = '';
   const eventArmory = { inventoryTab: 'items', alienEventView: true, grid: Array(9).fill('') };
   let rewardTab = 'milestone';
+  let modeForRewards = '';
+  let modeScroll = 0;
   let hitFlashUntil = 0;
   let healFlashUntil = 0;
   const adminRepeats = new Map();
@@ -680,7 +682,7 @@
       return;
     }
     if (kind === 'craft') { armory.grid.fill(''); armory.missing = []; armory.ingredient = ''; armory.ingredientScroll = 0; }
-    if ((armoryPanels.includes(kind) || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
+    if ((armoryPanels.includes(kind) || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
       const parent = panelHistory.pop();
       resetPanelDraft();
       Object.assign(armory, { inventoryTab: parent.inventoryTab, shopTab: parent.shopTab, part: parent.part, ship: parent.ship, copy: parent.copy });
@@ -688,7 +690,9 @@
       else {
         panelKind = parent.kind;
         drawPanel();
-        ([...body.querySelectorAll('button')].find(control => !control.disabled && control.textContent === parent.focus) ?? $('close')).focus();
+        const focus = kind === 'modeRewards' ? body.querySelector('[data-mode-rewards="' + modeForRewards + '"]') :
+          [...body.querySelectorAll('button')].find(control => !control.disabled && control.textContent === parent.focus);
+        (focus ?? $('close')).focus({ preventScroll: kind === 'modeRewards' });
       }
       return;
     }
@@ -776,6 +780,45 @@
     normalReturn = null;
   }
 
+  const flightModes = [
+    { id: 'alienSiege', name: 'Alien Siege Defense', difficulty: 'Very Hard', waves: '30 waves · Alienated fleet', recommendation: 'Legendary or higher' },
+    { id: 'easy', name: 'Easy', waves: '20 waves', recommendation: 'Common or higher' },
+    { id: 'medium', name: 'Medium', waves: '30 waves', recommendation: 'Rare or higher' },
+    { id: 'hard', name: 'Hard', waves: '50 waves', recommendation: 'Epic or higher' },
+    { id: 'endless', name: 'Endless', waves: 'Unlimited waves', recommendation: 'Legendary or higher' }
+  ];
+
+  function renderModeRewards(title, mode) {
+    setText(title, mode.name + ' rewards');
+    const endless = mode.id === 'endless';
+    const wave = endless ? 100 : AG.MODES[mode.id];
+    body.append(element('p', endless ? 'Preview through wave 100. Rewards continue to scale after that.' :
+      'Preview through wave ' + wave + '.', 'panel-note'));
+    const milestones = {};
+    for (let mark = 10; mark <= wave; mark += 10) {
+      for (const [id, count] of Object.entries(game.waveMilestoneRewards(mark, mode.id))) {
+        milestones[id] = (milestones[id] ?? 0) + count;
+      }
+    }
+    const panels = element('div', '', 'mode-reward-panels');
+    function addRewards(name, totals) {
+      const section = element('section', '', 'mode-reward-section');
+      const rows = element('ul', '', 'mode-reward-rows');
+      for (const [id, count] of Object.entries(totals)) {
+        const row = element('li');
+        row.append(AG.itemGraphic(id), element('span', AG.itemName(id)), element('strong', '0–' + count.toLocaleString()));
+        rows.append(row);
+      }
+      section.append(element('h3', name), rows);
+      panels.append(section);
+    }
+    addRewards('Run payout', game.runFinishRewards(wave, mode.id, wave * 3));
+    addRewards('Wave milestones', milestones);
+    body.append(panels, element('p', 'Payouts depend on progress, time played, and how many enemies escape. Enemy drops and random bonuses are extra.', 'panel-note'));
+    if (mode.id === 'alienSiege') body.append(element('p', 'The Alien King has a 50% chance to drop 1 Alien Energy Core.', 'panel-note'));
+    body.append(button('Back to modes', dismiss));
+  }
+
   function appendRewards(milestones, drops) {
     const tabs = element('div', '', 'inventory-tabs');
     for (const [id, label] of [['milestone', 'Milestone loot'], ['battlefield', 'Battlefield loot']]) {
@@ -838,9 +881,13 @@
     completion.setAttribute('aria-label', 'Battle Pass completion');
     summary.append(element('h3', 'Alien Battle Pass'), element('strong', pass.completed + ' / ' + total + ' complete'), completion);
     const current = AG.ALIEN_QUESTS[pass.completed];
-    if (current) for (const objective of game.alienQuestObjectives(current)) {
-      const progress = game.alienObjectiveProgress(pass, current, objective);
-      summary.append(element('p', objective.label + ' · ' + progress.toLocaleString() + ' / ' + objective.target.toLocaleString()));
+    if (current) {
+      const objectives = element('ul', '', 'alien-pass-objectives');
+      for (const objective of game.alienQuestObjectives(current)) {
+        const progress = game.alienObjectiveProgress(pass, current, objective);
+        objectives.append(element('li', objective.label + ' · ' + progress.toLocaleString() + ' / ' + objective.target.toLocaleString()));
+      }
+      summary.append(objectives);
     }
     if (revamp && pass.replays) summary.append(element('p', 'Replay ' + pass.replays));
     body.append(summary);
@@ -873,8 +920,8 @@
         prizes.append(prize);
       }
       row.append(header, prizes);
-      const objectives = element('div', '', 'alien-pass-objectives');
-      for (const objective of game.alienQuestObjectives(quest)) objectives.append(element('strong', objective.label));
+      const objectives = element('ul', '', 'alien-pass-objectives');
+      for (const objective of game.alienQuestObjectives(quest)) objectives.append(element('li', objective.label));
       row.append(objectives);
       if (done && !claimed) row.append(button('Claim reward', () => {
         if (game.claimAlienQuest(quest.id)) drawPanel(true);
@@ -1075,14 +1122,28 @@
     } else if (panelKind === 'launchMode') {
       setText(title, 'Choose a mode');
       const modes = element('div', '', 'mode-carousel');
-      for (const [id, title, waves, recommendation] of [
-        ['easy', 'Easy', '20 waves', 'Common or higher'], ['medium', 'Medium', '30 waves', 'Rare or higher'],
-        ['hard', 'Hard', '50 waves', 'Epic or higher'], ['endless', 'Endless', 'Unlimited waves', 'Legendary or higher'],
-        ...(AG.siegeLive(game.now()) ? [['alienSiege', 'Alien Siege Defense', '30 waves · Alienated fleet', 'Legendary or higher']] : [])
-      ]) {
-        const card = element('article', '', 'mode-card');
-        card.append(element('h3', title), element('p', waves), element('p', 'Recommended ship · ' + recommendation),
-          button('Launch ' + title, () => { game.profile.mode = id; start(); }, { primary: true }));
+      for (const mode of flightModes) {
+        const siege = mode.id === 'alienSiege';
+        if (siege && !AG.siegeLive(game.now())) continue;
+        const card = element('article', '', 'mode-card' + (siege ? ' mode-card-alien' : ''));
+        const heading = element('h3', mode.name);
+        if (siege) AG.menuIcon(heading, 'alienSiege');
+        card.append(heading);
+        if (mode.difficulty) card.append(element('p', mode.difficulty, 'mode-difficulty'));
+        card.append(element('p', mode.waves), element('p', 'Recommended ship · ' + mode.recommendation));
+        const actions = element('div', '', 'mode-card-actions');
+        actions.append(button(siege ? 'Launch' : 'Launch ' + mode.name, () => {
+          game.profile.mode = mode.id;
+          modeScroll = 0;
+          start();
+        }, { primary: true }), button('Rewards', () => {
+          modeForRewards = mode.id;
+          modeScroll = modes.scrollLeft;
+          navigate('modeRewards');
+        }));
+        actions.lastElementChild.dataset.modeRewards = mode.id;
+        actions.lastElementChild.setAttribute('aria-label', mode.name + ' rewards');
+        card.append(actions);
         modes.append(card);
       }
       modes.tabIndex = 0;
@@ -1097,6 +1158,9 @@
       arrows.append(button('← Previous', () => modes.scrollBy({ left: -215, behavior: 'smooth' })),
         button('Next →', () => modes.scrollBy({ left: 215, behavior: 'smooth' })), button('Back', dismiss));
       body.append(modes, arrows);
+      modes.scrollLeft = modeScroll;
+    } else if (panelKind === 'modeRewards') {
+      renderModeRewards(title, flightModes.find(mode => mode.id === modeForRewards));
     } else if (panelKind === 'settings') {
       setText(title, 'Settings');
       const actions = element('div', '', 'home-actions');

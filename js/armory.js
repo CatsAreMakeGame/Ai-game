@@ -20,7 +20,8 @@
     "craft": "ui/crafter.png",
     "settings": "ui/settings.png",
     "help": "ui/help.png",
-    "admin": "ui/admin.png"
+    "admin": "ui/admin.png",
+    "alienSiege": "events/alien.png"
   };
 
   function menuIcon(control, id) {
@@ -736,11 +737,29 @@
 
   function shopAccessCard(game, key, element, button, refresh) {
     const { name, level, cost } = AG.SHOP_ACCESS[key];
-    const section = element('section', '', 'shop-access-card');
-    const text = key === 'vipShopAccess' ? '75% off Premium Shop prices. The Small Gift is ready immediately.' :
-      'Unlock the Premium Shop and its daily gifts.';
-    section.append(element('h3', name), element('p', text),
-      element('p', game.profile[key] ? 'Access owned' : 'Pilot level ' + level + ' · ' + cost.toLocaleString() + ' Credits', 'panel-note'));
+    const vip = key === 'vipShopAccess';
+    const section = element('section', '', 'shop-access-card' + (vip ? ' shop-access-vip' : ''));
+    const header = element('header', '', 'shop-access-head');
+    const title = element('h3', name);
+    const badge = element('img');
+    badge.src = 'icons/game-icons/vector-icons/ui/' + (vip ? 'vip-shopper' : 'premium-shop') + '.png';
+    badge.alt = '';
+    const decor = element('span', '', 'shop-access-decor');
+    for (const icon of vip ? ['vip-crown', 'shop-gift'] : ['gold-star', 'shop-gift']) {
+      const art = element('img');
+      art.src = 'icons/game-icons/vector-icons/ui/' + icon + '.png';
+      art.alt = '';
+      decor.append(art);
+    }
+    header.append(badge, title, decor);
+    section.append(header);
+    if (vip) {
+      const perks = element('ul', '', 'shop-access-perks');
+      perks.append(element('li', '75% off all items in the Premium Shop'),
+        element('li', 'Free gift daily'));
+      section.append(element('strong', 'Perks'), perks);
+    } else section.append(element('p', 'Unlock the Premium Shop and its daily gifts.'));
+    section.append(element('p', game.profile[key] ? 'Access owned' : 'Pilot level ' + level + ' · ' + cost.toLocaleString() + ' Credits', 'panel-note'));
     if (!game.profile[key]) section.append(button('Unlock · ' + cost.toLocaleString() + ' Credits', () => {
       if (game.buyShopAccess(key)) refresh();
     }, { primary: true, disabled: !game.canBuyShopAccess(key) }));

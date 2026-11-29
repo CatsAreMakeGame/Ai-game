@@ -550,7 +550,7 @@
         }
       }
       for (const [bucket, specs] of [['materials', MATERIALS], ['upgrades', AG.UPGRADES], ['boosts', BOOSTS], ['crates', AG.CRATES], ['trails', AG.TRAILS]]) {
-        for (const id of Object.keys(specs).filter(id => id !== 'alienChest' && AG.itemAvailable(id, this.now()))) this.profile[bucket][id] = 999;
+        for (const id of Object.keys(specs).filter(id => AG.itemAvailable(id, this.now()))) this.profile[bucket][id] = 999;
       }
       for (const id of this.profile.unlocked) this.profile.copies[id] = 999;
       this.profile.bestPilotLevel = 999;

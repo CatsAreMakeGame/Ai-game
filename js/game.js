@@ -247,27 +247,32 @@
         .filter(([, count]) => count > 0));
     }
 
+    waveMilestoneRewards(wave, mode) {
+      if (wave % 100 !== 0) {
+        const scale = mode === 'endless' ? Math.min(12, .5 + wave / 100) : .5;
+        return this.waveRewards(wave, scale);
+      }
+      // The wave-100 milestone pays 2.5 times the full Hard wave-50 run plus its five milestones.
+      const hardTotal = this.waveRewards(50);
+      for (let mark = 10; mark <= 50; mark += 10) {
+        for (const [id, amount] of Object.entries(this.waveRewards(mark, .5))) hardTotal[id] = (hardTotal[id] ?? 0) + amount;
+      }
+      const scale = 2.5 * Math.min(100, wave / 100);
+      return Object.fromEntries(Object.entries(hardTotal).map(([id, amount]) => [id, Math.round(amount * scale)]));
+    }
+
     awardWaveMilestone(wave) {
       const { escaped, deployed } = this.run;
       const rate = deployed ? clamp(1 - escaped / deployed, 0, 1) : 1;
       const queue = rewards => this.queueRewards(Object.fromEntries(Object.entries(rewards)
         .map(([id, quantity]) => [id, Math.floor(quantity * rate)])
         .filter(([, quantity]) => quantity > 0)), false);
+      queue(this.waveMilestoneRewards(wave, this.run.mode));
       if (wave % 100 === 0) {
-        // The wave-100 milestone pays 2.5 times the full Hard wave-50 run plus its five milestones.
-        const hardTotal = this.waveRewards(50);
-        for (let mark = 10; mark <= 50; mark += 10) {
-          for (const [id, count] of Object.entries(this.waveRewards(mark, .5))) hardTotal[id] = (hardTotal[id] ?? 0) + count;
-        }
         const scale = 2.5 * Math.min(100, wave / 100);
-        queue(Object.fromEntries(Object.entries(hardTotal).map(([id, count]) => [id, Math.round(count * scale)])));
         if (this.random() < .5) queue({ enemyCrate: Math.max(1, Math.round(scale)) });
         if (this.random() < .12) queue({ beacon: 1 });
-      } else {
-        const scale = this.run.mode === 'endless' ? Math.min(12, .5 + wave / 100) : .5;
-        queue(this.waveRewards(wave, scale));
-        if (this.run.mode === 'endless' && this.random() < .1) queue({ enemyCrate: 1 });
-      }
+      } else if (this.run.mode === 'endless' && this.random() < .1) queue({ enemyCrate: 1 });
       if (AG.snowSeason(this.now())) {
         for (const [id, odds] of Object.entries(AG.CHRISTMAS_DROPS)) {
           if (this.random() < odds.milestone) queue({ [id]: 1 });
@@ -535,7 +540,9 @@
 
     shipInventoryGroups(id) {
       const count = this.shipCount(id);
-      if (count <= 5) return Array.from({ length: count }, (_, i) => ({ copy: i + 1, count: 1 }));
+      const rarity = Object.keys(AG.RARITIES);
+      const stackAt = rarity.indexOf(SHIPS[id]?.rarity) >= rarity.indexOf('legendary') ? 16 : 6;
+      if (count < stackAt) return Array.from({ length: count }, (_, i) => ({ copy: i + 1, count: 1 }));
       const fitted = Object.keys(this.profile.copyLoadouts[id] ?? {}).map(Number)
         .filter(copy => copy <= count && Object.keys(this.shipLoadout(id, copy)).length);
       if (Object.keys(this.shipLoadout(id, 1)).length) fitted.unshift(1);

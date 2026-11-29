@@ -423,6 +423,24 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 .mode-card { scroll-snap-align: start; display: grid; align-content: start; gap: 6px; padding: 12px;
   background: #10212a; border: 1px solid var(--line); border-radius: 9px; }
 .mode-card > * { margin: 0; }
+.mode-card-alien {
+  border: 2px solid #99f66a;
+  background: radial-gradient(ellipse at 90% 0, #396a34, transparent 75%), #142b28;
+  box-shadow: 0 0 11px #8ef66355, inset 0 0 12px #8ef66324;
+}
+.mode-card-alien h3 { color: #e2ffc4; display: flex; align-items: center; gap: 6px; }
+.mode-card-alien h3 .menu-icon { flex: 0 0 21px; width: 21px; height: 21px; }
+.mode-difficulty { color: #a8fa7d; font-weight: 700; }
+.mode-card-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
+.mode-card-actions button { flex: 1; padding: 7px 8px; font-size: .9rem; }
+.mode-reward-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr)); gap: 10px; }
+.mode-reward-section { border: 1px solid var(--line); border-radius: 10px; background: #122831; padding: 10px; }
+.mode-reward-section h3 { margin: 0 0 8px; }
+.mode-reward-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.mode-reward-rows li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 7px; }
+.mode-reward-rows .item-icon { width: 26px; height: 26px; }
+.mode-reward-rows .item-icon img { width: 18px; height: 18px; object-fit: contain; }
+.mode-reward-rows strong { color: #d3fdb2; white-space: nowrap; }
 .ship-picker { display: grid; gap: 7px; margin-bottom: 12px; }
 .ship-picker button { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 8px; text-align: left; }
 .rarity-outline { border-color: var(--rarity); }
@@ -994,7 +1012,10 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
   .alien-token-reveal, .alien-token-reveal .item-icon { animation: none; }
 }
 
-.alien-pass-objectives { display: grid; gap: 3px; font-size: .9rem; line-height: 1.25; }
+.alien-pass-objectives { margin: 0; padding-inline-start: 1.05rem; list-style: disc outside; font-size: .9rem; line-height: 1.25; }
+.alien-pass-objectives li + li { margin-top: 4px; }
+.alien-pass-objectives li::marker { color: #a6f97c; }
+.alien-pass-summary .alien-pass-objectives { grid-column: 1 / -1; }
 
 .reward-confetti.bottom-confetti { inset: auto 0 0; margin: 0; width: 1px; height: 1px; }
 .bottom-confetti i { width: 10px; height: 14px; animation: bottom-confetti 1.4s ease-out both; }
@@ -1006,6 +1027,19 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 
 .shop-access-card { border: 1px solid var(--line); border-radius: 9px; padding: 10px; margin-block: 8px; }
 .shop-access-card h3, .shop-access-card p { margin: 3px 0 6px; }
+.shop-access-card {
+  background: radial-gradient(ellipse at top right, #2b543e 0, #172b31 60%);
+}
+.shop-access-vip {
+  border-color: #b68a47; background: radial-gradient(ellipse at top right, #57412e 0, #29273c 70%);
+}
+.shop-access-vip h3 { color: #ffe4a3; }
+.shop-access-head { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }
+.shop-access-head > img { width: 36px; height: 36px; object-fit: contain; }
+.shop-access-decor { margin-left: auto; display: flex; gap: 4px; }
+.shop-access-decor img { width: 22px; height: 22px; object-fit: contain; }
+.shop-access-perks { margin: 3px 0 9px; padding-inline-start: 1.25rem; }
+.shop-access-perks li::marker { color: #ffe4a3; }
 .pilot-identity { text-align: center; margin-bottom: 14px; }
 .pilot-identity .ship-graphic { width: 76px; height: 76px; margin: auto; }
 .pilot-identity progress { max-width: 320px; margin: 0 auto; }

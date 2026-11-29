@@ -94,17 +94,22 @@
       const quests = group('Quest testing');
       const questStatus = element('p', '', 'admin-status');
       quests.append(questStatus);
-      actions(quests, button('Finished 1 quest', () => {
-        questStatus.textContent = game.finishTestQuest() ? 'Completed ' + game.questDay().completed + ' quests today.' : 'No unlocked quest remaining.';
-      }));
+      questStatus.setAttribute('role', 'status');
+      function finishQuests(all) {
+        questStatus.textContent = game.finishTestQuest(all) ? 'Completed ' + game.questDay().completed + ' quests today.' : 'No unlocked quest remaining.';
+      }
+      actions(quests, button('Finish 1 quest', () => finishQuests(false)),
+        button('Finish all quests', () => finishQuests(true)));
     }
     if (qol && AG.alienPassActive(game.now())) {
       const passTesting = group('Battle Pass testing');
       const status = element('p', '', 'admin-status');
       status.setAttribute('role', 'status');
-      actions(passTesting, button('Complete Battle Pass level', () => {
-        status.textContent = game.finishTestAlienQuest() ? 'Completed tier ' + game.alienPassProgress().completed + '.' : 'All Battle Pass tiers are complete.';
-      }));
+      function finishPass(all) {
+        status.textContent = game.finishTestAlienQuest(all) ? 'Completed through tier ' + game.alienPassProgress().completed + '.' : 'All Battle Pass tiers are complete.';
+      }
+      actions(passTesting, button('Complete Battle Pass level', () => finishPass(false)),
+        button('Finish all Battle Pass tiers', () => finishPass(true)));
       passTesting.append(status);
     }
     const timeGroup = group('Test clock');

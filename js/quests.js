@@ -42,7 +42,7 @@
     ['depth', 40, 'Clear wave 40', { energyCore: 3, credit: 1000, gem: 2 }],
     ['kills', 400, 'Defeat 400 enemies', { boostRelay: 1, upgradeBundle: 3, gem: 4 }],
     ['pickups', 250, 'Collect 250 items', { fortress: 4, credit: 2000, gem: 6 }],
-    ['bosses', 20, 'Defeat 20 bosses', { boostCascade: 1, randomCrate: 3, gem: 6 }],
+    ['bosses', 20, 'Defeat 20 bosses', { boostCascade: 1, randomCrate: 3, gem: 8 }],
     ['hardWin', 1, 'Beat Hard Mode', { goldenTrident: 1, randomCrate: 2, randomCrateExtra: 2 }],
     ['endlessWave', 100, 'Reach wave 100 in Endless Mode', { ufo: 1 }]
   ].map(([key, target, label, reward], i) => ({ id: i + 1, key, target, label, reward }));
@@ -127,11 +127,11 @@
       return true;
     },
 
-    finishTestAlienQuest() {
+    finishTestAlienQuest(all = false) {
       if (!this.testing || !AG.qolActive(this.now()) || !AG.alienPassActive(this.now())) return false;
       const pass = this.alienPassProgress();
       if (pass.completed >= ALIEN_QUESTS.length) return false;
-      pass.completed++;
+      pass.completed = all ? ALIEN_QUESTS.length : pass.completed + 1;
       pass.progress = 0;
       delete pass.requirements;
       return true;
@@ -216,7 +216,8 @@
 
     questLimit() {
       const level = Math.max(this.profile.bestPilotLevel, this.run?.level ?? 1);
-      return level >= 20 ? 30 : 10 + Math.max(0, level - 1);
+      const unlocked = level >= 20 ? QUESTS.length : 10 + Math.max(0, level - 1);
+      return this.testing ? Math.max(unlocked, this.questDay().completed) : unlocked;
     },
 
     questCount() {
@@ -265,11 +266,14 @@
       return count;
     },
 
-    finishTestQuest() {
+    finishTestQuest(all = false) {
       if (!this.testing || !AG.questsActive(this.now())) return false;
       const daily = this.questDay();
-      if (daily.completed >= this.questLimit()) return false;
-      this.completeCurrentQuest(daily);
+      const target = all ? QUESTS.length : this.questLimit();
+      if (daily.completed >= target) return false;
+      daily.completed = all ? target : daily.completed + 1;
+      daily.progress = 0;
+      this.save();
       return true;
     },
 

@@ -180,7 +180,7 @@ The Trails Update starts 28 November 2026 at 10:53 p.m. AEDT. Trails are cosmeti
 
 ## Alien Chest and Alien Token
 
-- **Alien Chest:** Rare. Each enemy defeated during the event rolls a chest drop with probability 1 ÷ (5 × the number of enemies scheduled for its wave), averaging one chest per five fully cleared waves. The event starts 28 November 2026 at 10:55 p.m. AEDT and ends at midnight at the start of 1 January 2027 AEDT. Chests open on pickup and scatter glowing reward tokens outwards before they can be collected. Collect each token to receive its reward. Battlefield chests open on pickup. From the Alien Event Revamp, the Battle Pass is the sole source of sealed chests, which can be stored and opened in Inventory → Crates. The Admin panel can also grant sealed chests for testing.
+- **Alien Chest:** Rare. Each enemy defeated during the event rolls a chest drop with probability 1 ÷ (5 × the number of enemies scheduled for its wave), averaging one chest per five fully cleared waves. The event starts 28 November 2026 at 10:55 p.m. AEDT and ends at midnight at the start of 1 January 2027 AEDT. Chests open on pickup and scatter glowing reward tokens outwards before they can be collected. Collect each token to receive its reward. Battlefield chests open on pickup. From the Alien Event Revamp, the Battle Pass is the sole source of sealed chests, which can be stored and opened in Inventory → Crates. The Admin panel can also grant sealed chests for testing, individually or with Grant everything.
 - **Chest rewards:** 5–25 Credits guaranteed. Independent rolls give a 5% chance of 1–3 Star Gems and a 1 in 9,975 chance of an Alien Token. A separate 25% roll grants one seasonal item. During the Alien Event the pool is Alien Cell, Alien Mind and Alien Mind Serum. During Christmas it is Snowflake, Snow Crystal and Jolly Gift Bag. Within each pool the three items are weighted 60%, 30% and 10%, respectively.
 - **Alien Token:** Godly. Confirm use in Inventory → Items for 72 hours of free daily redemptions. Each gem-priced shop option is claimable once per Melbourne calendar day, including Buy 1, Buy 4 and Buy 10 separately for each crate. While active, it skips the waits for all three daily gifts, bypasses each eligible listing’s cooldown once per Melbourne day, and respects permanent retirement. The Rocket Trail remains Credits-priced. Using a second token extends the expiry by 72 hours and preserves that day’s redemptions.
 
@@ -252,7 +252,7 @@ The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlo
 | 10 | 3 Energy Cores, 1,000 Credits, 2 Star Gems |
 | 11 | 1 Boost Cycle, 3 Upgrade Bundles, 4 Star Gems |
 | 12 | 4 Fortress Shields, 2,000 Credits, 6 Star Gems |
-| 13 | 1 Boost Cascade, 3 copies of one random crate, 6 Star Gems |
+| 13 | 1 Boost Cascade, 3 copies of one random crate, 8 Star Gems |
 | 14 | 1 Golden Trident, 8 Fortress Shields, 30 sealed Alien Chests |
 | 15 | 1 UFO. On replays, also 50 sealed Alien Chests and 5 Alien Eggs. |
 
@@ -269,7 +269,7 @@ The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlo
 - **The Alien King:** 726 hull. Telegraphs a three-tendril volley for 0.8 seconds. A tendril that damages the player deals up to 5 hull and heals the King by 50, capped at max hull. Fires tendrils every five seconds between telegraphs, down to 3.6 seconds below half hull. Summons up to three groups of four Alienated guards. Has a 50% chance of dropping one Alien Energy Core.
 - **Alien Energy Core:** Mythical material. Battle Pass quest 15 consumes one on every pass, including replays. Previously collected cores can be used for later passes.
 - **Trident-enhanced Nexus Overlord:** The first recorded enhanced defeat drops 1 Energy Core. Later enhanced defeats drop 1–3, with equal odds. This counts enhanced defeats whether or not the item is picked up.
-- **Ship copies:** At six or more of one ship, unfitted copies share a stack and each fitted copy has its own entry. Removing all upgrades from a fitted copy returns it to the stack. The first copy keeps the old loadout.
+- **Ship copies:** Unfitted copies of a model share a stack at 16 or more total copies for Legendary and higher ships, and at six or more for Epic and lower ships. Each fitted copy has its own entry. Removing all upgrades from a fitted copy returns it to the stack. The first copy keeps the old loadout.
 
 | Quest | Objectives during Alien Siege Defense update |
 | --- | --- |
