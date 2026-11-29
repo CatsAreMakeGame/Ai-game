@@ -127,7 +127,7 @@
         wave: 0, level: this.profile.bestPilotLevel, xp: this.profile.pilotXp, score: 0, cleared: 0, activeSeconds: 0, loadout: { ...this.profile.loadouts[shipId] }, boosts: {}, boostCycleOn: false, boostCycleDelay: 0, ship, shipId, mode, mindCooldown: 30, controlSequence: 0, tendrils: [], shieldHp: {}, shieldCooldowns: {}, escaped: 0, deployed: 0,
         stats: { bossKills: {}, gems: 0, rarest: null, lastHit: '', drops: {} }, allyShots: [], aegisCooldown: AG.contentActive() ? (ship.ability?.interval ?? 0) : 0, aegisShield: 0, smoke: [], smokeIn: 0, enemySmoke: [], smokeDamageIn: .5, asteroids: [], asteroidField: null, snowfall: 0, snowCooldown: 0, snowShotCount: 0, slimeShots: [], slimeIn: 0,
         player: { x: WIDTH / 2, y: FLIGHT_LANE, size: 13, hp: ship.hull, invulnerable: 0, regenDelay: 5, fireIn: 0.15 },
-        enemies: [], shots: [], hostile: [], drops: [],
+        enemies: [], carryWaves: [], shots: [], hostile: [], drops: [],
         missiles: [], missileIn: 0, barrage: null, targetMode: 'nearest', energy: 0, energyCap: AG.energyCapacity(ship), energyOverdrive: false, overdriveTick: 0, overdriveSuppressed: false,
         laser: { held: false, toggled: false, tick: 0, aim: null }
       };
@@ -155,6 +155,8 @@
       run.total = run.pending.length;
       run.spawned = 0;
       run.resolved = 0;
+      run.killed = 0;
+      run.carryWaves ??= [];
       run.spawnIn = carryShots ? 0.25 : 0.55;
       if (!carryShots) {
         run.shots = [];
@@ -169,14 +171,17 @@
 
     canSkip() {
       const run = this.run;
-      return this.state === 'playing' && !run.practice && !run.diff.boss && run.wave < this.waveLimit && run.pending.length > 0;
+      if (this.state !== 'playing' || !run || run.practice || run.diff.boss || run.wave >= this.waveLimit) return false;
+      if (!AG.combatLive(this.now())) return run.pending.length > 0;
+      return run.killed >= Math.ceil(run.total * AUTO_SKIP_AT) && run.resolved < run.total;
     }
 
     skip() {
       if (!this.canSkip()) return false;
-      const { wave, spawned, resolved, total } = this.run;
+      const { wave, spawned, resolved, total, killed, pending, diff, spawnIn } = this.run;
+      if (AG.combatLive(this.now()) && pending.length) this.run.carryWaves.push({ wave, diff, pending, spawned, spawnIn, total });
       this.beginWave(wave + 1, true);
-      this.notify('skip', { wave, spawned, resolved, total });
+      this.notify('skip', { wave, spawned, resolved, total, killed });
       return true;
     }
 
@@ -187,7 +192,7 @@
       const before = run.player.hp;
       this.gainXp(12);
       this.repair(8, false);
-      const repaired = run.player.hp - before;
+      const repaired = AG.combatLive(this.now()) ? Math.round((run.player.hp - before) * 10) / 10 : run.player.hp - before;
       this.notify('reward', '+' + credits + ' credits' + (repaired ? ' · +' + repaired + ' hull' : ''));
       run.breakTime = run.wave >= this.waveLimit ? 7 : 4.8;
       run.hostile = [];
@@ -195,6 +200,7 @@
       run.allyShots = [];
       for (const tendril of run.tendrils) for (const enemy of tendril.captures.keys()) this.releaseCapture(tendril, enemy);
       run.cleared++;
+      this.recordLifetime('waves');
       this.recordQuest('waves');
       this.recordQuest('depth', run.wave);
       if (AG.balanceActive()) {
@@ -390,7 +396,11 @@
       this.profile.checkpoint = null;
       this.releaseInput();
       this.state = state;
-      if (state === 'victory' && !run.unlimitedTest && run.mode !== 'endless') this.recordQuest(run.mode + 'Win');
+      if (state === 'victory' && !run.unlimitedTest && run.mode !== 'endless') {
+        this.recordQuest(run.mode + 'Win');
+        if (!run.lifetimeWinRecorded) this.recordLifetime('wins');
+        run.lifetimeWinRecorded = true;
+      }
       if (AG.balanceActive() && !run.practice) this.queueRewards(this.runFinishRewards(run.wave, run.mode, run.activeSeconds), false);
       else if (state === 'victory') this.awardModeClear();
       run.milestoneRewards = this.settleMilestones();
@@ -403,8 +413,8 @@
       const pilot = run ?? { level: this.profile.bestPilotLevel, xp: this.profile.pilotXp };
       if (pilot.level >= 50) return 0;
       pilot.xp += amount;
-      while (pilot.level < 50 && pilot.xp >= xpForLevel(pilot.level)) {
-        pilot.xp -= xpForLevel(pilot.level);
+      while (pilot.level < 50 && pilot.xp >= xpForLevel(pilot.level, this.now())) {
+        pilot.xp -= xpForLevel(pilot.level, this.now());
         pilot.level++;
         if (run) this.repair(10, false);
         this.notify('upgrade', pilot.level === SUPPLY_LEVEL ? 'Level 5 · Supplies unlocked' : 'Pilot level ' + pilot.level);
@@ -572,7 +582,7 @@
     }
 
     grantItem(type, amount = 1, announceDiscovery) {
-      if (type === 'alienChest' || !Object.hasOwn(AG.ITEMS, type) || !AG.itemAvailable(type, this.now()) || !Number.isSafeInteger(amount) || amount < 1 ||
+      if ((type === 'alienChest' && !(this.testing && AG.rewardsLive(this.now()))) || !Object.hasOwn(AG.ITEMS, type) || !AG.itemAvailable(type, this.now()) || !Number.isSafeInteger(amount) || amount < 1 ||
           !Number.isSafeInteger(this.itemCount(type) + amount) || this.run?.practice) return false;
       this.addItem(type, amount);
       if (type === 'alienEgg' && AG.alienRevampActive(this.now())) this.recordAlienQuest('alienEggs', amount);
@@ -649,8 +659,34 @@
       return true;
     }
 
+    recordLifetime(key) {
+      if (!this.run?.practice) this.profile.lifetime[key] = Math.min(Number.MAX_SAFE_INTEGER, this.profile.lifetime[key] + 1);
+    }
+
+    canAccessPremium(now = this.now()) {
+      return !AG.economyLive(now) || this.profile.premiumShopAccess;
+    }
+
+    canBuyShopAccess(key) {
+      const info = AG.SHOP_ACCESS[key];
+      return Boolean(info && AG.economyLive(this.now()) && this.canVisitBase() && !this.run?.practice &&
+        !this.profile[key] && this.profile.bestPilotLevel >= info.level && this.credits >= info.cost);
+    }
+
+    buyShopAccess(key) {
+      if (!this.canBuyShopAccess(key)) return false;
+      this.profile.credits -= AG.SHOP_ACCESS[key].cost;
+      this.profile[key] = true;
+      this.save();
+      return true;
+    }
+
+    discountedGemPrice(price, now = this.now()) {
+      return AG.economyLive(now) && this.profile.vipShopAccess ? Math.ceil(price / 4) : price;
+    }
+
     gemPurchasePrice(key, price) {
-      return this.alienTokenFree(key) ? 0 : price;
+      return this.alienTokenFree(key) ? 0 : this.discountedGemPrice(price);
     }
 
     payGems(key, price) {
@@ -677,11 +713,11 @@
     }
 
     premiumTrailPrice(id) {
-      return this.gemPurchasePrice('trail:' + id, AG.TRAILS[id]?.gemPrice);
+      return this.gemPurchasePrice('trail:' + id, AG.gemBasePrice(id, AG.TRAILS[id]?.gemPrice, this.now()));
     }
 
     canBuyPremiumTrail(id) {
-      return Boolean(AG.TRAILS[id]?.gemPrice && AG.trailsActive(this.now()) && this.canVisitBase() &&
+      return Boolean(this.canAccessPremium() && AG.TRAILS[id]?.gemPrice && AG.trailsActive(this.now()) && this.canVisitBase() &&
         !this.run?.practice && !this.trailWait(id) && this.profile.gems >= this.premiumTrailPrice(id) && Number.isSafeInteger(this.itemCount(id) + 1));
     }
 
@@ -692,7 +728,7 @@
     }
 
     premiumUpgradePrice(id) {
-      return this.gemPurchasePrice(id, UPGRADES[id]?.premium * 2 ** this.profile.boostOverdrivePurchases);
+      return this.gemPurchasePrice(id, AG.gemBasePrice(id, UPGRADES[id]?.premium, this.now()) * 2 ** this.profile.boostOverdrivePurchases);
     }
 
     premiumUpgradeWait() {
@@ -701,7 +737,7 @@
 
     canBuyPremiumUpgrade(id) {
       const price = this.premiumUpgradePrice(id);
-      return Boolean(id === 'boostOverdrive' && AG.contentActive() && Number.isSafeInteger(price) && this.canVisitBase() && !this.run?.practice && this.profile.gems >= price &&
+      return Boolean(this.canAccessPremium() && id === 'boostOverdrive' && AG.contentActive() && Number.isSafeInteger(price) && this.canVisitBase() && !this.run?.practice && this.profile.gems >= price &&
         this.premiumUpgradeWait() === 0 && Number.isSafeInteger(this.itemCount(id) + 1));
     }
 
@@ -834,7 +870,7 @@
       if (!this.testing || this.run?.practice) return false;
       const level = this.run?.level ?? this.profile.bestPilotLevel;
       if (level >= 50) return false;
-      if (this.run) this.gainXp(xpForLevel(level) - this.run.xp);
+      if (this.run) this.gainXp(xpForLevel(level, this.now()) - this.run.xp);
       else {
         this.profile.bestPilotLevel++;
         this.profile.pilotXp = 0;
@@ -961,19 +997,19 @@
       if (CRATES[type]?.price && AG.CRATE_BUY_AMOUNTS.includes(count) && this.alienTokenFree('crate:' + type + ':' + count, now)) return 0;
       const price = AG.crateUnitPrice(type, now);
       const discount = type === 'enemyCrate' && AG.CRATE_BUY_AMOUNTS.includes(count) && AG.launchDealsActive(now);
-      return count * price * (discount ? .75 : 1);
+      return this.discountedGemPrice(count * price * (discount ? .75 : 1), now);
     }
 
     canBuyCrates(type, count, now = this.now()) {
-      if (!CRATES[type]?.price || !AG.itemAvailable(type, now) || !this.canVisitBase() || this.run?.practice ||
+      if (!this.canAccessPremium(now) || !CRATES[type]?.price || !AG.itemAvailable(type, now) || !this.canVisitBase() || this.run?.practice ||
           !Number.isSafeInteger(count) || count < 1 ||
           (!this.canBuyCustomCrateAmount && !AG.CRATE_BUY_AMOUNTS.includes(count))) return false;
       return Number.isSafeInteger(this.itemCount(type) + count) && this.cratePurchasePrice(type, count, now) <= this.profile.gems;
     }
 
     cratePurchaseLimit(type) {
-      if (!CRATES[type]?.price || !AG.itemAvailable(type, this.now()) || !this.canVisitBase()) return 0;
-      const regularLimit = Math.min(Math.floor(this.profile.gems / AG.crateUnitPrice(type, this.now())),
+      if (!this.canAccessPremium() || !CRATES[type]?.price || !AG.itemAvailable(type, this.now()) || !this.canVisitBase()) return 0;
+      const regularLimit = Math.min(Math.floor(this.profile.gems / this.discountedGemPrice(AG.crateUnitPrice(type, this.now()))),
         Number.MAX_SAFE_INTEGER - this.itemCount(type));
       return Math.max(regularLimit, ...AG.CRATE_BUY_AMOUNTS.filter(count => this.canBuyCrates(type, count)));
     }
@@ -990,7 +1026,7 @@
     }
 
     canBuyIntroShipCrate(now = this.now()) {
-      return AG.launchDealsActive(now) && !this.alienTokenFree('crate:shipCrate:1', now) && !this.profile.shipCrateOfferUsed && this.canVisitBase() &&
+      return this.canAccessPremium(now) && AG.launchDealsActive(now) && !this.alienTokenFree('crate:shipCrate:1', now) && !this.profile.shipCrateOfferUsed && this.canVisitBase() &&
         !this.run?.practice && this.profile.gems >= AG.SHIP_CRATE_OFFER_PRICE &&
         Number.isSafeInteger(this.itemCount('shipCrate') + 1);
     }
@@ -1011,12 +1047,18 @@
       return this.profile.updateGifts;
     }
 
+    giftWaitSeconds(claimed, nextAt, now = this.now()) {
+      if (this.hasAlienToken(now) && (AG.rewardsLive(now) || claimed > 0)) return 0;
+      if (!claimed && AG.economyLive(now) && this.profile.vipShopAccess) return 0;
+      return Math.max(0, Math.ceil((nextAt - now) / 1000));
+    }
+
     claimUpdateGift() {
       const now = this.now();
-      if (!AG.contentActive(now) || !this.canVisitBase()) return false;
+      if (!this.canAccessPremium(now) || !AG.contentActive(now) || !this.canVisitBase()) return false;
       const progress = this.updateGiftProgress(now);
       const gift = AG.UPDATE_GIFTS[progress.claimed];
-      if (!gift || (now < progress.nextAt && (!this.hasAlienToken(now) || progress.claimed === 0))) return false;
+      if (!gift || this.giftWaitSeconds(progress.claimed, progress.nextAt, now)) return false;
       const rewards = Object.entries(gift.rewards);
       if (rewards.some(([id, count]) => !Number.isSafeInteger(this.itemCount(id) + count))) return false;
       progress.claimed++;
@@ -1104,19 +1146,20 @@
     }
 
     canUnlockShip(id) {
-      return this.canVisitBase() && AG.itemAvailable(id) && Object.hasOwn(SHIPS, id) &&
-        Number.isFinite(SHIPS[id].price) && !this.shipCount(id) && this.credits >= SHIPS[id].price;
+      const price = AG.creditShipPrice(id, this.now());
+      return this.canVisitBase() && AG.itemAvailable(id, this.now()) && Object.hasOwn(SHIPS, id) &&
+        Number.isFinite(price) && !this.shipCount(id) && this.credits >= price;
     }
 
     unlockShip(id) {
       if (!this.canUnlockShip(id)) return false;
-      this.profile.credits -= SHIPS[id].price;
+      this.profile.credits -= AG.creditShipPrice(id, this.now());
       return this.grantItem(id);
     }
 
     canUnlockFlagship(id) {
       const price = this.flagshipPrice(id);
-      return (id === 'supernova' && this.now() < AG.SNOW_START) && this.canVisitBase() && !this.run?.practice && Number.isSafeInteger(price) &&
+      return this.canAccessPremium() && (id === 'supernova' && this.now() < AG.SNOW_START) && this.canVisitBase() && !this.run?.practice && Number.isSafeInteger(price) &&
         this.profile.gems >= price && this.flagshipWait() === 0 && Number.isSafeInteger(this.shipCount(id) + 1);
     }
 
@@ -1134,37 +1177,39 @@
       return true;
     }
 
-    equip(id) {
-      if (!this.canVisitBase() || !this.profile.unlocked.includes(id)) return false;
+    equip(id, copy = 1) {
+      if (!this.canVisitBase() || !this.profile.unlocked.includes(id) || !Number.isSafeInteger(copy) ||
+          copy < 1 || copy > this.shipCount(id)) return false;
       this.profile.ship = id;
+      this.profile.shipCopy = copy;
       this.save();
       return true;
     }
 
-    spawn(type, extra = false) {
+    spawn(type, extra = false, source = this.run) {
       const run = this.run;
       const spec = ENEMIES[type];
       const boss = BOSSES[type];
       const margin = spec.size + 24;
-      const lane = run.spawned % 10;
+      const lane = source.spawned % 10;
       let x = boss ? WIDTH / 2 : clamp(90 + lane * 80 + (this.random() - 0.5) * 100, margin, WIDTH - margin);
-      const formation = boss || extra || run.practice || run.wave < 12 ? '' :
-        run.wave >= 32 && run.spawned % 12 < 4 ? 'diagonal' :
-        run.wave >= 22 && run.spawned % 10 < 4 ? 'cluster' :
-        run.spawned % 8 < 2 ? 'pair' : '';
-      if (formation === 'diagonal') x = 240 + run.spawned % 12 * 110;
-      if (formation === 'cluster') x = WIDTH / 2 + (run.spawned % 10 - 1.5) * 34;
-      if (formation === 'pair') x = WIDTH / 2 + (run.spawned % 8 ? 45 : -45);
-      const hp = boss ? Math.round(spec.hp * run.diff.bossHealth) : Math.ceil(spec.hp * run.diff.health);
+      const formation = boss || extra || run.practice || source.wave < 12 ? '' :
+        source.wave >= 32 && source.spawned % 12 < 4 ? 'diagonal' :
+        source.wave >= 22 && source.spawned % 10 < 4 ? 'cluster' :
+        source.spawned % 8 < 2 ? 'pair' : '';
+      if (formation === 'diagonal') x = 240 + source.spawned % 12 * 110;
+      if (formation === 'cluster') x = WIDTH / 2 + (source.spawned % 10 - 1.5) * 34;
+      if (formation === 'pair') x = WIDTH / 2 + (source.spawned % 8 ? 45 : -45);
+      const hp = boss ? Math.round(spec.hp * source.diff.bossHealth) : Math.ceil(spec.hp * source.diff.health);
       run.enemies.push({
         type, x, origin: x, y: -spec.size, size: spec.size, hp, maxHp: hp,
-        speed: run.diff.speed * (formation ? .91 : spec.speed ?? 0), lane: (run.spawned + 2) % 5, fireIn: 1 + this.random() * run.diff.fire,
-        fireDelay: run.diff.fire, damageScale: run.diff.damage, smokeIn: 0, age: 0, bornWave: run.wave, waveEnemyCount: run.total, flash: 0, volley: 0, formation,
-        escort: Boolean(boss && (run.spawned !== 0 || extra))
+        speed: source.diff.speed * (formation ? .91 : spec.speed ?? 0), lane: (source.spawned + 2) % 5, fireIn: 1 + this.random() * source.diff.fire,
+        fireDelay: source.diff.fire, damageScale: source.diff.damage, smokeIn: 0, age: 0, bornWave: source.wave, waveEnemyCount: source.total, flash: 0, volley: 0, formation,
+        escort: Boolean(boss && (source.spawned !== 0 || extra))
       });
       run.deployed = (run.deployed ?? 0) + 1;
-      if (extra) run.total++;
-      run.spawned++;
+      if (extra) source.total++;
+      source.spawned++;
     }
 
     movePlayer(dt) {
@@ -1259,7 +1304,14 @@
         }
         run.spawnIn = bossBatch ? run.diff.bossSpawn : run.diff.spawn;
       }
-      if (this.profile.auto && this.canSkip() && run.spawned / run.total >= AUTO_SKIP_AT) this.skip();
+      for (const prior of run.carryWaves) {
+        prior.spawnIn = Math.max(0, prior.spawnIn - dt);
+        if (prior.spawnIn > 0) continue;
+        for (let i = 0; i < prior.diff.pack && prior.pending.length; i++) this.spawn(prior.pending.shift(), false, prior);
+        prior.spawnIn = prior.diff.spawn;
+      }
+      run.carryWaves = run.carryWaves.filter(prior => prior.pending.length);
+      if (this.profile.auto && this.canSkip() && (AG.combatLive(this.now()) || run.spawned / run.total >= AUTO_SKIP_AT)) this.skip();
 
       const { player, ship } = run;
       player.fireIn -= dt;
@@ -1298,7 +1350,7 @@
       if (player.hp <= 0) {
         if (run.practice) this.fillPractice(run.practice);
         else this.finish('gameover');
-      } else if (!run.pending.length && !run.enemies.some(enemy => !enemy.allied)) {
+      } else if (!run.pending.length && !run.carryWaves.length && !run.enemies.some(enemy => !enemy.allied)) {
         if (run.practice) this.fillPractice(run.practice);
         else this.finishWave();
       }
@@ -1323,8 +1375,10 @@
         if (enemy.allied) { this.actAsAlly(enemy, dt); continue; }
         if (enemy.frozen > 0) {
           enemy.frozen = Math.max(0, enemy.frozen - dt);
+          if (!enemy.frozen && AG.combatLive(this.now())) enemy.thawGrace = 1;
           continue;
         }
+        if (enemy.thawGrace > 0) enemy.thawGrace = Math.max(0, enemy.thawGrace - dt);
         if (enemy.grips > 0) continue;
         if (run.practice) {
           if (run.practice === 'moving') enemy.x = WIDTH / 2 + 245 * Math.sin(enemy.age * 1.6);
@@ -1779,7 +1833,8 @@
     updateSnowShot(shot, dt, reserved) {
       const run = this.run;
       const canTarget = enemy => enemy && !enemy.allied && enemy.y >= -enemy.size && enemy.hp > 0 &&
-        (shot.snowCrystal || enemy.hp > (reserved.get(enemy) ?? 0));
+        (shot.snowCrystal ? (!AG.combatLive(this.now()) || !(enemy.frozen > 0 || enemy.thawGrace > 0)) :
+          enemy.hp > (reserved.get(enemy) ?? 0));
       let target = shot.target;
       if (!run.enemies.includes(target) || !canTarget(target)) {
         target = null;
@@ -1934,7 +1989,10 @@
       const run = this.run;
       const [enemy] = run.enemies.splice(index, 1);
       if (enemy.type === 'smokeNinja') run.enemySmoke = run.enemySmoke.filter(puff => puff.owner !== enemy);
-      if (!enemy.allied && enemy.bornWave === run.wave) run.resolved++;
+      if (!enemy.allied && enemy.bornWave === run.wave) {
+        run.resolved++;
+        if (killed) run.killed = (run.killed ?? 0) + 1;
+      }
       if (!killed) {
         if (escaped) {
           run.escaped = (run.escaped ?? 0) + 1;
@@ -1948,6 +2006,7 @@
         run.energy = run.energyCap;
         return;
       }
+      if (!enemy.allied) this.recordLifetime('kills');
       this.recordQuest('kills');
       if (boss) this.recordQuest('bosses');
       if (enemy.coreCharged) {
@@ -2006,7 +2065,9 @@
       }
       const ninja = enemy.type === 'smokeNinja';
       if (ninja && this.rollLoot(.6)) this.dropItem('smokeBomb', enemy.x + 27, enemy.y);
-      const crateChance = ninja ? .45 : lead ? Math.min(.6, (run.wave / 10 + 1) / 10) : boss ? 0 : .0005;
+      const lootWave = enemy.bornWave ?? run.wave;
+      const crateRate = ninja ? .45 : lead ? Math.min(.6, (lootWave / 10 + 1) / 10) : boss ? 0 : .0005;
+      const crateChance = crateRate * (AG.combatLive(this.now()) ? Math.min(1, .25 + .75 * (lootWave - 1) / 39) : 1);
       if (crateChance && this.rollLoot(crateChance)) {
         this.dropItem(this.random() < .25 ? 'shipCrate' : 'upgradeCrate', enemy.x - 31, enemy.y);
       }

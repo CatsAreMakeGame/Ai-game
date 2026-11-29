@@ -136,7 +136,9 @@
     }
 
     sprite(key, size) {
-      return this.drawSprite(this.images[key], size);
+      const path = AG.ITEMS[key]?.icon;
+      const image = this.images[key] ?? (path ? this.images[key] = loadSprite(path) : undefined);
+      return this.drawSprite(image, size);
     }
 
     ship(x, y, color, scale, id) {

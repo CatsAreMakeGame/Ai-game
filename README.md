@@ -63,7 +63,7 @@ Right-click **Settings** and enter `ADMIN99` once per tab session. Left-click **
 
 ## Artwork
 
-Playable ship SVGs are under `icons/game-icons/spaceships/normal/`, grouped into credit, premium-shop, event, crate, and unreleased folders. Alien variants are in `alienated/`. Enemy and boss SVGs are in `enemies/`. The flight renderer and ship previews share the playable ship files. Custom item icons live in `icons/game-icons/items/`, and the original icon pack is in `icons/vector-icon-pack/`. If an active SVG is renamed or moved, update its path in the renderer or item registry.
+Playable ship SVGs are under `icons/game-icons/spaceships/normal/`, grouped into credit, premium-shop, event, crate, and unreleased folders. Alien variants are in `alienated/`. Enemy and boss SVGs are in `enemies/`. The flight renderer and ship previews share the playable ship files. Custom item icons live in `icons/game-icons/items/`, and the original icon pack is in `icons/game-icons/vector-icons/source-pack/`. Active vector-pack icons use named crate, boost, upgrade, trail, item, currency, event, and UI folders in `icons/game-icons/vector-icons/`. If an active SVG is renamed or moved, update its path in the renderer or item registry.
 
 ## Schedule an update
 

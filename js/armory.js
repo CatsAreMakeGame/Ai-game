@@ -5,28 +5,28 @@
   const { ITEMS, SHIPS, UPGRADES, BOOSTS, CRATES, SLOTS, RARITIES } = AG;
 
   const MENU_ICONS = {
-    "ships": "Transport/Rocket/Rocket 256.png",
-    "upgrades": "Tools/Wrench/Wrench 256.png",
-    "boosts": "General/Lightning Bolt/Lightning Bolt Yellow 256.png",
-    "items": "Player/Brain/Brain 256.png",
-    "trails": "Items/Wing/Wing 256.png",
-    "crates": "Items/Crate/Crate 256.png",
-    "flagship": "Currency/Star Gem/Star Gem 256.png",
-    "recipes": "Items/Book/Book 256.png",
-    "alienRecipes": "Items/Book/Book Green 256.png",
-    "keybinds": "Technology/Keyboard Key/Keyboard Key 256.png",
-    "inventory": "Clothing/Backpack/Backpack 256.png",
-    "shop": "General/Shopping Basket/Shopping Basket Green 256.png",
-    "craft": "Tools/Hammer/Hammer 256.png",
-    "settings": "General/Settings/Gear 256.png",
-    "help": "UI/Question Mark/Question Mark 256.png",
-    "admin": "General/Lock/Lock 256.png"
+    "ships": "ui/spaceships.png",
+    "upgrades": "ui/upgrades.png",
+    "boosts": "ui/boosts.png",
+    "items": "ui/items.png",
+    "trails": "ui/trails.png",
+    "crates": "ui/crates.png",
+    "flagship": "ui/flagship.png",
+    "recipes": "ui/recipes.png",
+    "alienRecipes": "ui/alien-recipes.png",
+    "keybinds": "ui/keybinds.png",
+    "inventory": "ui/inventory.png",
+    "shop": "ui/premium-shop.png",
+    "craft": "ui/crafter.png",
+    "settings": "ui/settings.png",
+    "help": "ui/help.png",
+    "admin": "ui/admin.png"
   };
 
   function menuIcon(control, id) {
     const img = document.createElement('img');
     img.className = 'menu-icon';
-    img.src = 'icons/vector-icon-pack/' + MENU_ICONS[id];
+    img.src = 'icons/game-icons/vector-icons/' + MENU_ICONS[id];
     img.alt = '';
     control.prepend(img);
     return control;
@@ -81,7 +81,7 @@
     const label = document.createElement('strong');
     const icon = document.createElement('img');
     label.className = 'special-ability-label';
-    icon.src = 'icons/vector-icon-pack/General/Star/Star Gold 256.png';
+    icon.src = 'icons/game-icons/vector-icons/ui/gold-star.png';
     icon.alt = '';
     label.append(icon, count + ' special abilities');
     return label;
@@ -140,7 +140,7 @@
         tooltip.append(list);
       } else if (tooltipText(id)) {
         const description = document.createElement('p');
-        description.textContent = tooltipText(id);
+        description.textContent = AG.hullText(tooltipText(id));
         tooltip.append(description);
       }
       if (item.specialAbilityCount) {
@@ -701,11 +701,11 @@
       if (index === claimed) {
         const claim = button('Claim free gift', () => {
           if (!game.claimUpdateGift()) return;
-          state.result = 'Update gift claimed.';
+          state.result = AG.rewardsLive(game.now()) ? ['Small Gift', 'Medium Gift', 'Large Gift'][index] + ' claimed.' : 'Update gift claimed.';
           refresh();
         }, { primary: true });
         const update = () => {
-          const remaining = game.hasAlienToken() && claimed > 0 ? 0 : Math.max(0, Math.ceil((nextAt - game.now()) / 1000));
+          const remaining = game.giftWaitSeconds(claimed, nextAt);
           const text = remaining ? 'Ready in ' + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0') : 'Claim free gift';
           if (claim.textContent !== text) claim.textContent = text;
           claim.disabled = remaining > 0 || !game.canVisitBase();
@@ -732,6 +732,19 @@
     const seconds = Math.ceil(milliseconds / 1000);
     return (seconds >= 3600 ? Math.floor(seconds / 3600) + 'h ' : '') +
       Math.floor(seconds / 60) % 60 + 'm ' + seconds % 60 + 's';
+  }
+
+  function shopAccessCard(game, key, element, button, refresh) {
+    const { name, level, cost } = AG.SHOP_ACCESS[key];
+    const section = element('section', '', 'shop-access-card');
+    const text = key === 'vipShopAccess' ? '75% off Premium Shop prices. The Small Gift is ready immediately.' :
+      'Unlock the Premium Shop and its daily gifts.';
+    section.append(element('h3', name), element('p', text),
+      element('p', game.profile[key] ? 'Access owned' : 'Pilot level ' + level + ' · ' + cost.toLocaleString() + ' Credits', 'panel-note'));
+    if (!game.profile[key]) section.append(button('Unlock · ' + cost.toLocaleString() + ' Credits', () => {
+      if (game.buyShopAccess(key)) refresh();
+    }, { primary: true, disabled: !game.canBuyShopAccess(key) }));
+    return section;
   }
 
   function renderArmory({ kind, state, game, body, button, element, open, dismiss, refresh }) {
@@ -801,7 +814,8 @@
       return control;
     }
 
-    function tileCard(id, action, count, doubleClick) {
+    function tileCard(id, action, count, doubleClick, copy) {
+      const key = copy ? id + ':' + copy : id;
       const item = ITEMS[id];
       const rarity = item.rarity ?? 'common';
       function showActions(event) {
@@ -809,8 +823,8 @@
         inventoryContext(tile, id, action, event.clientX || box.left, box.bottom + 4);
       }
       const tile = button('', event => {
-        state.selectedItem = state.selectedItem === id ? '' : id;
-        for (const [key, entry] of tileChoices) entry.tile.setAttribute('aria-pressed', String(key === state.selectedItem));
+        state.selectedItem = state.selectedItem === key ? '' : key;
+        for (const [itemKey, entry] of tileChoices) entry.tile.setAttribute('aria-pressed', String(itemKey === state.selectedItem));
         if (event.pointerType === 'touch') showActions(event);
       });
       if (doubleClick) tile.addEventListener('dblclick', doubleClick);
@@ -825,28 +839,38 @@
       tile.style.setProperty('--rarity', RARITIES[rarity]);
       decorateRarity(tile, item);
       itemHover(tile, id, false);
-      tile.setAttribute('aria-label', AG.itemName(id) + ', ' + rarity + ', quantity ' + (count || 1));
-      tile.append(graphic(id), element('b', '×' + (count || 1).toLocaleString(), 'inventory-count'));
+      tile.setAttribute('aria-label', AG.itemName(id) + ', ' + rarity + (copy ? ', copy ' + copy : ', quantity ' + (count || 1)));
+      tile.append(graphic(id));
+      if (!copy) tile.append(element('b', '×' + (count || 1).toLocaleString(), 'inventory-count'));
+      if (copy && profile.ship === id && profile.shipCopy === copy) tile.classList.add('equipped-ship-copy');
       tile.draggable = true;
       tile.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', id));
       if (qol && SHIPS[id]) {
-        const starred = profile.favoriteShips.includes(id);
+        const favoriteKey = copy ? 'favoriteShipCopies' : 'favoriteShips';
+        const starred = profile[favoriteKey].includes(key);
         const entry = element('div', '', 'ship-inventory-entry');
         const name = AG.itemName(id);
-        const star = button('★', () => {
-          profile.favoriteShips = starred ? profile.favoriteShips.filter(ship => ship !== id) : [...profile.favoriteShips, id];
+        const star = button(copy ? '' : '★', () => {
+          profile[favoriteKey] = starred ? profile[favoriteKey].filter(ship => ship !== key) : [...profile[favoriteKey], key];
+          if (copy && !starred && state.inventoryScroll) state.inventoryScroll.ships = 0;
           game.save();
           refresh();
-          body.querySelector('[data-favorite-ship="' + id + '"]')?.focus({ preventScroll: true });
+          body.querySelector('[data-favorite-ship="' + key + '"]')?.focus({ preventScroll: true });
         });
+        if (copy) {
+          const icon = element('img');
+          icon.src = 'icons/game-icons/vector-icons/ui/gold-star.png';
+          icon.alt = '';
+          star.append(icon);
+        }
         star.className = 'favorite-ship';
-        star.dataset.favoriteShip = id;
+        star.dataset.favoriteShip = key;
         star.setAttribute('aria-pressed', String(starred));
-        star.setAttribute('aria-label', (starred ? 'Unstar ' : 'Star ') + name);
+        star.setAttribute('aria-label', (starred ? 'Unstar ' : 'Star ') + name + (copy ? ' copy ' + copy : ''));
         entry.append(tile, star);
         (starred ? starredTiles : tiles).append(entry);
       } else tiles.append(tile);
-      tileChoices.set(id, { tile, action });
+      tileChoices.set(key, { tile, action });
     }
 
     function card(id, text, action, count = 0, doubleClick) {
@@ -964,6 +988,12 @@
       body.append(headings, reserve);
       footer();
     } else if (kind === 'shop') {
+      if (!game.canAccessPremium()) {
+        body.append(shopAccessCard(game, 'premiumShopAccess', element, button, refresh));
+        footer();
+        return;
+      }
+      if (AG.economyLive(game.now())) body.append(shopAccessCard(game, 'vipShopAccess', element, button, refresh));
       if (AG.alienTokenActive(game.now()) && profile.alienTokenUntil > game.now()) {
         const expires = new Date(profile.alienTokenUntil).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', dateStyle: 'medium', timeStyle: 'short' });
         body.append(element('p', 'Alien Token active until ' + expires + ' Melbourne time. Free options reset at midnight.', 'panel-note'));
@@ -1118,9 +1148,10 @@
     } else if (kind === 'hangar') {
         for (const id of Object.keys(AG.BASE_SHIPS).filter(id => Number.isFinite(SHIPS[id].price)).sort((a, b) => shipRank(b) - shipRank(a))) {
           const ship = SHIPS[id];
-          if (!ship.price && game.shipCount(id)) continue;
+          const price = AG.creditShipPrice(id, game.now());
+          if (!price && game.shipCount(id)) continue;
           const owned = profile.unlocked.includes(id);
-          card(id, ship.description, button(owned ? 'Owned' : ship.price ? AG.formatCurrency(ship.price) + ' Credits' : 'Reclaim Scout', () => {
+          card(id, ship.description, button(owned ? 'Owned' : price ? AG.formatCurrency(price) + ' Credits' : 'Reclaim Scout', () => {
             game.unlockShip(id);
             refresh();
           }, { disabled: !game.canUnlockShip(id) }));
@@ -1139,21 +1170,57 @@
         body.append(tabs);
       }
       if (tab === 'ships') {
-        for (const id of [...profile.unlocked].sort((a, b) => rarityRank(b) - rarityRank(a) || shipRank(a) - shipRank(b))) {
-          if (!profile.unlocked.includes(id)) continue;
-          const equipped = profile.ship === id;
+        const models = [...profile.unlocked].sort((a, b) => rarityRank(b) - rarityRank(a) || shipRank(a) - shipRank(b));
+        function renderShipCopy(id, copy) {
+          const equipped = profile.ship === id && (!copy || profile.shipCopy === copy);
           const ship = SHIPS[id];
           const info = tooltipText(id) + (ship.ability ? ' · ' + ship.ability.name : '');
           const controls = element('div', '', 'home-actions');
           function equip() {
-            if (!game.equip(id)) return;
+            if (!game.equip(id, copy ?? 1)) return;
             game.notify('ship-equipped', id);
             refresh();
           }
           controls.append(button(equipped ? 'Equipped' : 'Equip', equip, { disabled: equipped || !base }),
             button('Configure', () => open('outfit', { ship: id }), { disabled: !base }));
-          card(id, info, controls, game.shipCount(id), () => { if (!equipped) equip(); });
+          const onDoubleClick = () => { if (!equipped) equip(); };
+          if (copy) tileCard(id, controls, 1, onDoubleClick, copy);
+          else card(id, info, controls, game.shipCount(id), onDoubleClick);
         }
+        if (AG.hangarLive(game.now())) {
+          const favorites = new Set(profile.favoriteShipCopies);
+          const total = models.reduce((sum, id) => Math.min(Number.MAX_SAFE_INTEGER, sum + game.shipCount(id)), 0);
+          const pageSize = 60;
+          const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
+          const page = Math.min(lastPage, state.shipPage ?? 0);
+          const first = page * pageSize;
+          for (const key of favorites) {
+            const [id, raw] = key.split(':');
+            const copy = Number(raw);
+            if (models.includes(id) && copy <= game.shipCount(id)) renderShipCopy(id, copy);
+          }
+          let offset = 0;
+          for (const id of models) {
+            const count = game.shipCount(id);
+            const start = Math.max(1, first - offset + 1);
+            const end = Math.min(count, first - offset + pageSize);
+            for (let copy = start; copy <= end; copy++) if (!favorites.has(id + ':' + copy)) renderShipCopy(id, copy);
+            offset += count;
+            if (offset >= first + pageSize) break;
+          }
+          if (lastPage) {
+            const pages = element('div', '', 'home-actions ship-inventory-pages');
+            function go(next) {
+              state.shipPage = next;
+              if (state.inventoryScroll) state.inventoryScroll.ships = 0;
+              refresh();
+            }
+            pages.append(button('Previous', () => go(page - 1), { disabled: page === 0 }),
+              element('span', 'Page ' + (page + 1).toLocaleString() + ' / ' + (lastPage + 1).toLocaleString()),
+              button('Next', () => go(page + 1), { disabled: page === lastPage }));
+            body.append(pages);
+          }
+        } else for (const id of models) renderShipCopy(id);
       } else if (tab === 'upgrades') {
         for (const id of sortItems(UPGRADES, part => (part.damage ?? part.speed ?? 0))) {
           if (!profile.upgrades[id]) continue;
@@ -1299,8 +1366,14 @@
         if (tileChoices.size) {
           if (starredTiles.children.length) {
             const starred = element('section', '', 'starred-ships');
-            const mark = element('span', '★', 'starred-ships-mark');
+            const mark = element('span', AG.hangarLive(game.now()) ? '' : '★', 'starred-ships-mark');
             mark.setAttribute('aria-hidden', 'true');
+            if (AG.hangarLive(game.now())) {
+              const icon = element('img');
+              icon.src = 'icons/game-icons/vector-icons/ui/gold-star.png';
+              icon.alt = '';
+              mark.append(icon);
+            }
             starred.setAttribute('aria-label', 'Starred spaceships');
             starred.append(mark, starredTiles);
             scroll.append(starred);
@@ -1459,5 +1532,5 @@
       body.prepend(feedback);
     }
   }
-  Object.assign(AG, { renderArmory, closeInventoryContext, itemGraphic: graphic, specialAbilityLabel, menuIcon, hideItemTooltip: hideTooltip, showItemTooltip });
+  Object.assign(AG, { renderArmory, shopAccessCard, closeInventoryContext, itemGraphic: graphic, specialAbilityLabel, menuIcon, hideItemTooltip: hideTooltip, showItemTooltip });
 })();

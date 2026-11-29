@@ -72,6 +72,7 @@
       const current = game.run;
       current.enemies = [];
       current.drops = [];
+      current.carryWaves = [];
       current.unlimitedTest = number > AG.MODES[current.mode];
       game.beginWave(number);
       resumeFlight();
@@ -138,10 +139,10 @@
     const categories = [
       ['Ship', AG.SHIPS], ['Upgrade', AG.UPGRADES], ['Boost', AG.BOOSTS], ['Crate', AG.CRATES], ['Item', AG.MATERIALS], ['Trail', AG.TRAILS],
       ['Currency', { credit: AG.ITEMS.credit, gem: AG.ITEMS.gem }],
-      ...(run ? [['Pickup', { alienChest: AG.ITEMS.alienChest }]] : [])
+      ...(run && !AG.rewardsLive(game.now()) ? [['Pickup', { alienChest: AG.ITEMS.alienChest }]] : [])
     ];
     const choices = categories.flatMap(([category, catalog]) => Object.entries(catalog)
-      .filter(([id]) => (id !== 'alienChest' || category === 'Pickup') && AG.itemAvailable(id, game.now()))
+      .filter(([id]) => (id !== 'alienChest' || category === 'Pickup' || AG.rewardsLive(game.now())) && AG.itemAvailable(id, game.now()))
       .sort(([, a], [, b]) => a.name.localeCompare(b.name))
       .map(([id, spec]) => [id, category + ' · ' + AG.itemName(id)]));
     const searchLabel = element('label', 'Search items');
@@ -191,16 +192,18 @@
       const count = quantity();
       if (count === null) return;
       const chest = item.value === 'alienChest';
-      const left = Math.max(0, 512 - (run.adminSpawnedItems ?? 0));
-      if (qol && count > left) {
-        feedback.textContent = left ? 'You can spawn ' + left + ' more items this run.' : 'The 512-item limit for this run has been reached.';
+      const unlimitedBatches = AG.rewardsLive(game.now());
+      const limit = unlimitedBatches ? 512 : Math.max(0, 512 - (run.adminSpawnedItems ?? 0));
+      if (qol && count > limit) {
+        feedback.textContent = unlimitedBatches ? 'Spawn up to 512 items at a time.' :
+          limit ? 'You can spawn ' + limit + ' more items this run.' : 'The 512-item limit for this run has been reached.';
         return;
       }
       if (!qol && (chest || Object.hasOwn(AG.BOOSTS, item.value)) && count > 100) {
         feedback.textContent = 'Spawn up to 100 chests or boosts at a time.';
         return;
       }
-      if (qol) run.adminSpawnedItems = (run.adminSpawnedItems ?? 0) + count;
+      if (qol && !unlimitedBatches) run.adminSpawnedItems = (run.adminSpawnedItems ?? 0) + count;
       if (chest) {
         for (let i = 0; i < count; i++) game.dropItem('alienChest', run.player.x + (i % 7 - Math.min(count - 1, 6) / 2) * 35,
           run.player.y - 100 - Math.floor(i / 7) * 28);
@@ -209,7 +212,7 @@
     });
     if (spawnPickup) itemActions.push(spawnPickup);
     function syncItemActions() {
-      grant.disabled = !item.value || item.value === 'alienChest';
+      grant.disabled = !item.value || (item.value === 'alienChest' && !AG.rewardsLive(game.now()));
       if (spawnPickup) spawnPickup.disabled = !item.value;
     }
     search.addEventListener('input', () => {
@@ -228,7 +231,7 @@
     });
     item.addEventListener('change', syncItemActions);
     syncItemActions();
-    if (qol) items.append(element('p', 'Up to 512 spawned items per run.', 'panel-note'));
+    if (qol) items.append(element('p', AG.rewardsLive(game.now()) ? 'Up to 512 spawned items per batch.' : 'Up to 512 spawned items per run.', 'panel-note'));
     actions(items, ...itemActions);
     actions(items, button('Grant everything', () => { game.grantEverything(); refresh(); }, { primary: true }));
     items.append(feedback);

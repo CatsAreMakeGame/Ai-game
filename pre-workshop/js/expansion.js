@@ -77,7 +77,7 @@
   "alienMind": "Player/Brain/Brain 256.png",
   "alienSerum": "Tools/Potion 3/Potion 3 Green 256.png"
 })) {
-    ITEMS[id].icon = '../icons/vector-icon-pack/' + icon;
+    ITEMS[id].icon = '../icons/game-icons/vector-icons/source-pack/' + icon;
     ITEMS[id].glyph ??= '◆';
   }
   ITEMS.alienToken.icon = '../icons/game-icons/items/alien_token.svg';

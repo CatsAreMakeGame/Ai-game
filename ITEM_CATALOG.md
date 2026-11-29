@@ -12,10 +12,10 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Falcon | rare | 85 | 416 | 0.23 | 1 | 2 | 60% | 400 |
 | Bastion | rare | 155 | 280 | 0.32 | 2 | 2 | 60% | 650 |
 | Wraith | rare | 90 | 460 | 0.21 | 1 | 1 | 60% | 850 |
-| Tempest | epic | 110 | 384 | 0.24 | 2 | 2 | 80% | 1250 |
-| Solaris | epic | 125 | 376 | 0.25 | 3 | 3 | 80% | 1750 |
-| Leviathan | legendary | 180 | 296 | 0.3 | 4 | 3 | 100% | 2600 |
-| Aurora | legendary | 160 | 460 | 0.19 | 4 | 3 | 100% | 3300 |
+| Tempest | epic | 110 | 384 | 0.24 | 2 | 2 | 80% | 1600 |
+| Solaris | epic | 125 | 376 | 0.25 | 3 | 3 | 80% | 2250 |
+| Leviathan | legendary | 180 | 296 | 0.3 | 4 | 3 | 100% | 3900 |
+| Aurora | legendary | 160 | 460 | 0.19 | 4 | 3 | 100% | 4950 |
 | Comet | rare | 100 | 484 | 0.21 | 1 | 2 | 60% | — |
 | Eclipse | epic | 138 | 420 | 0.22 | 3 | 2 | 80% | — |
 | Singularity | mythical | 165 | 448 | 0.19 | 4 | 3 | 115% | — |
@@ -26,10 +26,10 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Tank | epic | 195 | 312 | 0.27 | 4 | 3 | 80% | — |
 | Smoke Ninja | legendary | 166 | 456 | 0.19 | 4 | 3 | 100% | — |
 | Supernova | godly | 205 | 504 | 0.17 | 5 | 3 | 110% | — |
-| UFO | legendary | 100 | 320 | 0.27 | 2 | 2 | 300% | — |
+| UFO | legendary | 100 | 320 | 0.27 | 2 | 3 | 300% | — |
 | Snowman | mythical | 145 | 480 | 0.22 | 4 | 3 | 105% | — |
 
-- **Supernova:** 100 Star Gems initially, price and restock wait double after every purchase, starting with a one-hour wait. Permanently out of stock from 1 December 2026 at midnight AEDT. Owned ships stay playable. Nova Aegis starts with a 24-second cooldown and absorbs 1.5× max hull. Recharges 24 seconds after breaking. Requires an empty Ultimate slot. Alien variants cannot use Nova Aegis.
+- **Supernova:** 400 Star Gems initially, price and restock wait double after every purchase, starting with a one-hour wait. Permanently out of stock from 1 December 2026 at midnight AEDT. Owned ships stay playable. Nova Aegis starts with a 24-second cooldown and absorbs 1.5× max hull. Recharges 24 seconds after breaking. Requires an empty Ultimate slot. Alien variants cannot use Nova Aegis.
 - **Singularity:** Obtained from the Spaceship Crate. Barrage uses 115% energy if at least two-thirds of the wave remains. Fires 960 shots over 8 seconds in six passes over an 80° forward arc. Shots deal 1.25× base damage, benefit from boosts, and can hit three enemies or reflect off side walls. Rapid Fire at activation can raise the shot count up to 4×. A fitted Ultimate disables Barrage. The main gun pauses during Barrage.
 - **Alien variants:** Any obtainable regular ship except the UFO can be alienated once. Its rarity and energy cap carry over. Hull, movement speed, base damage, and firing rate are 1.1× the donor’s. Alien ships use tendrils and can gain Mind Control by crafting. They lose the donor’s native ultimate.
 
@@ -98,9 +98,9 @@ Rates are for a single opening. Within each tier, the named results are equally 
 
 | Crate | Rarity | Regular price | Results and per-item odds |
 | --- | --- | --- | --- |
-| Spaceship Crate | epic | 4 Star Gems | Comet 68%, Eclipse 23%, Zenith 8%, Singularity 1% |
-| Enemy Crate | epic | 4 Star Gems | Grunt 42%, Shooter 23%, Diver 17%, Tank 13%, Smoke Ninja 5% |
-| Upgrade Crate | rare | 2 Star Gems | Auxiliary Booster 14%, Swift Wings 14%, Pulse Cannon 14%, Blast Missile 14%, Rail Lance 10.5%, Fusion Drive 10.5%, Carbon Wing 10.5%, Boost Cycle 10.5%, Nova Emitter 1.5%, Lightning Beacon 0.5% |
+| Spaceship Crate | epic | 16 Star Gems | Comet 68%, Eclipse 23%, Zenith 8%, Singularity 1% |
+| Enemy Crate | epic | 12 Star Gems | Grunt 42%, Shooter 23%, Diver 17%, Tank 13%, Smoke Ninja 5% |
+| Upgrade Crate | rare | 12 Star Gems | Auxiliary Booster 14%, Swift Wings 14%, Pulse Cannon 14%, Blast Missile 14%, Rail Lance 10.5%, Fusion Drive 10.5%, Carbon Wing 10.5%, Boost Cycle 10.5%, Nova Emitter 1.5%, Lightning Beacon 0.5% |
 
 | Bundle | Rarity | Items per opening | Pool |
 | --- | --- | --- | --- |
@@ -174,15 +174,15 @@ The Trails Update starts 28 November 2026 at 10:53 p.m. AEDT. Trails are cosmeti
 | --- | --- | --- |
 | Wisp Trail | Rare | 0.5% per enemy defeated |
 | Rocket Trail | Epic | Merchant, 1,500 Credits |
-| Bubble Trail | Exclusive | Premium Shop, 20 Star Gems |
-| Rainbow Trail | Exclusive | Premium Shop, 35 Star Gems |
+| Bubble Trail | Exclusive | Premium Shop, 80 Star Gems |
+| Rainbow Trail | Exclusive | Premium Shop, 140 Star Gems |
 | Christmas Trail | Legendary | Jolly Gift Bag |
 
 ## Alien Chest and Alien Token
 
-- **Alien Chest:** Rare. Each enemy defeated during the event rolls a chest drop with probability 1 ÷ (5 × the number of enemies scheduled for its wave), averaging one chest per five fully cleared waves. The event starts 28 November 2026 at 10:55 p.m. AEDT and ends at midnight at the start of 1 January 2027 AEDT. Chests open on pickup and scatter glowing reward tokens outwards before they can be collected. Collect each token to receive its reward. Battlefield chests open on pickup. From the Alien Event Revamp, the Battle Pass is the sole source of sealed chests, which can be stored and opened in Inventory → Crates.
+- **Alien Chest:** Rare. Each enemy defeated during the event rolls a chest drop with probability 1 ÷ (5 × the number of enemies scheduled for its wave), averaging one chest per five fully cleared waves. The event starts 28 November 2026 at 10:55 p.m. AEDT and ends at midnight at the start of 1 January 2027 AEDT. Chests open on pickup and scatter glowing reward tokens outwards before they can be collected. Collect each token to receive its reward. Battlefield chests open on pickup. From the Alien Event Revamp, the Battle Pass is the sole source of sealed chests, which can be stored and opened in Inventory → Crates. The Admin panel can also grant sealed chests for testing.
 - **Chest rewards:** 5–25 Credits guaranteed. Independent rolls give a 5% chance of 1–3 Star Gems and a 1 in 9,975 chance of an Alien Token. A separate 25% roll grants one seasonal item. During the Alien Event the pool is Alien Cell, Alien Mind and Alien Mind Serum. During Christmas it is Snowflake, Snow Crystal and Jolly Gift Bag. Within each pool the three items are weighted 60%, 30% and 10%, respectively.
-- **Alien Token:** Godly. Confirm use in Inventory → Items for 72 hours of free daily redemptions. Each gem-priced shop option is claimable once per Melbourne calendar day, including Buy 1, Buy 4 and Buy 10 separately for each crate. While active, it skips the waits for the Medium and Large daily gifts after the Small Gift’s three-minute wait, bypasses each eligible listing’s cooldown once per Melbourne day, and respects permanent retirement. The Rocket Trail remains Credits-priced. Using a second token extends the expiry by 72 hours and preserves that day’s redemptions.
+- **Alien Token:** Godly. Confirm use in Inventory → Items for 72 hours of free daily redemptions. Each gem-priced shop option is claimable once per Melbourne calendar day, including Buy 1, Buy 4 and Buy 10 separately for each crate. While active, it skips the waits for all three daily gifts, bypasses each eligible listing’s cooldown once per Melbourne day, and respects permanent retirement. The Rocket Trail remains Credits-priced. Using a second token extends the expiry by 72 hours and preserves that day’s redemptions.
 
 ## Christmas boosts and seasonal loot
 
@@ -233,10 +233,10 @@ Credits are four-sevenths of 1,000 times the recipe’s Star Gem cost, rounded t
 
 ## Alien Battle Pass
 
-The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quests 1–4 each award one reward type, quests 5–9 each award two except for the single crate stack at quest 5, and quests 10–14 each award three entries. From the Alien Event Revamp, quest 12 requires collecting 250 items and beating Easy Mode, quest 13 requires defeating 30 bosses and beating Medium Mode, and quest 14 requires obtaining 5 Alien Eggs and beating Hard Mode. Each pair can be completed in either order while its tier is active. Quest 15 requires reaching wave 100 in Endless Mode and awards only the UFO. Its tooltip lists 4 special abilities. The UFO cannot be alienated. Admin testing's Grant everything includes the UFO even before the pass opens. Earned rewards can be claimed from the Battle Pass. Random crates roll 30% each for Spaceship, Upgrade and Enemy Crates and 10% for Alien Egg. Quest 5 rolls once for all five crates. From the Alien Event Revamp, each random reward stack rolls once for its whole quantity. A completed and fully claimed pass can be replayed for 50,000 Credits per replay. Replays also award 50 sealed Alien Chests and 5 Alien Eggs at tier 15.
+The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlock sequentially and save independently of daily quests. Quests 1–4 each award one reward type, quests 5–9 each award two except for the single crate stack at quest 5, and quests 10–14 each award three entries. From the Alien Event Revamp, quest 12 requires collecting 250 items and beating Easy Mode, quest 13 requires defeating 30 bosses and beating Medium Mode, and quest 14 requires obtaining 5 Alien Eggs and beating Hard Mode. Each pair can be completed in either order while its tier is active. Quest 15 requires reaching wave 100 in Endless Mode and awards only the UFO. Its tooltip lists 4 special abilities. The UFO cannot be alienated. Admin testing's Grant everything includes the UFO even before the pass opens. Earned rewards can be claimed from the Battle Pass. Random crates roll 30% each for Spaceship, Upgrade and Enemy Crates and 10% for Alien Egg. Quest 5 rolls once for all five crates. From the Alien Event Revamp, each random reward stack rolls once for its whole quantity. Use Claim All to collect ready rewards. A completed pass can be replayed for 50,000 Credits after its pending rewards are claimed. Replay also attempts to claim those rewards automatically. Replays also award 50 sealed Alien Chests and 5 Alien Eggs at tier 15.
 
 - **Boss energy blasts:** Only one boss can be charging or have an energy blast on the field at a time. The charge telegraphs the target for 1.25 seconds. Blasts move at 104 units per second and deal 36–92 base damage depending on the boss. A Trident-charged Nexus Overlord blast deals 200. Each boss has a 20–27 second cooldown after firing.
-- **Small Gift:** The three-minute timer starts on first opening the game each Melbourne day. The Premium Shop can be opened later to claim it.
+- **Small Gift:** The three-minute timer starts on first opening the game each Melbourne day. VIP Shop Access removes the Small Gift wait. The Alien Token removes the wait for every gift.
 
 | Battle Pass quest | Rewards |
 | --- | --- |
@@ -255,3 +255,10 @@ The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlo
 | 13 | 1 Boost Cascade, 3 copies of one random crate, 6 Star Gems |
 | 14 | 1 Golden Trident, 8 Fortress Shields, 30 sealed Alien Chests |
 | 15 | 1 UFO. On replays, also 50 sealed Alien Chests and 5 Alien Eggs. |
+
+## Midnight updates, 30 November 2026 AEDT
+
+- **12:17 AM, Combat:** Manual and automatic wave skip require at least 60% of the current wave's scheduled enemies to be killed. Remaining enemies from skipped waves still spawn alongside the new wave. Boss waves must be cleared. Boost or item slots use keys 1–3. Settings lets you choose Hull or Health labels. Snowman freeze lasts eight seconds with a one-second window before it can be reapplied. Alien ships regenerate 3 percentage points of energy per second. UFO regenerates 1.5 percentage points per second (3× ordinary passive regeneration), all the way to its 300% cap, and has three engine slots. Enemy crate drop odds scale from 25% of their former chance at wave 1 to full odds at wave 40. Pilot XP requirements are approximately triple the former exponential requirements.
+- **12:20 AM, Rewards and Admin:** Claim All collects ready Battle Pass rewards. Run reward lists show Credits, Star Gems, crates, upgrades, then other items. Admin can spawn up to 512 items per action and can repeat the action. Sealed Alien Chests are available through the Admin inventory grant.
+- **12:23 AM, Profile and shops:** Unlock the Premium Shop at Pilot Level 5 for 2,500 Credits. VIP Shop Access costs 7,500 Credits at Level 10 and gives 75% off Premium Shop prices, with a minimum charge of 1 Star Gem per purchase. Boost Overdrive starts at 300 Star Gems. The profile displays your highest-ranked ship, level and XP, wallet, purchased access, and tracked lifetime enemies killed, waves cleared, and rounds won.
+- **12:26 AM, Hangar:** Inventory lists each spaceship copy individually and lets you favorite individual copies. The Index separates Normal and Alienated ships.

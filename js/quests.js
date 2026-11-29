@@ -79,6 +79,9 @@
       }
       if (!Number.isFinite(current.progress) || current.progress < 0) current.progress = 0;
       if (!Number.isSafeInteger(current.replays) || current.replays < 0) current.replays = 0;
+      if (AG.rewardsLive(this.now())) current.claimed = [...new Set(current.claimed
+        .map(id => typeof id === 'string' && /^\d+$/.test(id) ? Number(id) : id)
+        .filter(id => Number.isInteger(id) && id >= 1 && id <= current.completed))];
       return current;
     },
 
@@ -93,12 +96,17 @@
     canReplayAlienPass() {
       if (!AG.alienRevampActive(this.now()) || !this.canVisitBase() || this.run?.practice) return false;
       const pass = this.alienPassProgress();
-      return pass.completed === ALIEN_QUESTS.length && ALIEN_QUESTS.every(quest => pass.claimed.includes(quest.id)) &&
+      return pass.completed === ALIEN_QUESTS.length &&
+        (AG.rewardsLive(this.now()) || ALIEN_QUESTS.every(quest => pass.claimed.includes(quest.id))) &&
         this.credits >= ALIEN_PASS_REPLAY_PRICE && Number.isSafeInteger(pass.replays + 1);
     },
 
     replayAlienPass() {
       if (!this.canReplayAlienPass()) return false;
+      if (AG.rewardsLive(this.now())) {
+        this.claimAllAlienQuests();
+        if (!ALIEN_QUESTS.every(quest => this.alienPassProgress().claimed.includes(quest.id))) return false;
+      }
       const { replays } = this.alienPassProgress();
       this.profile.credits -= ALIEN_PASS_REPLAY_PRICE;
       this.profile.alienPass = { version: 2, completed: 0, progress: 0, claimed: [], replays: replays + 1 };
@@ -141,7 +149,16 @@
       }
     },
 
-    claimAlienQuest(id) {
+    claimAllAlienQuests() {
+      if (!AG.rewardsLive(this.now())) return false;
+      const { completed } = this.alienPassProgress();
+      let claimed = false;
+      for (let id = 1; id <= completed; id++) if (this.claimAlienQuest(id, false)) claimed = true;
+      if (claimed && AG.qolActive(this.now())) this.notify('celebration');
+      return claimed;
+    },
+
+    claimAlienQuest(id, celebrate = true) {
       if (!AG.alienPassActive(this.now()) || !this.canVisitBase() || this.run?.practice || !Number.isInteger(id)) return false;
       const reward = this.alienQuestRewards(id);
       const pass = this.alienPassProgress();
@@ -164,7 +181,7 @@
       if (rewards.alienEgg && AG.alienRevampActive(this.now())) this.recordAlienQuest('alienEggs', rewards.alienEgg);
       this.save();
       for (const [type, amount] of entries) this.notify('loot', { type, amount });
-      if (AG.qolActive(this.now())) this.notify('celebration');
+      if (celebrate && AG.qolActive(this.now())) this.notify('celebration');
       return true;
     },
 

@@ -8,8 +8,8 @@ window.AG = (() => {
   const SUPPLY_LEVEL = 5;
   const AUTO_SKIP_AT = 0.6;
   const ICONS = {
-    locked: 'icons/vector-icon-pack/General/Lock/Lock Flat Black 256.png',
-    supplies: 'icons/vector-icon-pack/General/Shopping Basket/Shopping Basket Blue Outline 256.png'
+    locked: 'icons/game-icons/vector-icons/ui/locked-supplies.png',
+    supplies: 'icons/game-icons/vector-icons/ui/flight-supplies.png'
   };
   const RARITIES = { common: '#d5d9df', rare: '#75df95', epic: '#bc80d6', legendary: '#ffbf51', mythical: '#ff626b', godly: '#8872ff', exclusive: '#58eee2' };
   // Hull, speed, shot interval, damage, engine mounts, silhouette, accent, rarity, price.
@@ -72,7 +72,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 28, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-11-29-evening-3","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true};
+  const releaseSchedule = {"revision":"2026-11-30-midnight-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -80,6 +80,23 @@ window.AG = (() => {
   const alienPassActive = (now = Date.now()) => now >= releaseAt('battlePass');
   const qolActive = (now = Date.now()) => now >= releaseAt('qualityOfLife');
   const alienRevampActive = (now = Date.now()) => now >= releaseAt('alienEventRevamp');
+  const updateLive = (key, now = Date.now()) => now >= releaseAt(key);
+  const combatLive = now => updateLive('combatBalance', now);
+  const rewardsLive = now => updateLive('rewardsRefresh', now);
+  const economyLive = now => updateLive('pilotEconomy', now);
+  const hangarLive = now => updateLive('hangarRefresh', now);
+  const originalUfoDescription = SHIPS.ufo.description;
+  Object.defineProperties(SHIPS.ufo, {
+    engines: { enumerable: true, get: () => combatLive(window.AG?.game?.now()) ? 3 : 2 },
+    description: { enumerable: true, get: () => combatLive(window.AG?.game?.now()) ?
+      originalUfoDescription.replace('2 engines', '3 engines') : originalUfoDescription }
+  });
+  function hullText(text, profile = window.AG?.game?.profile) {
+    const label = profile?.hullLabel === 'health' ? 'health' : 'hull';
+    return String(text).replace(/\b(?:hull|health)\b/gi, match =>
+      match === match.toUpperCase() ? label.toUpperCase() :
+        match[0] === match[0].toUpperCase() ? label[0].toUpperCase() + label.slice(1) : label);
+  }
   const SNOW_START = Date.parse('2026-12-01T00:00:00+11:00');
   const SNOW_END = Date.parse('2027-01-01T00:00:00+11:00');
   const TRAILS_START = Date.parse('2026-11-28T22:53:00+11:00');
@@ -204,8 +221,8 @@ window.AG = (() => {
       pool: ['booster', 'wings', 'cannon', 'rocket', 'nova', 'rail', 'fusion', 'carbon'], description: 'Contains 2–4 upgrades across several types.' }
   };
   const CURRENCIES = {
-    credit: { name: 'Credits', rarity: 'common', glyph: '●', file: 'icons/vector-icon-pack/Currency/Crypto/Crypto Gold Outline 256.png' },
-    gem: { name: 'Star Gems', rarity: 'legendary', glyph: '◆', file: 'icons/vector-icon-pack/Currency/Star Gem/Star Gem Outline 256.png' }
+    credit: { name: 'Credits', rarity: 'common', glyph: '●', file: 'icons/game-icons/vector-icons/currencies/credits.png' },
+    gem: { name: 'Star Gems', rarity: 'legendary', glyph: '◆', file: 'icons/game-icons/vector-icons/currencies/star-gems.png' }
   };
   const ITEMS = { ...SHIPS, ...UPGRADES, ...BOOSTS, ...CRATES, ...CURRENCIES, ...TRAILS,
     coreRegen: { name: 'Core Regeneration', rarity: 'mythical', glyph: '+', description: 'Restores 4 hull per second for 15 seconds.' },
@@ -239,7 +256,7 @@ window.AG = (() => {
   }
 
   const SHIP_ORDER = ['supernova', 'singularity', 'snowman', 'aurora', 'zenith', 'enemySmokeNinja', 'leviathan', 'enemyTank', 'eclipse', 'solaris', 'enemyDiver', 'tempest', 'bastion', 'enemyShooter', 'comet', 'wraith', 'falcon', 'enemyGrunt', 'scout'];
-  const BOOST_LOCK = 'icons/vector-icon-pack/General/Lock/Lock 256.png';
+  const BOOST_LOCK = 'icons/game-icons/vector-icons/ui/admin.png';
   const CONTENT_START = Date.parse('2026-11-28T12:15:00+11:00');
   const BALANCE_START = Date.parse('2026-11-28T02:08:22.000Z');
   const balanceActive = (now = Date.now()) => now >= BALANCE_START;
@@ -253,12 +270,22 @@ window.AG = (() => {
     timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit', day: '2-digit'
   });
   const updateGiftDay = now => giftCalendar.format(now);
+  const SHOP_ACCESS = {
+    premiumShopAccess: { name: 'Premium Shop Access', level: 5, cost: 2500 },
+    vipShopAccess: { name: 'VIP Shopper', level: 10, cost: 7500 }
+  };
+  const newGemPrices = { shipCrate: 16, upgradeCrate: 12, enemyCrate: 12, supernova: 400,
+    boostOverdrive: 300, bubbleTrail: 80, rainbowTrail: 140 };
+  const newCreditPrices = { tempest: 1600, solaris: 2250, leviathan: 3900, aurora: 4950 };
+  const gemBasePrice = (id, previous, now) => economyLive(now) ? newGemPrices[id] ?? previous : previous;
+  const creditShipPrice = (id, now) => (economyLive(now) ? newCreditPrices[id] : undefined) ?? SHIPS[id]?.price;
   const UPDATE_GIFTS = [
     { wait: 180000, rewards: { credit: 50, gem: 1 } },
     { wait: 300000, rewards: { credit: 100, gem: 2, upgradeBundle: 1, boostBundle: 1 } },
     { wait: 720000, rewards: { credit: 150, gem: 3, shipCrate: 1, upgradeCrate: 1, enemyCrate: 1, upgradeBundle: 3, boostBundle: 3 } }
   ];
-  const crateUnitPrice = (id, now = Date.now()) => id === 'shipCrate' && !contentActive(now) ? 3 : (CRATES[id]?.price ?? 0);
+  const crateUnitPrice = (id, now = Date.now()) => gemBasePrice(id,
+    id === 'shipCrate' && !contentActive(now) ? 3 : CRATES[id]?.price ?? 0, now);
   function liveCrate(id) {
     const crate = CRATES[id];
     if (id === 'enemyCrate' && balanceActive()) {
@@ -292,7 +319,7 @@ window.AG = (() => {
   };
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-  const xpForLevel = level => Math.round(30 * 1.3 ** (level - 1));
+  const xpForLevel = (level, now) => Math.round((combatLive(now) ? 90 : 30) * 1.3 ** (level - 1));
   function difficultyFor(wave) {
     const step = Math.min(wave, 50) - 1;
     const extra = Math.max(0, Math.log10(wave / 50));
@@ -421,7 +448,22 @@ window.AG = (() => {
       claimed && nextAt <= 8640000000000000 && previousClaim > 0 ? updateGiftDay(previousClaim) : '';
     return {
       unlocked, ship: unlocked.includes(saved?.ship) ? saved.ship : unlocked[0], alienShips,
+      premiumShopAccess: saved?.premiumShopAccess === true,
+      vipShopAccess: saved?.vipShopAccess === true,
+      lifetime: Object.fromEntries(['kills', 'waves', 'wins'].map(key => [key,
+        Number.isSafeInteger(saved?.lifetime?.[key]) ? Math.max(0, saved.lifetime[key]) : 0])),
+      hullLabel: saved?.hullLabel === 'health' ? 'health' : 'hull',
       favoriteShips: [...new Set(Array.isArray(saved?.favoriteShips) ? saved.favoriteShips.filter(id => Object.hasOwn(catalog, id)) : [])],
+      favoriteShipCopies: [...new Set((Array.isArray(saved?.favoriteShipCopies) ? saved.favoriteShipCopies :
+        Array.isArray(saved?.favoriteShips) ? saved.favoriteShips.map(id => id + ':1') : []).filter(key => {
+        if (typeof key !== 'string') return false;
+        const [id, ordinal, extra] = key.split(':');
+        const copy = Number(ordinal);
+        return extra === undefined && /^\d+$/.test(ordinal) && unlocked.includes(id) && Number.isSafeInteger(copy) &&
+          copy > 0 && copy <= (counts('copies', catalog)[id] ?? 1);
+      }))],
+      shipCopy: Number.isSafeInteger(saved?.shipCopy) && saved.shipCopy > 0 &&
+        saved.shipCopy <= (counts('copies', catalog)[saved?.ship] ?? 1) ? saved.shipCopy : 1,
       materials, trails, trail: trails[saved?.trail] ? saved.trail : '',
       alienTokenUntil: Math.min(readNumber('alienTokenUntil'), 8640000000000000),
       alienTokenClaims: Object.fromEntries(Object.entries(saved?.alienTokenClaims ?? {}).filter(([key, day]) =>
@@ -497,6 +539,6 @@ window.AG = (() => {
   }
 
   return { get ALIEN_PASS_START() { return releaseAt('battlePass'); }, releaseSchedule, releaseAt, alienPassActive,
-    qolActive, alienRevampActive, REPAIR_DROP_MULTIPLIER, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, ALIEN_EGG_DROP_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, CRATE_BUY_AMOUNTS, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
+    qolActive, alienRevampActive, combatLive, rewardsLive, economyLive, hangarLive, hullText, REPAIR_DROP_MULTIPLIER, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, ALIEN_EGG_DROP_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, CRATE_BUY_AMOUNTS, SHOP_ACCESS, gemBasePrice, creditShipPrice, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
     BOOSTS, UPGRADES, SUPPLIES, clamp, difficultyFor, xpForLevel, readProfile };
 })();

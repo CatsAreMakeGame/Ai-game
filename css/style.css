@@ -995,3 +995,35 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 }
 
 .alien-pass-objectives { display: grid; gap: 3px; font-size: .9rem; line-height: 1.25; }
+
+.reward-confetti.bottom-confetti { inset: auto 0 0; margin: 0; width: 1px; height: 1px; }
+.bottom-confetti i { width: 10px; height: 14px; animation: bottom-confetti 1.4s ease-out both; }
+@keyframes bottom-confetti {
+  0% { opacity: 1; transform: translate(var(--dx), 15px) rotate(0); }
+  55% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--spin)); }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 21vh)) rotate(calc(var(--spin) + 100deg)); }
+}
+
+.shop-access-card { border: 1px solid var(--line); border-radius: 9px; padding: 10px; margin-block: 8px; }
+.shop-access-card h3, .shop-access-card p { margin: 3px 0 6px; }
+.pilot-identity { text-align: center; margin-bottom: 14px; }
+.pilot-identity .ship-graphic { width: 76px; height: 76px; margin: auto; }
+.pilot-identity progress { max-width: 320px; margin: 0 auto; }
+
+.favorite-ship img, .starred-ships-mark img { width: 19px; height: 19px; vertical-align: middle; object-fit: contain; }
+.favorite-ship[aria-pressed="false"] img { filter: grayscale(1); opacity: .6; }
+.starred-ships-mark img { width: 25px; height: 25px; }
+.equipped-ship-copy { box-shadow: inset 0 0 0 1px var(--lime); }
+.ship-inventory-pages { margin-bottom: 8px; }
+.index-catalogue:has(h3) { max-height: min(56svh, 450px); overflow: auto; padding-inline: 4px; }
+.index-catalogue:has(h3) .index-list { overflow: visible; max-height: none; }
+.index-catalogue h3 { margin: 5px 4px; }
+.index-sidecar .index-details { max-height: min(74svh, 640px); overflow-y: auto; }
+@media (min-width: 900px) {
+  .console:has(.index-sidecar:not([hidden])) { width: min(870px, calc(100% - 330px)); margin-left: max(12px, calc((100% - 1188px) / 2)); }
+  .index-sidecar { position: absolute; left: calc(100% + 12px); width: 290px; top: 72px; }
+}
+@media (max-width: 899px) {
+  .index-sidecar { position: fixed; inset: auto 8px 10px; z-index: 20; margin: auto; max-width: 420px; }
+  .index-sidecar .index-details { max-height: 55svh; }
+}

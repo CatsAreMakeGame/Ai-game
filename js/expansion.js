@@ -35,61 +35,61 @@
   const BASE_SHIPS = { ...SHIPS };
   Object.assign(ITEMS, MATERIALS);
   for (const [id, icon] of Object.entries({
-  "alienChest": "Items/Chest/Chest 3/Chest Large 3 256.png",
-  "gingerbread": "Holiday/Gingerbread Man/Gingerbread Man 256.png",
-  "candyCane": "Holiday/Candy Cane/Candy Cane 256.png",
-  "jollyGiftBag": "Holiday/Gift Bag/Gift Bag 256.png",
-  "shipCrate": "Items/Chest/Chest 1/Chest Large 1 256.png",
-  "enemyCrate": "Items/Chest/Chest 2/Chest Large 2 256.png",
-  "upgradeCrate": "Items/Crate/Crate Gold 256.png",
-  "shield": "Weapons/Shield/Shield 256.png",
-  "fortress": "Weapons/Shield/Shield Gold 256.png",
-  "heal": "Tools/Potion 1/Potion 1 256.png",
-  "nanites": "Tools/Potion 1/Potion 1 Pink 256.png",
-  "overdrive": "General/Lightning Bolt/Lightning Bolt Yellow 256.png",
-  "energyCore": "General/Power Cell/Power Cell 1 256.png",
-  "snowflake": "Nature/Snowflake/Snowflake 256.png",
-  "wispTrail": "Nature/Cloud/Cloud 256.png",
-  "rocketTrail": "Nature/Fire/Fire 256.png",
-  "bubbleTrail": "Nature/Bubble/Bubble Blue 256.png",
-  "rainbowTrail": "Nature/Rainbow/Rainbow 256.png",
-  "christmasTrail": "Holiday/Christmas Tree/Christmas Tree 256.png",
-  "snowCrystal": "Materials/Ice/Ice 256.png",
-  "goldenTrident": "Weapons/Trident/Trident 256.png",
-  "energyOverdrive": "General/Lightning Bolt/Lightning Bolt Purple 256.png",
-  "rapidFire": "UI/Arrow/Arrow Up 256.png",
-  "doubleDamage": "General/Sparkle/Sparkle 256.png",
-  "vector": "Technology/Joystick/Joystick 256.png",
-  "wings": "Items/Wing/Wing 256.png",
-  "carbon": "Items/Wing/Wing Purple 256.png",
-  "booster": "General/Settings/Gear 256.png",
-  "fusion": "Items/Battery/Battery 256.png",
-  "cannon": "Weapons/Target/Target 256.png",
-  "rail": "Weapons/Rocket Launcher/Rocket Launcher 256.png",
-  "nova": "General/Star/Star Gold 256.png",
-  "rocket": "Transport/Rocket/Rocket 256.png",
-  "seeker": "UI/Crosshair/Crosshair 256.png",
-  "beacon": "General/Lightning Bolt/Lightning Bolt 256.png",
-  "smokeBomb": "Nature/Cloud/Cloud 256.png",
-  "magnet": "Tools/Magnet/Magnet 256.png",
-  "boostBundle": "Items/Pouch/Pouch Blue 256.png",
-  "upgradeBundle": "Items/Pouch/Pouch Purple 256.png",
-  "boostCascade": "General/Lightning Bolt/Lightning Bolt Yellow 256.png",
-  "boostOverdrive": "General/Lightning Bolt/Lightning Bolt Purple 256.png",
-  "radioactiveSmoke": "UI/Radioactive Sign/Radioactive Sign 256.png",
-  "slime": "General/Slime/Slime Green 256.png",
-  "uranium": "Currency/Gem/Gem Green 256.png",
-  "slimeCannon": "General/Slime/Slime Blue 256.png",
-  "twinCannon": "Weapons/Ammo/Ammo Silver 256.png",
-  "tripleCannon": "Weapons/Ammo 2/Ammo 2 Bronze 256.png",
-  "quickload": "Items/Storage Box/Storage Box White 256.png",
-  "salvoAmmo": "Items/Storage Box/Storage Box Gold 256.png",
-  "boostRelay": "Clothing/Backpack/Backpack Blue 256.png",
-  "alienCell": "Nature/DNA/DNA 256.png",
-  "alienMind": "Player/Brain/Brain 256.png",
-  "alienSerum": "Tools/Potion 3/Potion 3 Green 256.png"
+  "alienChest": "crates/alien-chest.png",
+  "gingerbread": "boosts/gingerbread.png",
+  "candyCane": "boosts/candy-cane.png",
+  "jollyGiftBag": "crates/jolly-gift-bag.png",
+  "shipCrate": "crates/spaceship-crate.png",
+  "enemyCrate": "crates/enemy-crate.png",
+  "upgradeCrate": "crates/upgrade-crate.png",
+  "shield": "boosts/shield.png",
+  "fortress": "boosts/fortress-shield.png",
+  "heal": "boosts/hull-repair.png",
+  "nanites": "boosts/nanite-repair.png",
+  "overdrive": "boosts/overdrive.png",
+  "energyCore": "items/energy-core.png",
+  "snowflake": "items/snowflake.png",
+  "wispTrail": "trails/wisp-trail.png",
+  "rocketTrail": "trails/rocket-trail.png",
+  "bubbleTrail": "trails/bubble-trail.png",
+  "rainbowTrail": "trails/rainbow-trail.png",
+  "christmasTrail": "trails/christmas-trail.png",
+  "snowCrystal": "boosts/snow-crystal.png",
+  "goldenTrident": "boosts/golden-trident.png",
+  "energyOverdrive": "boosts/energy-overdrive.png",
+  "rapidFire": "boosts/rapid-fire.png",
+  "doubleDamage": "boosts/double-damage.png",
+  "vector": "upgrades/vector.png",
+  "wings": "upgrades/wings.png",
+  "carbon": "upgrades/carbon.png",
+  "booster": "upgrades/booster.png",
+  "fusion": "upgrades/fusion.png",
+  "cannon": "upgrades/pulse-cannon.png",
+  "rail": "upgrades/rail-lance.png",
+  "nova": "upgrades/nova-emitter.png",
+  "rocket": "upgrades/blast-missile.png",
+  "seeker": "upgrades/seeker.png",
+  "beacon": "upgrades/beacon.png",
+  "smokeBomb": "upgrades/smoke-bomb.png",
+  "magnet": "upgrades/magnet.png",
+  "boostBundle": "crates/boost-bundle.png",
+  "upgradeBundle": "crates/upgrade-bundle.png",
+  "boostCascade": "upgrades/boost-cascade.png",
+  "boostOverdrive": "upgrades/boost-overdrive.png",
+  "radioactiveSmoke": "upgrades/radioactive-smoke.png",
+  "slime": "items/slime.png",
+  "uranium": "items/uranium.png",
+  "slimeCannon": "upgrades/slime-cannon.png",
+  "twinCannon": "upgrades/twin-cannon.png",
+  "tripleCannon": "upgrades/triple-cannon.png",
+  "quickload": "boosts/quickload.png",
+  "salvoAmmo": "boosts/salvo-ammo.png",
+  "boostRelay": "upgrades/boost-relay.png",
+  "alienCell": "items/alien-cell.png",
+  "alienMind": "items/alien-mind.png",
+  "alienSerum": "items/alien-serum.png"
 })) {
-    ITEMS[id].icon = 'icons/vector-icon-pack/' + icon;
+    ITEMS[id].icon = 'icons/game-icons/vector-icons/' + icon;
     ITEMS[id].glyph ??= '◆';
   }
   ITEMS.coreRegen.icon = ITEMS.energyCore.icon;
@@ -508,21 +508,27 @@
       const copies = this.shipCount(donor);
       if (copies > 1) {
         profile.copies[donor] = copies - 1;
+        if (profile.ship === donor && profile.shipCopy >= copies) profile.shipCopy = copies - 1;
       } else {
         profile.unlocked = profile.unlocked.filter(ship => ship !== donor);
         delete profile.alienShips[donor];
         delete profile.loadouts[donor];
         delete profile.copies[donor];
         if (profile.checkpoint?.shipId === donor) profile.checkpoint = null;
-        if (profile.ship === donor) profile.ship = id;
+        if (profile.ship === donor) {
+          profile.ship = id;
+          profile.shipCopy = 1;
+        }
         syncShips(profile);
       }
+      profile.favoriteShipCopies = profile.favoriteShipCopies.filter(key =>
+        !key.startsWith(donor + ':') || Number(key.split(':')[1]) < copies);
       this.grantItem(id);
       return id;
     },
 
     flagshipPrice(id) {
-      return this.gemPurchasePrice(id, SHIPS[id]?.gemPrice * 2 ** this.profile.flagshipPurchases);
+      return this.gemPurchasePrice(id, AG.gemBasePrice(id, SHIPS[id]?.gemPrice, this.now()) * 2 ** this.profile.flagshipPurchases);
     },
     flagshipWait() {
       return this.alienTokenFree('supernova') ? 0 : this.premiumWait(this.profile.flagshipTime, this.profile.flagshipPurchases);
@@ -667,7 +673,9 @@
       } else {
         if (run.energy < run.energyCap) run.overdriveSuppressed = false;
         if (run.tendrils.length) run.energy = Math.max(0, run.energy + (.5 - run.tendrils.length) * dt);
-        else this.gainEnergy(.5 * dt, Math.min(100, run.energyCap));
+        else if (AG.combatLive(this.now()) && run.ship.frame === 'ufo') this.gainEnergy(1.5 * dt, run.energyCap);
+      else if (AG.combatLive(this.now()) && run.ship.alien) this.gainEnergy(3 * dt, Math.min(100, run.energyCap));
+      else this.gainEnergy(.5 * dt, Math.min(100, run.energyCap));
       }
       if (run.energy <= 1e-8 && run.tendrils.length) while (this.retractTendril()) {}
       run.serumCooldown = Math.max(0, (run.serumCooldown ?? 0) - dt);

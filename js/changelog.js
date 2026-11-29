@@ -1,4 +1,8 @@
 window.AG.CHANGELOG = [
+  ["release:hangarRefresh","Hangar and Icon Update\nAdded individual ship copies, vector favorite stars, and an external Index details panel.",null],
+  ["release:pilotEconomy","Pilot Profile and Shop Update\nAdded pilot statistics, unlockable Premium Shop and VIP access, and updated prices.",null],
+  ["release:rewardsRefresh","Rewards and Admin Update\nImproved claims, Alien Token gifts, reward sorting and confetti, and made Admin spawning unlimited in batches.",null],
+  ["release:combatBalance","Combat and Flight Update\nFixed skipped wave spawns and Snowman freeze, added flight item hotkeys and updated XP, crate drops and ship energy.",null],
   ["release:alienEventRevamp","Alien Event Revamp\nUpdated random crate stacks, added sealed Alien Chests, Alien Egg drops, combined quest goals, Battle Pass replays and an original Alien Token reveal.",null],
   ["release:qualityOfLife","Quality of Life Update\nAdded the Spaceship Index, favorites, quick Equip and Relaunch, new sounds and reward effects, green healing feedback, red damage numbers, and improved Admin testing.",null],
   ["2026-11-29T04:57:20.070Z","Battle Pass reward track and boss blasts\nAdded a 15-tier reward track, revised the final two Alien Event challenges, gave bosses rare heavy energy blasts, and started the Small Gift timer automatically.",null],

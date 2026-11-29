@@ -9,7 +9,7 @@
       if (!response.ok) return null;
       const manifest = await response.json();
       if (typeof manifest.revision !== 'string' || typeof manifest.refreshOpenTabs !== 'boolean' ||
-          !['qualityOfLife', 'alienEventRevamp', 'battlePass', 'computer'].every(key =>
+          !Object.keys(AG.releaseSchedule).filter(key => key !== 'revision' && key !== 'refreshOpenTabs').every(key =>
             (key === 'computer' && manifest[key] === null) ||
             typeof manifest[key] === 'string' && Number.isFinite(Date.parse(manifest[key])))) return null;
       return Object.fromEntries(Object.keys(AG.releaseSchedule).map(key => [key, manifest[key]]));
@@ -56,6 +56,7 @@
   const panel = $('panel');
   const body = $('panel-body');
   const note = $('panel-note');
+  const indexSidecar = $('index-sidecar');
   const alert = $('alert');
   const banner = $('wave-message');
   let panelKind = '';
@@ -99,14 +100,14 @@
     ['Steer your ship', 'Move left and right with A/D, the arrow keys, or a held drag. Find and equip the rare Vector Engine to move up and down.'],
     ['Fire automatically', 'Your ship fires whenever a wave is active. Line up with enemies and dodge incoming fire.'],
     ['Fight the Mothership', 'Choose Easy, Medium, Hard or Endless. Every tenth wave adds a new boss and brings back the earlier bosses. Collect the Star Gems they drop.'],
-    ['Skip reinforcements', 'Skip Wave advances to the next wave and enemies already on the field stay in play. Auto Skip waits for 60% to spawn. Boss waves must be cleared.'],
+    ['Skip reinforcements', 'Wave Skip brings in the next wave. Boss waves must be cleared. Check the Auto Skip control for its current trigger.'],
     ['Level up and resupply', 'Earn pilot XP from combat. At level 5, spend Credits on repairs and rapid fire between cleared waves.'],
     ['Use your inventory', 'Fly into drops to store them. Between runs, open Inventory for boosts or Ship Loadout for upgrades.'],
     ['Fly the Falcon', 'Spend Credits on the Falcon, or use Star Gems for a crate. Equip ships in Inventory. Both menus are available before or after a run.']
   ];
 
   function setText(element, text) {
-    const value = String(text);
+    const value = AG.combatLive(game.now()) ? AG.hullText(text, game.profile) : String(text);
     if (element.textContent !== value) element.textContent = value;
   }
 
@@ -127,21 +128,22 @@
   const pickupSoundAt = new Map();
   function celebrate() {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const layer = element('div', '', 'reward-confetti');
+    const fromBottom = AG.rewardsLive(game.now());
+    const layer = element('div', '', fromBottom ? 'reward-confetti bottom-confetti' : 'reward-confetti');
     layer.setAttribute('aria-hidden', 'true');
     const colours = ['#a9fa92', '#fdd66f', '#7be5ff', '#b797ff', '#ff93a8'];
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < (fromBottom ? 38 : 20); i++) {
       const bit = element('i');
       const angle = Math.PI * 2 * i / 20;
       const distance = 42 + Math.random() * 100;
-      bit.style.setProperty('--dx', Math.round(Math.cos(angle) * distance) + 'px');
-      bit.style.setProperty('--dy', Math.round(Math.sin(angle) * distance) + 'px');
+      bit.style.setProperty('--dx', fromBottom ? (7 + Math.random() * 86) + 'vw' : Math.round(Math.cos(angle) * distance) + 'px');
+      bit.style.setProperty('--dy', fromBottom ? -(26 + Math.random() * 56) + 'vh' : Math.round(Math.sin(angle) * distance) + 'px');
       bit.style.setProperty('--spin', (i * 23 + 90) + 'deg');
       bit.style.backgroundColor = colours[i % colours.length];
       layer.append(bit);
     }
     (document.querySelector('dialog[open]') ?? document.body).append(layer);
-    setTimeout(() => layer.remove(), 950);
+    setTimeout(() => layer.remove(), fromBottom ? 1500 : 950);
   }
 
   function revealAlienToken(amount) {
@@ -361,6 +363,7 @@
     if (!$('home').hidden) {
       const credits = game.credits;
       const gems = game.profile.gems;
+      $('pilot-profile').hidden = !AG.economyLive(game.now());
       setText($('home-pilot-level'), game.profile.bestPilotLevel.toLocaleString());
       setText($('home-credits'), AG.formatCurrency(credits));
       setText($('home-gems'), AG.formatCurrency(gems));
@@ -384,8 +387,12 @@
       const computerAt = AG.releaseAt('computer');
       const computerPending = computerAt === null || wallTime < computerAt;
       const scheduled = [
-        ['qualityOfLife', 'Quality of Life Update', 'General/Settings/Gear 256.png'],
-        ['alienEventRevamp', 'Alien Event Revamp', 'Transport/UFO/UFO 256.png']
+        ['qualityOfLife', 'Quality of Life Update', 'ui/settings.png'],
+        ['alienEventRevamp', 'Alien Event Revamp', 'events/alien.png'],
+        ['combatBalance', 'Combat and Flight Update', 'events/combat.png'],
+        ['rewardsRefresh', 'Rewards and Admin Update', 'events/rewards.png'],
+        ['pilotEconomy', 'Pilot Profile and Shop Update', 'events/pilot.png'],
+        ['hangarRefresh', 'Hangar and Icon Update', 'ui/spaceships.png']
       ].map(([key, name, icon]) => ({ key, name, icon, at: AG.releaseAt(key) }))
         .filter(update => update.at !== null && wallTime < update.at).sort((a, b) => a.at - b.at)[0];
       const updateBanner = $('scheduled-update-banner');
@@ -393,7 +400,7 @@
       if (scheduled) {
         updateBanner.dataset.update = scheduled.key;
         setText($('scheduled-update-name'), scheduled.name);
-        const icon = 'icons/vector-icon-pack/' + scheduled.icon;
+        const icon = 'icons/game-icons/vector-icons/' + scheduled.icon;
         if ($('scheduled-update-icon').getAttribute('src') !== icon) $('scheduled-update-icon').src = icon;
         const seconds = Math.ceil((scheduled.at - wallTime) / 1000);
         const hours = Math.floor(seconds / 3600);
@@ -516,6 +523,11 @@
     }
     const maxHull = game.maxHull();
     const health = run.player.hp / maxHull;
+    if (AG.combatLive(game.now())) {
+      setText($('hull-label'), 'HULL');
+      $('hull').setAttribute('aria-label', AG.hullText('Hull', game.profile));
+      $('boss-health').setAttribute('aria-label', AG.hullText('Boss hull', game.profile));
+    }
     const rim = $('combat-rim');
     rim.style.setProperty('--hurt', Math.max(health <= .3 ? Math.max(.32, 1 - health * 2) : 0,
       .85 * Math.max(0, (hitFlashUntil - now) / 210)));
@@ -534,10 +546,12 @@
     $('gems').title = game.profile.gems.toLocaleString() + ' Star Gems';
     $('hull').max = maxHull;
     $('hull').value = run.player.hp;
-    $('xp').value = run.level >= 50 ? 100 : 100 * run.xp / AG.xpForLevel(run.level);
+    $('xp').value = run.level >= 50 ? 100 : 100 * run.xp / AG.xpForLevel(run.level, game.now());
     const percent = run.total ? Math.round(100 * run.resolved / run.total) : 100;
     $('completion').value = percent;
-    setText($('completion-value'), run.spawned + '/' + run.total + ' spawned · ' + run.resolved + ' cleared');
+    setText($('completion-value'), run.spawned + '/' + run.total + ' spawned · ' + (AG.combatLive(game.now())
+      ? run.killed + ' killed' : run.resolved + ' cleared'));
+    $('skip').title = AG.combatLive(game.now()) ? 'Kill at least 60% of this wave to skip. Remaining enemies still spawn.' : '';
     $('skip').disabled = !game.canSkip() || Boolean(panelKind);
     syncAutoSkip();
     const levelLocked = run.level < AG.SUPPLY_LEVEL;
@@ -552,7 +566,7 @@
   function button(label, action, options = {}) {
     const element = document.createElement('button');
     element.type = 'button';
-    element.textContent = label;
+    element.textContent = AG.combatLive(game.now()) ? AG.hullText(label, game.profile) : label;
     element.addEventListener('click', action);
     if (options.primary) element.className = 'primary';
     element.disabled = Boolean(options.disabled);
@@ -561,7 +575,7 @@
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
-    if (text) node.textContent = text;
+    if (text) node.textContent = AG.combatLive(game.now()) ? AG.hullText(text, game.profile) : text;
     if (className) node.className = className;
     return node;
   }
@@ -588,6 +602,7 @@
   }
 
   function showHome() {
+    indexSidecar.hidden = true;
     panelHistory.length = 0;
     game.state = 'home';
     game.run = null;
@@ -612,6 +627,7 @@
   }
 
   function resumeFlight() {
+    indexSidecar.hidden = true;
     mindAim = false;
     panelHistory.length = 0;
     if (game.profile.sound) audio.unlock();
@@ -699,6 +715,7 @@
   }
 
   function closePanel() {
+    indexSidecar.hidden = true;
     AG.closeInventoryContext();
     AG.hideItemTooltip();
     panelKind = '';
@@ -774,7 +791,10 @@
     const list = element('div', '', 'inventory-tiles');
     const ranks = Object.keys(AG.RARITIES);
     const rank = id => ranks.indexOf(AG.ITEMS[id]?.rarity ?? 'common');
-    for (const [id, amount] of [...rewards].sort(([a], [b]) => rank(b) - rank(a))) {
+    const group = id => id === 'credit' ? 0 : id === 'gem' ? 1 : AG.CRATES[id] ? 2 : AG.UPGRADES[id] ? 3 : 4;
+    const ordered = [...rewards].sort(([a], [b]) => (AG.rewardsLive(game.now()) ? group(a) - group(b) : 0) ||
+      rank(b) - rank(a));
+    for (const [id, amount] of ordered) {
       if (!AG.ITEMS[id]) continue;
       const tile = element('div', '', 'inventory-tile');
       tile.tabIndex = 0;
@@ -866,14 +886,21 @@
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     }
     arrows.append(button('← Previous tiers', () => advance(-1)), button('Next tiers →', () => advance(1)), button('Back', dismiss));
+    if (AG.rewardsLive(game.now())) arrows.append(button('Claim all', () => {
+      if (game.claimAllAlienQuests()) drawPanel(true);
+    }, { disabled: !AG.ALIEN_QUESTS.some(quest => quest.id <= pass.completed && !pass.claimed.includes(quest.id)) }));
     if (revamp && pass.completed === total) {
       arrows.append(button('Replay · ' + AG.ALIEN_PASS_REPLAY_PRICE.toLocaleString() + ' Credits', () => {
         if (game.replayAlienPass()) {
           eventArmory.passScroll = 0;
           drawPanel(true);
+        } else if (AG.rewardsLive(game.now())) {
+          sideNotice('Battle Pass', 'Some rewards could not fit in your inventory.');
+          drawPanel(true);
         }
       }, { disabled: !game.canReplayAlienPass() }));
-      if (!game.canReplayAlienPass()) summary.append(element('p', 'Claim every tier and have 50,000 Credits to replay.'));
+      if (!game.canReplayAlienPass()) summary.append(element('p', AG.rewardsLive(game.now()) ?
+        'You need 50,000 Credits to replay.' : 'Claim every tier and have 50,000 Credits to replay.'));
     }
     body.append(list, arrows);
     rotateQuestCrateIcon(list, alienPassCrateIcons);
@@ -885,31 +912,57 @@
     list.addEventListener('scroll', () => { eventArmory.passScroll = list.scrollLeft; }, { passive: true });
   }
 
+  function renderPilotProfile(title) {
+    setText(title, 'Pilot Profile');
+    const { bestPilotLevel: level, pilotXp, credits, gems, lifetime, unlocked } = game.profile;
+    const ranks = Object.keys(AG.RARITIES);
+    const ship = [...unlocked].sort((a, b) => ranks.indexOf(AG.SHIPS[b].rarity) - ranks.indexOf(AG.SHIPS[a].rarity) ||
+      AG.SHIPS[b].damage - AG.SHIPS[a].damage || AG.SHIPS[b].hull - AG.SHIPS[a].hull)[0];
+    const identity = element('div', '', 'pilot-identity');
+    identity.append(AG.shipGraphic(ship), element('strong', AG.itemName(ship)), element('p', 'Pilot level ' + level));
+    const xp = element('progress');
+    xp.max = level >= 50 ? 1 : AG.xpForLevel(level, game.now());
+    xp.value = level >= 50 ? 1 : Math.min(pilotXp, xp.max);
+    xp.setAttribute('aria-label', 'Pilot experience');
+    identity.append(xp, element('p', level >= 50 ? 'Maximum level' : pilotXp.toLocaleString() + ' / ' + xp.max.toLocaleString() + ' XP'));
+    const stats = element('dl', '', 'index-stats');
+    for (const [label, count] of [['Credits', credits], ['Star Gems', gems], ['Enemies defeated', lifetime.kills],
+      ['Waves beaten', lifetime.waves], ['Rounds won', lifetime.wins]]) stats.append(element('dt', label), element('dd', count.toLocaleString()));
+    body.append(identity, stats, element('h3', 'Shop access'));
+    for (const key of Object.keys(AG.SHOP_ACCESS)) body.append(AG.shopAccessCard(game, key, element, button, () => drawPanel(true)));
+    body.append(button('Back', dismiss));
+  }
+
   function renderShipIndex(title) {
     setText(title, 'Spaceship Index');
     const now = game.now();
     const available = Object.entries(AG.BASE_SHIPS).filter(([id]) =>
       AG.itemAvailable(id, now) && (id !== 'snowman' || now >= AG.SNOW_START) && !['computer', 'quantum', 'supercomputer'].includes(id));
-    const entries = [...available, ...available.filter(([, ship]) => AG.canAlienateShip(ship)).map(([id, ship]) => {
+    const alienated = available.filter(([, ship]) => AG.canAlienateShip(ship)).map(([id, ship]) => {
       const owned = Object.values(game.profile.alienShips).find(variant => variant.frame === ship.frame);
       return [id + '-alien', owned ?? AG.createAlien(ship)];
-    })];
+    });
+    const entries = [...available, ...alienated];
+    const separated = AG.hangarLive(now);
     const layout = element('div', '', 'index-layout');
     const catalogue = element('div', '', 'index-catalogue');
     const list = element('div', '', 'index-list');
     const selected = entries.find(([id]) => id === indexShip);
     const closeDetails = () => { const last = indexShip; indexShip = ''; drawPanel();
       body.querySelector('[data-ship-index-id="' + last + '"]')?.focus({ preventScroll: true }); };
+    const alienList = separated ? element('div', '', 'index-list') : list;
     for (const [id, ship] of entries) {
       const control = button('', () => { indexShip = id; drawPanel();
-        body.querySelector('.index-details button')?.focus({ preventScroll: true }); });
+        document.querySelector('.index-details button')?.focus({ preventScroll: true }); });
       control.dataset.shipIndexId = id;
       control.setAttribute('aria-pressed', String(indexShip === id));
       control.style.setProperty('--rarity', AG.RARITIES[ship.rarity]);
       control.append(AG.shipGraphic(id, ship), element('span', ship.name));
-      list.append(control);
+      (ship.alien ? alienList : list).append(control);
     }
-    catalogue.append(list);
+    if (separated) {
+      catalogue.append(element('h3', 'Normal'), list, element('h3', 'Alienated'), alienList);
+    } else catalogue.append(list);
     layout.append(catalogue);
     if (selected) {
       const [id, ship] = selected;
@@ -955,12 +1008,17 @@
           detail.append(items);
         }
       }
-      layout.append(detail);
+      if (separated) {
+        indexSidecar.append(detail);
+        indexSidecar.hidden = false;
+      } else layout.append(detail);
     }
     body.append(layout, button('Back', dismiss));
   }
 
   function drawPanel(restoreFocus = false) {
+    indexSidecar.hidden = true;
+    indexSidecar.replaceChildren();
     const revision = ++panelRender;
     AG.hideItemTooltip();
     const buttonIndex = [...body.querySelectorAll('button')].indexOf(document.activeElement);
@@ -974,7 +1032,9 @@
     panel.style.removeProperty('--craft-aura');
     body.replaceChildren();
     const title = $('panel-title');
-    if (panelKind === 'shipIndex') {
+    if (panelKind === 'pilotProfile') {
+      renderPilotProfile(title);
+    } else if (panelKind === 'shipIndex') {
       renderShipIndex(title);
     } else if (panelKind === 'alienEvent') {
       renderAlienEvent(title);
@@ -1079,6 +1139,20 @@
       select.value = game.profile.boostSide;
       select.addEventListener('change', () => { game.profile.boostSide = select.value; game.save(); });
       side.append(select);
+      if (AG.combatLive(game.now())) {
+        const label = element('label', 'Ship durability label ');
+        const words = element('select');
+        for (const [value, name] of [['hull', 'Hull'], ['health', 'Health']]) {
+          const option = document.createElement('option');
+          option.value = value;
+          option.textContent = name;
+          words.append(option);
+        }
+        words.value = game.profile.hullLabel;
+        words.addEventListener('change', () => { game.profile.hullLabel = words.value; game.save(); drawPanel(true); });
+        label.append(words);
+        body.append(label);
+      }
       const styles = { original: 'Original names', roman: 'Roman numerals', numeric: 'Numbers' };
       const names = button('Upgrade names · ' + styles[game.profile.nameStyle], () => {
         const ids = Object.keys(styles);
@@ -1203,6 +1277,7 @@
     open('pause');
   }
 
+  $('pilot-profile').addEventListener('click', () => { if (AG.economyLive(game.now())) open('pilotProfile'); });
   $('launch').addEventListener('click', () => open('launchMode'));
   $('continue').addEventListener('click', () => { if (game.continueRun()) resumeFlight(); });
   $('settings').addEventListener('click', () => {
@@ -1250,7 +1325,9 @@
     toggle.setAttribute('aria-label', enabled ? 'Auto Skip on' : 'Auto Skip off');
     toggle.title = game.run?.diff.boss
       ? 'Boss waves cannot be skipped. This setting applies to later waves.'
-      : 'Automatically advance after 60% of the wave has spawned.';
+      : (AG.combatLive(game.now())
+        ? 'Automatically advance after you kill 60% of the wave. Remaining enemies still spawn.'
+        : 'Automatically advance after 60% of the wave has spawned.');
   }
   $('auto').addEventListener('click', () => {
     game.profile.auto = !game.profile.auto;
@@ -1382,7 +1459,12 @@
     const key = event.key.toLowerCase();
     if (['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName) && key !== 'escape') return;
     const bindings = game.profile.bindings;
-    if (key === bindings.relay && !panelKind && !event.repeat && game.toggleBoostRelay()) {
+    if (AG.combatLive(game.now()) && !panelKind && /^[1-3]$/.test(key) && ['playing', 'intermission'].includes(game.state)) {
+      event.preventDefault();
+      const index = Number(key) - 1;
+      const id = game.profile.boostSlots[index];
+      if (!event.repeat && id && game.boostSlotOpen(index)) game.useBoost(id);
+    } else if (key === bindings.relay && !panelKind && !event.repeat && game.toggleBoostRelay()) {
       event.preventDefault();
     } else if (key === bindings.laser && !panelKind && ['playing', 'intermission'].includes(game.state) && game.upgradeEffects().laser) {
       event.preventDefault();
@@ -1450,7 +1532,8 @@
     const dt = Math.min(0.05, (now - previous) / 1000);
     previous = now;
     const wallTime = Date.now();
-    const scheduleState = [AG.qolActive(game.now()), AG.alienRevampActive(game.now())].join(':');
+    const scheduleState = [AG.qolActive, AG.alienRevampActive, AG.combatLive, AG.rewardsLive, AG.economyLive, AG.hangarLive]
+      .map(released => released(game.now())).join(':');
     if (eveningReleaseState && scheduleState !== eveningReleaseState && panelKind) drawPanel(true);
     eveningReleaseState = scheduleState;
     const unlocked = AG.contentActive(wallTime);
