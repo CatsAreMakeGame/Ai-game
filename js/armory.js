@@ -609,7 +609,8 @@
       art.append(icon);
       const info = element('div', '', 'shop-crate-info');
       const title = element('h3', crate.name);
-      const pricing = element('p', crate.price + ' Star Gems each · ' + game.itemCount(id).toLocaleString() + ' owned', 'panel-note');
+      const unitPrice = AG.crateUnitPrice(id, game.now());
+      const pricing = element('p', unitPrice + ' Star Gems each · ' + game.itemCount(id).toLocaleString() + ' owned', 'panel-note');
       const quick = element('div', '', 'crate-quick-buy');
       function quote(count) {
         const now = game.now();
@@ -635,7 +636,7 @@
         const shown = quote(count);
         const { introductory, price } = shown;
         const choice = button('Buy ' + count, () => purchase(count, shown), { disabled: !(introductory ? game.canBuyIntroShipCrate() : game.canBuyCrates(id, count)) });
-        const amount = element('small', '', price < count * crate.price ? 'sale-price' : '');
+        const amount = element('small', '', price < count * unitPrice ? 'sale-price' : '');
 
         if (introductory) amount.classList.add('intro-price');
         amount.append(element('span', price === 0 ? 'Free · Alien Token' : price + (price === 1 ? ' Gem' : ' Gems')));
