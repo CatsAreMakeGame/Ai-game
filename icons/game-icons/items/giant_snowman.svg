@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 720" preserveAspectRatio="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 720">
 <defs><linearGradient id="snow" x2="1" y2=".3"><stop stop-color="#f7fdff"/><stop offset=".65" stop-color="#d8f2ff"/><stop offset="1" stop-color="#9dc9e5"/></linearGradient><linearGradient id="felt" x2="1" y2=".5"><stop stop-color="#2e567c"/><stop offset="1" stop-color="#131d35"/></linearGradient></defs>
 <g fill="none" stroke="#855333" stroke-width="9" stroke-linecap="round"><path d="m86 337-60-56m-1 0-6-23m7 24 24-8m181 63 63-62m0 0 6-20m-6 21-20-11"/></g>
 <path d="M160 440C68 432 30 494 26 580c-3 74 37 137 134 136s137-62 134-136c-4-86-42-148-134-140Z" fill="url(#snow)" stroke="#8fbfda" stroke-width="5"/>

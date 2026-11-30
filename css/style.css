@@ -713,7 +713,7 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 @media (prefers-reduced-motion: reduce) { .shop-crate .intro-price span { animation: none; } }
 
 .console { position: relative; }
-.home-tools { grid-area: tools; display: grid; justify-items: end; align-content: start; gap: 8px; min-width: 0; }
+.home-tools { grid-area: tools; display: grid; justify-items: center; align-content: start; gap: 8px; min-width: 0; }
 .quest-anchor { position: relative; z-index: 12; }
 .quest-anchor[hidden], .quest-panel[hidden] { display: none; }
 .quest-panel {
@@ -790,7 +790,7 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "tools" "events" "title" "launch" "links" "record";
   }
-  .home-tools { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; }
+  .home-tools { justify-self: center; }
   .home .christmas-sprig, .home .christmas-cane { display: none; }
   .home .quest-panel { width: min(320px, calc(100vw - 46px)); }
 }
@@ -1091,33 +1091,22 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 .snowman-summary small { color: #bcdcE8; }
 .snowman-actions { gap: 6px; margin-block: 7px; flex-wrap: wrap; }
 .snowman-actions button { padding: 6px 8px; min-height: 31px; font-size: .81rem; }
-.snowman-scroll {
-  height: clamp(180px, 44vh, 390px); overflow: auto; overscroll-behavior: contain;
-  border: 1px solid #60879f; border-radius: 12px; scrollbar-color: #76a9c3 #152d41;
-  background: radial-gradient(ellipse at 35% 55%, #305069, #162c40 68%);
+.snowman-scene {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, .8fr); gap: 8px; margin-top: 8px;
 }
-.snowman-tower {
-  position: relative; isolation: isolate; height: clamp(1200px, 250vw, 1800px);
-  margin: 8px 6px; overflow: hidden;
+.snowman-view {
+  display: grid; place-items: end center; height: clamp(132px, 37svh, 288px); min-width: 0;
+  padding: 5px; border: 1px solid #60879f; border-radius: 12px;
+  background: radial-gradient(ellipse at 48% 100%, #456c84, #192d45 69%);
 }
-.snowman-art { position: absolute; inset: 0 auto 0 0; width: 57%; height: 100%; }
-.snowman-preview { opacity: .27; }
-.snowman-built { clip-path: inset(calc(100% - var(--built)) 0 0 0); }
-.snowman-bands {
-  position: absolute; inset: 0 43% 0 0; pointer-events: none;
-  background: repeating-linear-gradient(to top, #c1eaff20 0 1px, transparent 1px 1%);
-  border-inline-end: 1px solid #b8dcff48;
+.snowman-art {
+  display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom;
+  transform: scale(var(--built)); transform-origin: center bottom; min-width: 0;
 }
-.snowman-milestone {
-  position: absolute; inset-inline: 59% 0; bottom: calc(var(--goal) - 36px);
-  border: 1px solid #57798d; border-radius: 9px; padding: 4px 6px; background: #182e43;
-}
-.snowman-milestone.is-earned { border-color: #8fd7a2; background: #183b3b; }
-.snowman-milestone:first-of-type { top: 2px; bottom: auto; }
-.snowman-milestone h3 { margin: 0 0 3px; font-size: .84rem; color: #dff4ff; }
-.snowman-milestone ul { display: flex; flex-wrap: wrap; list-style: none; padding: 0; margin: 0; gap: 3px 5px; }
-.snowman-milestone li { display: inline-flex; align-items: center; gap: 2px; font-size: .7rem; }
-.snowman-milestone .item-icon, .snowman-milestone .ship-graphic { width: 20px; height: 20px; }
-.snowman-milestone .item-icon img { width: 14px; height: 14px; object-fit: contain; }
-
-body[data-testing-locked] .console-actions, body[data-testing-locked] #home, body[data-testing-locked] #close { display: none; }
+.snowman-reward-preview { min-width: 0; padding: 6px; border: 1px solid #57798d; border-radius: 9px; background: #182e43; }
+.snowman-reward-preview label { display: grid; gap: 4px; font-size: .82rem; }
+.snowman-reward-preview select { min-width: 0; }
+.snowman-reward-list { display: grid; gap: 3px; list-style: none; padding: 0; margin: 6px 0 0; }
+.snowman-reward-list li { display: flex; align-items: center; gap: 4px; font-size: .74rem; }
+.snowman-reward-list .item-icon, .snowman-reward-list .ship-graphic { width: 19px; height: 19px; flex: 0 0 19px; }
+.snowman-reward-list .item-icon img { width: 13px; height: 13px; object-fit: contain; }

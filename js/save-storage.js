@@ -3,7 +3,6 @@
 
   const key = 'alien-shooter.profile.v1';
   const backupKey = key + '.backup';
-  const recoveryKey = key + '.before-import';
   const storeName = 'profiles';
 
   function openDatabase() {
@@ -149,17 +148,7 @@
         if (name === key) storeSave(value);
         else if (name !== backupKey) writeLocal(name, value);
       },
-      flush() { return writing ? limitWait(writing) : Promise.resolve(true); },
-      exportSave() { return saved; },
-      async importSave(value) {
-        if (!validSave(value)) return false;
-        if (saved) {
-          const source = saved;
-          if (!writeLocal(recoveryKey, source) && !await limitWait(writeDatabase(recoveryKey, source))) return false;
-        }
-        const { localSaved, databaseSaved } = storeSave(value);
-        return localSaved || await limitWait(databaseSaved);
-      }
+      flush() { return writing ? limitWait(writing) : Promise.resolve(true); }
     };
   };
 })();

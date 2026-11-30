@@ -71,7 +71,7 @@
       ' · Homing snowballs freeze the strongest enemy for 8 seconds every 25th shot. Hull, speed, damage and fire rate are 1.5× during snowfall. Both passives work with a fitted Ultimate.' : '';
     if (item.alien) return item.hull + ' hull · ' + Math.round(item.speed) + ' speed · ' + item.damage +
       ' damage · ' + item.engines + (item.engines === 1 ? ' engine' : ' engines') + ' · ' + AG.energyCapacity(item) + '% energy' + snowman;
-    if (!SHIPS[id]) return (item.description ?? '') + (AG.MATERIALS[id] && !AG.isFlightItem(id) ? ' Item can’t be put in a slot.' : '');
+    if (!SHIPS[id]) return item.description ?? '';
     const barrage = AG.contentActive() && !item.alien && item.barrage;
     return item.description + ' · ' + AG.energyCapacity(item) + '% energy' +
       snowman + (item.ability ? ' · ' + item.ability.name + ' requires an empty Ultimate slot.' : '') +
@@ -1349,7 +1349,7 @@
             dialog.addEventListener('close', () => dialog.remove(), { once: true });
             dialog.showModal();
           }, { disabled: !base });
-          if (!action) action = AG.isFlightItem(id) ? placement(id) : element('p', 'Item can’t be put in a slot.');
+          if (!action && AG.isFlightItem(id)) action = placement(id);
           card(id, ITEMS[id].description, action, profile.materials[id]);
           if (id.startsWith('alien')) eventTiles.append(tileChoices.get(id).tile);
         }

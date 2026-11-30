@@ -5,18 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=trail-audio-testing-1">
-  <script defer src="js/data.js?v=trail-audio-testing-1"></script>
-  <script defer src="js/game.js?v=trail-audio-testing-1"></script>
-  <script defer src="js/expansion.js?v=trail-audio-testing-1"></script>
-  <script defer src="js/quests.js?v=trail-audio-testing-1"></script>
-  <script defer src="js/christmas.js?v=trail-audio-testing-1"></script>
-  <script defer src="js/flight-view.js?v=trail-audio-testing-1"></script>
-  <script defer src="js/admin.js?v=trail-audio-testing-1"></script>
-  <script defer src="js/armory.js?v=trail-audio-testing-1"></script>
-  <script defer src="js/changelog.js?v=trail-audio-testing-1"></script>
-  <script defer src="js/save-storage.js?v=trail-audio-testing-1"></script>
-  <script defer src="js/main.js?v=trail-audio-testing-1"></script>
+  <link rel="stylesheet" href="css/style.css?v=snowman-and-save-cleanup-1">
+  <script defer src="js/data.js?v=snowman-and-save-cleanup-1"></script>
+  <script defer src="js/game.js?v=snowman-and-save-cleanup-1"></script>
+  <script defer src="js/expansion.js?v=snowman-and-save-cleanup-1"></script>
+  <script defer src="js/quests.js?v=snowman-and-save-cleanup-1"></script>
+  <script defer src="js/christmas.js?v=snowman-and-save-cleanup-1"></script>
+  <script defer src="js/flight-view.js?v=snowman-and-save-cleanup-1"></script>
+  <script defer src="js/armory.js?v=snowman-and-save-cleanup-1"></script>
+  <script defer src="js/changelog.js?v=snowman-and-save-cleanup-1"></script>
+  <script defer src="js/save-storage.js?v=snowman-and-save-cleanup-1"></script>
+  <script defer src="js/main.js?v=snowman-and-save-cleanup-1"></script>
 </head>
 <body>
   <main class="console">
@@ -24,7 +23,6 @@
       <a class="brand" href="./index.html" aria-label="Alien Shooter home"><span id="brand-ship" class="mark" aria-hidden="true"></span> ALIEN<span class="brand-end">/SHOOTER</span></a>
       <div class="console-actions">
         <button id="settings" class="quiet" type="button"><img class="menu-icon" src="icons/game-icons/vector-icons/ui/settings.png" alt=""><span>Settings</span></button>
-        <button id="admin" class="quiet" type="button" hidden>Admin</button>
         <button id="ship-index" class="quiet" type="button" hidden>Index</button>
         <button id="sound" class="quiet" type="button" aria-pressed="false">Enable sound</button>
       </div>
@@ -62,15 +60,15 @@
         <section id="home" class="screen home" aria-labelledby="title">
           <div class="home-tools">
             <button id="pilot-profile" type="button" class="quiet" hidden>Profile</button>
+            <div class="quest-anchor" hidden id="quest-anchor">
+              <button type="button" id="quest-toggle" aria-expanded="false" aria-controls="quest-panel"><img class="menu-icon" src="icons/game-icons/vector-icons/ui/quests.png" alt="">Quests</button>
+              <dialog id="quest-panel" class="quest-panel" aria-label="Daily quests" hidden></dialog>
+            </div>
             <aside class="home-wallet" aria-label="Pilot level and currency balances">
               <div><span class="home-pilot-icon" aria-hidden="true">✦</span><span>Pilot level</span><strong id="home-pilot-level">1</strong></div>
               <div><img src="icons/game-icons/vector-icons/currencies/credits.png" alt=""><span>Credits</span><strong id="home-credits">0</strong></div>
               <div><img src="icons/game-icons/vector-icons/currencies/star-gems.png" alt=""><span>Star Gems</span><strong id="home-gems">0</strong></div>
             </aside>
-            <div class="quest-anchor" hidden id="quest-anchor">
-              <button type="button" id="quest-toggle" aria-expanded="false" aria-controls="quest-panel"><img class="menu-icon" src="icons/game-icons/vector-icons/ui/quests.png" alt="">Quests</button>
-              <dialog id="quest-panel" class="quest-panel" aria-label="Daily quests" hidden></dialog>
-            </div>
           </div>
           <div class="home-events">
           <aside id="scheduled-update-banner" class="update-banner scheduled-update-banner" hidden>

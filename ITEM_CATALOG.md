@@ -27,7 +27,7 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Smoke Ninja | legendary | 166 | 456 | 0.19 | 4 | 3 | 100% | — |
 | Supernova | godly | 205 | 504 | 0.17 | 5 | 3 | 110% | — |
 | UFO | legendary | 100 | 320 | 0.27 | 2 | 3 | 300% | — |
-| Snowman | mythical | 145 | 480 | 0.22 | 4 | 3 | 105% | — |
+| Snowman | godly | 145 | 480 | 0.22 | 4 | 3 | 105% | — |
 
 - **Supernova:** 400 Star Gems initially, price and restock wait double after every purchase, starting with a one-hour wait. Permanently out of stock from 1 December 2026 at midnight AEDT. Owned ships stay playable. Nova Aegis starts with a 24-second cooldown and absorbs 1.5× max hull. Recharges 24 seconds after breaking. Requires an empty Ultimate slot. Alien variants cannot use Nova Aegis.
 - **Singularity:** Obtained from the Spaceship Crate. Barrage uses 115% energy if at least two-thirds of the wave remains. Fires 960 shots over 8 seconds in six passes over an 80° forward arc. Shots deal 1.25× base damage, benefit from boosts, and can hit three enemies or reflect off side walls. Rapid Fire at activation can raise the shot count up to 4×. A fitted Ultimate disables Barrage. The main gun pauses during Barrage.
@@ -127,7 +127,7 @@ From the Alien Event Revamp, use **Alien Event → Alien Crafter** for Alien Shi
 
 ## December snowfall
 
-- **Natural snowfall:** 10% chance at each tenth wave in December 2026, Melbourne time. Each snowfall lasts 18 seconds and releases 15–30 Common Snowflakes. The Mythical Snowman has a 1% chance per snowfall. It shines white as a pickup. Uncaught pickups fall offscreen.
+- **Natural snowfall:** 10% chance at each tenth wave in December 2026, Melbourne time. Each snowfall lasts 18 seconds and releases 15–30 Common Snowflakes. The Godly Snowman has a 1% chance per snowfall. It shines white as a pickup. Uncaught pickups fall offscreen.
 - **Snow Crystal:** Rare, crafted with five Snowflakes in a plus pattern. Triggers snowfall from a boost slot, with a 90-second cooldown. Crafted crystals can summon snowfall only during December 2026.
 - **Snowman:** Snowman and Alien Snowman fire homing snowballs, green for the Alien variant, that prioritize the lowest hostile enemies and reserve enough shots for their remaining health before assigning extra shots elsewhere. They retarget when their target disappears. Every 25th projectile is a crystal that targets the highest-HP hostile enemy and freezes it for eight seconds on impact, including bosses. Frozen enemies cannot fire, damage the ship or die from ship contact. Each projectile in a multi-shot volley counts. During snowfall, both Snowman variants gain 1.5× base hull, movement speed, damage and fire rate. Freezing shots and the snowfall boost are passives that remain active with an occupied Ultimate slot. Their energy capacity stays at 105%.
 - **Wave and run payouts:** Credits, Star Gems, and crates from finish rewards and milestones pay 25% of their previous quantities, rounded down. Wave-clear Credits follow the same reduction.
@@ -287,7 +287,7 @@ The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlo
 ## Christmas 2026
 
 - The Christmas event runs from midnight AEDT on 1 December 2026 until midnight AEDT on 1 January 2027. Alien Event's ended banner disappears at noon AEDT on 1 December.
-- A **Snowball** is crafted from nine Snowflakes. Christmas milestone waves award 18 Snowflakes before the usual escape adjustment, alongside existing seasonal drops. The giant snowman costs three Snowballs per 1% from 1–25%, two per 1% from 26–50%, and one per 1% from 51–100%. Total cost is 175 Snowballs or 1,575 Snowflakes.
-- Snowman milestones grant rewards automatically. Standard 5% milestones award one reward type and standard 10% milestones award three. At 25% and 75% there are five reward types, at 50% there are six, and at 100% there are seven, including the **Santa** spaceship and Christmas Trail.
-- **Santa** is Mythical with 172 hull, 472 movement speed, four base damage, a 0.205-second firing interval, and three engines. Earn it by completing the giant snowman.
-- **Xeno Crafter Permit** is an Exclusive item automatically awarded on every completion of Alien Battle Pass quest 10, including prior clears and replays. Owning a permit permanently unlocks the Alien Recipes tab in the Crafter. It is not consumed. Earned Alien Event rewards can still be collected from Pilot Profile after the event ends.
+- A **Snowball** is crafted from nine Snowflakes. Christmas milestone waves award 18 Snowflakes before the usual escape adjustment, alongside existing seasonal drops. The giant snowman grows by 1/150 of its final size for each Snowball. Completing it takes 150 Snowballs, made from 1,350 Snowflakes.
+- Snowman milestones grant rewards automatically. Standard 10% milestones award one Jolly Gift Bag. At 25% and 75% the reward includes two bags, at 50% it includes five and the Santa spaceship, and at 100% it includes ten, the Godly **Snowman** spaceship, and Christmas Trail.
+- **Santa** is Mythical with 172 hull, 472 movement speed, four base damage, a 0.205-second firing interval, and three engines. Earn it at 50% of the giant snowman.
+- **Alien Crafter** is an Exclusive item automatically awarded on every completion of Alien Battle Pass quest 10, including prior clears and replays. Owning a permit permanently unlocks the Alien Recipes tab in the Crafter. It is not consumed. Earned Alien Event rewards can still be collected from Pilot Profile after the event ends.

@@ -2,9 +2,6 @@
   'use strict';
 
   const AG = window.AG;
-  const testingPage = window.frameElement?.id === 'testing-game' &&
-    window.parent.location.pathname.endsWith('/testing.html');
-  if (testingPage) document.body.dataset.testingLocked = '';
   async function readReleaseSchedule() {
     if (!/^https?:$/.test(location.protocol)) return null;
     try {
@@ -70,9 +67,7 @@
   const canvas = $('sky');
   const view = new AG.FlightView(canvas);
   const audio = new AG.FlightAudio(syncAudio);
-  const testStorage = { getItem: () => null, setItem: () => {}, flush: async () => true,
-    exportSave: () => null, importSave: async () => false };
-  const game = new AG.Game(testingPage ? testStorage : await AG.openSaveStorage(), notify);
+  const game = new AG.Game(await AG.openSaveStorage(), notify);
   setInterval(checkForRelease, 15000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
@@ -116,10 +111,6 @@
   let nextMerchantCheck = 0;
   let nextQuestCheck = 0;
   const loot = new Map();
-  let adminUnlocked = false;
-  try { adminUnlocked = testingPage && sessionStorage.getItem('alien-shooter.testing-entry') === 'yes'; } catch {}
-  game.adminUnlocked = adminUnlocked;
-  let adminReturn = null;
   let announcementUntil = 0;
   let rewardUntil = 0;
   let waveUntil = 0;
@@ -475,12 +466,9 @@
     $('combat-rim').hidden = !active;
     $('flight-layout').classList.toggle('snow-active', active && run.snowfall > 0);
     const qol = AG.qolActive(game.now());
-    $('admin').hidden = !testingPage || qol;
     $('ship-index').hidden = !qol || active;
-    setText($('admin'), game.testing ? 'Admin · Testing' : 'Admin');
     const settings = $('settings');
-    const title = qol && game.testing ? 'Admin · Testing' : 'Settings';
-    setText(settings.lastElementChild, title);
+    setText(settings.lastElementChild, 'Settings');
     alert.hidden = !active || Boolean(panelKind) || now >= Math.max(rewardUntil, creditUntil);
     banner.hidden = !active || Boolean(panelKind) || now >= waveUntil;
     const boss = active && run.enemies.find(enemy => (run.practice ? AG.BOSSES[enemy.type] : enemy.type === AG.mainBoss(run.wave, run.mode) && !enemy.escort) && enemy.y > 65 && !enemy.allied);
@@ -667,7 +655,6 @@
     mindAim = false;
     panelHistory.length = 0;
     if (game.profile.sound) audio.unlock();
-    adminReturn = null;
     panelKind = '';
     panel.hidden = overlay.hidden = true;
     view.effects.length = 0;
@@ -683,7 +670,6 @@
   }
 
   function open(kind, rememberFocus = true) {
-    if (testingPage && !game.testing && kind !== 'admin') return;
     if (kind === 'merchant' || kind === 'shop') shopSeen = true;
     if (panelKind !== kind) resetPanelDraft();
     if (rememberFocus) returnFocus = document.activeElement;
@@ -707,7 +693,6 @@
   }
 
   function dismiss() {
-    if (testingPage && !game.testing) return;
     AG.closeInventoryContext();
     const kind = panelKind;
     mindAim = false;
@@ -717,7 +702,7 @@
       return;
     }
     if (kind === 'craft') { armory.grid.fill(''); armory.missing = []; armory.ingredient = ''; armory.ingredientScroll = 0; }
-    if ((armoryPanels.includes(kind) || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'saveData' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
+    if ((armoryPanels.includes(kind) || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
       const parent = panelHistory.pop();
       resetPanelDraft();
       Object.assign(armory, { inventoryTab: parent.inventoryTab, shopTab: parent.shopTab, part: parent.part, ship: parent.ship, copy: parent.copy });
@@ -741,12 +726,6 @@
       showHome();
       return;
     }
-    if (kind === 'admin') {
-      const previous = adminReturn;
-      adminReturn = null;
-      restorePanel(previous);
-      return;
-    }
     if (armoryPanels.includes(kind) && ['gameover', 'victory'].includes(game.state)) {
       open('result', false);
       return;
@@ -765,46 +744,6 @@
     if (game.state === 'home') refreshRecord();
     const target = returnFocus?.isConnected && !returnFocus.disabled && returnFocus !== document.body ? returnFocus : canvas;
     target.focus({ preventScroll: true });
-  }
-
-  function restorePanel(previous) {
-    if (previous) returnFocus = previous.focus;
-    if (previous?.kind && previous.state === game.state) {
-      open(previous.kind, false);
-    } else if (['gameover', 'victory'].includes(game.state)) {
-      open('result', false);
-    } else {
-      closePanel();
-    }
-  }
-
-  function openAdmin() {
-    if (!testingPage) return;
-    if (panelKind === 'admin') {
-      dismiss();
-      return;
-    }
-    adminReturn = { kind: panelKind, state: game.state, focus: panelKind ? returnFocus : document.activeElement };
-    if (!game.testing && adminUnlocked) enterTesting();
-    else open('admin', false);
-    body.querySelector('input')?.focus({ preventScroll: true });
-  }
-
-  function enterTesting() {
-    if (!testingPage) return;
-    panelHistory.length = 0;
-    adminReturn = null;
-    game.enterTesting();
-    game.adminUnlocked = adminUnlocked = true;
-    try { sessionStorage.setItem('alien-shooter.testing-entry', 'yes'); } catch {}
-    delete document.body.dataset.testingLocked;
-    syncAudio();
-    open('admin', false);
-  }
-
-  function exitTesting() {
-    try { sessionStorage.removeItem('alien-shooter.testing-entry'); } catch {}
-    window.top.location.assign(new URL('./index.html', location.href));
   }
 
   const flightModes = [
@@ -982,68 +921,67 @@
 
   function renderChristmasEvent(title) {
     setText(title, 'Build the Snowman');
-    const percent = game.profile.snowmanProgress;
+    const built = game.profile.snowmanSnowballs;
+    const total = AG.SNOWMAN_TOTAL;
+    const percent = AG.snowmanPercent(built);
     const flakes = game.itemCount('snowflake');
     const snowballs = game.itemCount('snowball');
-    const craftable = Math.min(Math.floor(flakes / AG.flakesPerBall),
-      game.snowmanTarget(Number.MAX_SAFE_INTEGER).cost - snowballs);
-    const target = game.snowmanTarget();
-    const nextCost = AG.snowballCost(percent + 1);
+    const craftable = Math.max(0, Math.min(Math.floor(flakes / AG.flakesPerBall), total - built - snowballs));
+    const spendable = Math.min(snowballs, total - built);
+    const milestones = Object.entries(AG.SNOWMAN_MILESTONES);
     const summary = element('div', '', 'snowman-summary');
-    summary.append(element('strong', percent + '% built'), element('p', flakes.toLocaleString() + ' Snowflakes · ' + snowballs.toLocaleString() + ' Snowballs'),
-      element('small', percent === 100 ? 'Santa spaceship earned' : 'Next 1% needs ' + nextCost + ' Snowball' + (nextCost === 1 ? '' : 's')));
-    const actions = element('div', '', 'home-actions snowman-actions');
-    actions.append(button('Craft 1 Snowball', () => { if (game.craftSnowballs()) drawPanel(true); }, { disabled: craftable < 1 }),
-      button('Craft ' + Math.max(2, craftable).toLocaleString() + ' Snowballs', () => {
-        if (game.craftSnowballs(craftable)) drawPanel(true);
-      }, { disabled: craftable < 2 }),
-      button('Build 1%', () => { if (game.buildSnowman(1)) drawPanel(true); }, { primary: true, disabled: percent === 100 || snowballs < nextCost }),
-      button('Build to ' + target.percent + '%', () => { if (game.buildSnowman()) drawPanel(true); },
-        { disabled: target.percent <= percent + 1 }));
-    if (craftable < 2) actions.children[1].hidden = true;
-    if (target.percent <= percent + 1) actions.lastElementChild.hidden = true;
-    if (percent === 100) actions.hidden = true;
-    const view = element('div', '', 'snowman-scroll');
-    view.tabIndex = 0;
-    view.setAttribute('aria-label', 'Giant snowman. Scroll up to see higher milestones.');
-    const tower = element('div', '', 'snowman-tower');
-    tower.style.setProperty('--built', percent + '%');
-    for (const mode of ['preview', 'built']) {
-      const snowman = element('img', '', 'snowman-art snowman-' + mode);
-      snowman.src = 'icons/game-icons/items/giant_snowman.svg';
-      snowman.alt = '';
+    const percentText = percent.toLocaleString(undefined, { maximumFractionDigits: 1 });
+    summary.append(element('strong', percentText + '% built'), element('span', built + ' / ' + total + ' Snowballs used'),
+      element('p', flakes.toLocaleString() + ' Snowflakes · ' + snowballs.toLocaleString() + ' Snowballs ready'));
+
+    const scene = element('div', '', 'snowman-scene');
+    const view = element('div', '', 'snowman-view');
+    if (built) {
+      const snowman = element('img', '', 'snowman-art');
+      snowman.src = 'icons/game-icons/items/giant_snowman.svg?v=natural';
+      snowman.alt = built === total ? 'Completed snowman' : 'Snowman growing';
       snowman.draggable = false;
-      tower.append(snowman);
+      snowman.style.setProperty('--built', String(built / total));
+      view.append(snowman);
     }
-    const bands = element('div', '', 'snowman-bands');
-    bands.setAttribute('aria-hidden', 'true');
-    tower.append(bands);
-    for (const [goal, rewards] of Object.entries(AG.SNOWMAN_MILESTONES).reverse()) {
-      const milestone = element('section', '', 'snowman-milestone' + (percent >= Number(goal) ? ' is-earned' : ''));
-      milestone.style.setProperty('--goal', goal + '%');
-      milestone.append(element('h3', goal + '%' + (percent >= Number(goal) ? ' · Earned' : '')));
-      const items = element('ul');
-      for (const [id, count] of Object.entries(rewards)) {
+    const reward = element('section', '', 'snowman-reward-preview');
+    const label = element('label', 'Milestone rewards');
+    const select = element('select');
+    for (const [goal] of milestones) {
+      const choice = element('option', goal + '%' + (Number(goal) <= percent ? ' · Earned' : ''));
+      choice.value = goal;
+      select.append(choice);
+    }
+    select.value = (milestones.find(([goal]) => Number(goal) > percent) ?? milestones.at(-1))[0];
+    label.append(select);
+    const items = element('ul', '', 'snowman-reward-list');
+    function showRewards() {
+      items.replaceChildren();
+      for (const [id, count] of Object.entries(AG.SNOWMAN_MILESTONES[select.value])) {
         const item = element('li');
-        item.title = count.toLocaleString() + ' × ' + AG.itemName(id);
-        item.setAttribute('aria-label', item.title);
-        item.append(AG.itemGraphic(id), element('span', '×' + count.toLocaleString()));
+        item.append(AG.itemGraphic(id), element('span', count.toLocaleString() + ' × ' + AG.itemName(id)));
         items.append(item);
       }
-      milestone.append(items);
-      tower.append(milestone);
     }
-    view.append(tower);
-    function jumpToBuildLine() {
-      const builtHeight = tower.clientHeight * (1 - percent / 100);
-      view.scrollTop = Math.max(0, builtHeight - view.clientHeight * .68);
-    }
-    const navigation = element('div', '', 'home-actions snowman-actions');
-    navigation.append(button('View 100% rewards ↑', () => { view.scrollTop = 0; }),
-      button('Go to build line', jumpToBuildLine), button('Back', dismiss));
-    body.append(summary, actions, element('p', '9 Snowflakes make 1 Snowball. Scroll up to preview the snowman and its rewards.', 'panel-note'),
-      view, navigation);
-    requestAnimationFrame(jumpToBuildLine);
+    select.addEventListener('change', showRewards);
+    showRewards();
+    reward.append(label, items);
+    scene.append(view, reward);
+    body.append(summary, scene);
+    if (built < total) {
+      const actions = element('div', '', 'home-actions snowman-actions');
+      actions.append(button('Craft 1 Snowball', () => { if (game.craftSnowballs()) drawPanel(true); }, { disabled: craftable < 1 }));
+      if (craftable >= 2) actions.append(button('Craft ' + craftable + ' Snowballs', () => {
+        if (game.craftSnowballs(craftable)) drawPanel(true);
+      }));
+      actions.append(button('Use 1 Snowball', () => { if (game.buildSnowman(1)) drawPanel(true); },
+        { primary: true, disabled: spendable < 1 }));
+      if (spendable >= 2) actions.append(button('Use ' + spendable + ' Snowballs', () => {
+        if (game.buildSnowman(spendable)) drawPanel(true);
+      }));
+      body.append(element('p', '9 Snowflakes make 1 Snowball.', 'panel-note'), actions);
+    } else body.append(element('p', 'Snowman spaceship earned', 'panel-note'));
+    body.append(button('Back', dismiss));
   }
 
   function renderPilotProfile(title) {
@@ -1270,7 +1208,7 @@
       setText(title, 'Settings');
       const actions = element('div', '', 'home-actions');
       actions.append(AG.menuIcon(button('Keybinds', () => navigate('keybinds')), 'keybinds'),
-        button('UI Settings', () => navigate('uiSettings')), button('Save data', () => navigate('saveData')), button('Changelog', () => navigate('changelog')), button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }), button('Back', dismiss));
+        button('UI Settings', () => navigate('uiSettings')), button('Changelog', () => navigate('changelog')), button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }), button('Back', dismiss));
       body.append(actions);
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
@@ -1296,56 +1234,6 @@
         }
         entry.append(copy);
         body.append(entry);
-      }
-      body.append(button('Back', dismiss));
-    } else if (panelKind === 'saveData') {
-      setText(title, 'Save data');
-      body.append(element('p', 'Your game saves in this browser. Download a backup to keep a copy or move it to another browser.', 'panel-note'));
-      const inFlight = isFlight(game.state) || isFlight(game.liveSession?.state);
-      const actions = element('div', '', 'home-actions');
-      actions.append(button('Download save', () => {
-        const saved = game.storage.exportSave();
-        if (!saved) return;
-        const url = URL.createObjectURL(new Blob([saved], { type: 'application/json' }));
-        const link = element('a');
-        link.href = url;
-        link.download = 'alien-shooter-save.json';
-        body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }, { disabled: !game.storage.exportSave() }));
-      body.append(actions);
-      if (!inFlight && !game.testing) {
-        const field = element('label', 'Restore a save file');
-        const input = element('input');
-        input.type = 'file';
-        input.accept = '.json,application/json';
-        field.append(input);
-        const status = element('p', '', 'panel-note');
-        status.setAttribute('role', 'status');
-        const restore = button('Restore and reload', async () => {
-          const file = input.files[0];
-          if (!file || reloading || isFlight(game.state)) return;
-          if (!window.confirm('Restore this file? Your current save will be kept as a recovery backup.')) return;
-          reloading = true;
-          restore.disabled = true;
-          try {
-            if (file.size > 15 * 1024 * 1024 || !await game.storage.importSave(await file.text())) {
-              status.textContent = 'This file could not be restored. Check that it is an Alien Shooter save and browser storage is available.';
-              return;
-            }
-            await game.storage.flush();
-            location.reload();
-          } catch {
-            status.textContent = 'This file could not be restored.';
-          } finally {
-            reloading = false;
-            restore.disabled = false;
-          }
-        }, { disabled: true });
-        input.addEventListener('change', () => { restore.disabled = !input.files.length; });
-        body.append(field, restore, status);
       }
       body.append(button('Back', dismiss));
     } else if (panelKind === 'uiSettings') {
@@ -1418,11 +1306,6 @@
         body.append(section);
       }
       body.append(status, button('Back', dismiss));
-    } else if (panelKind === 'admin') {
-      setText(title, 'Admin testing');
-      AG.renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting,
-        refresh: () => drawPanel(true), shop: () => navigate('shop'),
-        inventory: () => { if (game.canVisitBase()) navigate('inventory'); } });
     } else if (panelKind === 'supplies') {
       setText(title, 'Flight supplies');
       setText(note, 'Credits available  ·  ' + AG.formatCurrency(game.credits));
@@ -1444,8 +1327,7 @@
       const actions = element('div', '', 'home-actions');
       if (paused) {
         actions.append(button('Resume', dismiss, { primary: true }), button('Settings', () => navigate('settings')));
-        if (testingPage && !AG.qolActive(game.now())) actions.append(button('Admin', openAdmin));
-      } else {
+          } else {
         const stats = game.run.stats;
         const bosses = Object.entries(stats.bossKills).map(([id, count]) => AG.BOSSES[id].name + ' ×' + count).join(' · ');
         const summary = element('ul', '', 'run-summary');
@@ -1502,7 +1384,6 @@
   $('launch').addEventListener('click', () => open('launchMode'));
   $('continue').addEventListener('click', () => { if (!reloading && game.continueRun()) resumeFlight(); });
   $('settings').addEventListener('click', () => {
-    if (AG.qolActive(game.now()) && game.testing) { openAdmin(); return; }
     openSettings();
   });
   function openSettings() {
@@ -1510,12 +1391,6 @@
     else if (panelKind) navigate('settings');
     else open('settings');
   }
-  $('settings').addEventListener('contextmenu', event => {
-    if (!testingPage || !AG.qolActive(game.now())) return;
-    event.preventDefault();
-    if (game.testing) openSettings();
-    else openAdmin();
-  });
   $('merchant-open').addEventListener('click', () => { if (game.canVisitBase()) open('merchant'); });
   $('hud-toggle').addEventListener('click', () => { hideTopMenu = !hideTopMenu; });
   $('outfit-open').addEventListener('click', () => open('shipPicker'));
@@ -1528,7 +1403,6 @@
   });
   $('hangar-open').addEventListener('click', () => open('hangar'));
   $('shop-open').addEventListener('click', () => open('shop'));
-  $('admin').addEventListener('click', openAdmin);
   $('ship-index').addEventListener('click', () => {
     if (isFlight(game.state)) return;
     if (panelKind === 'shipIndex') { dismiss(); return; }
@@ -1622,7 +1496,7 @@
   function unlockAudioFromInput(event) {
     if (event.isTrusted && game.profile.sound && !audio.running && !event.target.closest?.('#sound')) audio.unlock();
   }
-  for (const event of ['pointerup', 'click', 'keydown']) window.addEventListener(event, unlockAudioFromInput, true);
+  for (const event of ['pointerdown', 'pointerup', 'click', 'keydown']) window.addEventListener(event, unlockAudioFromInput, true);
   $('sound').addEventListener('click', async () => {
     if (game.profile.sound && audio.running) {
       game.profile.sound = false;
@@ -1779,7 +1653,7 @@
     const contentChanged = unlocked !== contentLive;
     if (contentChanged) {
       contentLive = unlocked;
-      if (armoryPanels.includes(panelKind) || panelKind === 'admin') drawPanel(true);
+      if (armoryPanels.includes(panelKind)) drawPanel(true);
     }
     const balance = AG.balanceActive(wallTime);
     if (balance !== balanceLive) {
@@ -1795,7 +1669,7 @@
       const current = cosmeticShopState(game.now());
       if (current !== cosmeticState) {
         cosmeticState = current;
-        if (armoryPanels.includes(panelKind) || panelKind === 'admin') drawPanel(true);
+        if (armoryPanels.includes(panelKind)) drawPanel(true);
       }
       nextCosmeticCheck = wallTime + 500;
     }
@@ -1858,11 +1732,7 @@
   $('brand-ship').append(AG.shipGraphic('scout'));
   refreshRecord();
   syncAudio();
-  if (testingPage) {
-    document.querySelector('.brand').target = '_top';
-    if (adminUnlocked) enterTesting();
-    else openAdmin();
-  } else if (!game.profile.tutorialSeen) {
+  if (!game.profile.tutorialSeen) {
     returnFocus = $('launch');
     open('tutorial', false);
   }
