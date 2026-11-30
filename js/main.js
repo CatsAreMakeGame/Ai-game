@@ -1011,6 +1011,7 @@
     const snowballs = game.itemCount('snowball');
     const spendable = Math.min(snowballs, total - built);
     const milestones = Object.entries(AG.SNOWMAN_MILESTONES);
+    const claimable = game.unclaimedSnowmanMilestones();
     const summary = element('div', '', 'snowman-summary');
     const percentText = percent.toLocaleString(undefined, { maximumFractionDigits: 1 });
     summary.append(element('strong', percentText + '% built'), element('span', built + ' / ' + total + ' Snowballs used'),
@@ -1054,7 +1055,7 @@
     for (const [level, rewards] of milestones) {
       const goal = Number(level);
       const claimed = game.profile.snowmanClaims.includes(goal);
-      const ready = percent >= goal && !claimed;
+      const ready = claimable.includes(goal);
       const tier = element('article', '', 'snowman-milestone');
       const heading = element('div', '', 'snowman-milestone-heading');
       const claim = button(claimed ? 'Claimed' : ready ? 'Claim' : 'Locked', () => {
@@ -1072,7 +1073,12 @@
       levels.append(tier);
     }
     levels.addEventListener('scroll', () => { snowmanRewardScroll = levels.scrollTop; }, { passive: true });
-    reward.append(element('h3', 'Milestone rewards'), levels);
+    const rewardHeader = element('div', '', 'snowman-milestone-heading');
+    rewardHeader.append(element('h3', 'Milestone rewards'), button('Claim All Rewards', () => {
+      if (game.claimAllSnowmanMilestones()) drawPanel(true);
+      else sideNotice('Milestone rewards', 'The rewards could not be added to your inventory.');
+    }, { primary: true, disabled: claimable.length === 0 }));
+    reward.append(rewardHeader, levels);
     scene.append(view, reward);
     body.append(summary, scene);
     levels.scrollTop = snowmanRewardScroll;

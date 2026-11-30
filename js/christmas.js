@@ -30,10 +30,34 @@
   const snowmanPercent = balls => balls * 100 / SNOWMAN_TOTAL;
   const flakesPerBall = AG.RECIPES.snowball.pattern.length;
 
+  function reachedMilestones(built) {
+    return Object.keys(milestones).map(Number).filter(goal => goal <= snowmanPercent(built));
+  }
+
   function readSnowmanClaims(saved, built) {
-    const reached = Object.keys(milestones).map(Number).filter(goal => goal <= snowmanPercent(built));
+    const reached = reachedMilestones(built);
     // Old saves received each reached milestone automatically.
     return Array.isArray(saved) ? reached.filter(goal => saved.includes(goal)) : reached;
+  }
+
+  function claimMilestones(game, goals) {
+    if (!goals.length || !game.canVisitBase() || !AG.snowSeason(game.now())) return false;
+    const rewards = {};
+    for (const goal of goals) {
+      for (const [id, count] of Object.entries(milestones[goal])) rewards[id] = (rewards[id] ?? 0) + count;
+    }
+    const items = Object.entries(rewards);
+    if (items.some(([id, count]) => !Number.isSafeInteger(game.itemCount(id) + count))) return false;
+
+    game.profile.snowmanClaims.push(...goals);
+    for (const [id, count] of items) {
+      game.addItem(id, count);
+      game.discoverItem(id, false);
+    }
+    game.save();
+    for (const [id, count] of items) game.notify('loot', { type: id, amount: count });
+    game.notify('celebration');
+    return true;
   }
 
   Object.assign(AG.Game.prototype, {
@@ -59,21 +83,17 @@
       return true;
     },
 
-    claimSnowmanMilestone(goal) {
-      const rewards = milestones[goal];
+    unclaimedSnowmanMilestones() {
       const { snowmanSnowballs, snowmanClaims } = this.profile;
-      if (!this.canVisitBase() || !AG.snowSeason(this.now()) || !Number.isInteger(goal) ||
-          !rewards || goal > snowmanPercent(snowmanSnowballs) || snowmanClaims.includes(goal) ||
-          Object.entries(rewards).some(([id, count]) => !Number.isSafeInteger(this.itemCount(id) + count))) return false;
-      snowmanClaims.push(goal);
-      for (const [id, count] of Object.entries(rewards)) {
-        this.addItem(id, count);
-        this.discoverItem(id, false);
-      }
-      this.save();
-      for (const [id, count] of Object.entries(rewards)) this.notify('loot', { type: id, amount: count });
-      this.notify('celebration');
-      return true;
+      return reachedMilestones(snowmanSnowballs).filter(goal => !snowmanClaims.includes(goal));
+    },
+
+    claimSnowmanMilestone(goal) {
+      return this.unclaimedSnowmanMilestones().includes(goal) && claimMilestones(this, [goal]);
+    },
+
+    claimAllSnowmanMilestones() {
+      return claimMilestones(this, this.unclaimedSnowmanMilestones());
     }
   });
 

@@ -1117,7 +1117,7 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 }
 @media (prefers-reduced-motion: reduce) { .snowman-piece-growing { animation: none; } }
 .snowman-reward-preview { min-width: 0; padding: 6px; border: 1px solid #57798d; border-radius: 9px; background: #182e43; }
-.snowman-reward-preview > h3 { margin: 2px 4px 6px; font-size: .9rem; }
+.snowman-reward-preview > .snowman-milestone-heading { margin: 2px 4px 6px; }
 .snowman-milestones { max-height: clamp(94px, calc(37svh - 30px), 258px); overflow-y: auto; padding: 0 4px; }
 .snowman-milestone { padding: 5px 0 7px; border-bottom: 1px solid #57798d; }
 .snowman-milestone:last-child { border-bottom: 0; }
