@@ -28,7 +28,7 @@
     const base = ship.alien ? shipByFrame[ship.frame] : id;
     const original = AG.BASE_SHIPS[base];
     const category = ['snowman', 'computer', 'quantum', 'supercomputer'].includes(base) ? 'unreleased' :
-      base === 'ufo' ? 'event' : base === 'supernova' ? 'premium-shop' :
+      ['ufo', 'santa'].includes(base) ? 'event' : base === 'supernova' ? 'premium-shop' :
       Number.isFinite(original?.price) ? 'credit' : 'crate';
     const folder = ship.alien ? 'alienated/' : 'normal/' + category + '/';
     return shipDirectory + folder + assetName(base) + (ship.alien ? '-alien' : '') + '.svg';

@@ -31,6 +31,7 @@ window.AG = (() => {
     enemyDiver: ['Diver', 112, 615, .21, 2, 2, 'enemyDiver', '#ff927c', 'epic', null],
     enemyTank: ['Tank', 195, 390, .27, 4, 3, 'enemyTank', '#fbd575', 'epic', null],
     enemySmokeNinja: ['Smoke Ninja', 166, 570, .19, 4, 3, 'enemySmokeNinja', '#cbb4e5', 'legendary', null],
+    santa: ['Santa', 172, 590, .205, 4, 3, 'santa', '#e95f61', 'mythical', null],
     snowman: ['Snowman', 145, 600, .22, 4, 3, 'snowman', '#d9f7ff', 'mythical', null],
     ufo: ['UFO', 100, 400, .27, 2, 2, 'ufo', '#a9fb80', 'legendary', null],
     supernova: ['Supernova', 205, 630, .17, 5, 3, 'supernova', '#b99aff', 'godly', null]
@@ -74,7 +75,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 28, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-11-30-merchant-scanner-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-11-30-christmas-snowman-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -260,7 +261,7 @@ window.AG = (() => {
     return mounts;
   }
 
-  const SHIP_ORDER = ['supernova', 'singularity', 'snowman', 'aurora', 'zenith', 'enemySmokeNinja', 'leviathan', 'enemyTank', 'eclipse', 'solaris', 'enemyDiver', 'tempest', 'bastion', 'enemyShooter', 'comet', 'wraith', 'falcon', 'enemyGrunt', 'scout'];
+  const SHIP_ORDER = ['supernova', 'singularity', 'santa', 'snowman', 'aurora', 'zenith', 'enemySmokeNinja', 'leviathan', 'enemyTank', 'eclipse', 'solaris', 'enemyDiver', 'tempest', 'bastion', 'enemyShooter', 'comet', 'wraith', 'falcon', 'enemyGrunt', 'scout'];
   const BOOST_LOCK = 'icons/game-icons/vector-icons/ui/admin.png';
   const CONTENT_START = Date.parse('2026-11-28T12:15:00+11:00');
   const BALANCE_START = Date.parse('2026-11-28T02:08:22.000Z');
@@ -309,6 +310,7 @@ window.AG = (() => {
   const newContent = new Set(['zenith', 'enemyCrate', 'enemyGrunt', 'enemyShooter', 'enemyDiver', 'enemyTank', 'enemySmokeNinja', 'boostCascade', 'boostOverdrive', 'twinCannon', 'tripleCannon', 'slimeCannon', 'radioactiveSmoke', 'slime', 'uranium', 'boostBundle', 'upgradeBundle']);
   function itemAvailable(id, now = Date.now()) {
     if (id === 'alienCore') return siegeLive(now);
+    if (id === 'santa' || id === 'snowball') return now >= SNOW_START;
     if (id === 'ufo' || id === 'alienEgg') return alienPassActive(now);
     if (Object.hasOwn(TRAILS, id)) return trailsActive(now);
     if (id === 'alienToken' || id === 'alienChest') return alienTokenActive(now);
@@ -508,6 +510,8 @@ window.AG = (() => {
       serumUsed: saved?.serumUsed === true, mindControlPerShip: true,
       quests: saved?.quests ?? null,
       alienPass: saved?.alienPass ?? null,
+      alienPermitAwarded: readNumber('alienPermitAwarded'),
+      snowmanProgress: Math.min(100, readNumber('snowmanProgress')),
       questSupernovaTime: readNumber('questSupernovaTime'),
       updateGifts: { version: 3, day: giftDay, claimed, nextAt },
       shipCrateOfferUsed: saved?.shipCrateOfferUsed === true,

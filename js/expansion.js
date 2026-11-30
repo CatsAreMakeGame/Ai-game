@@ -9,6 +9,8 @@
     alienToken: { name: 'Alien Token', rarity: 'godly', glyph: '◈', description: 'Redeem one of each eligible Star Gem shop option free per Melbourne calendar day for 72 hours. Skips daily gift timers and bypasses each eligible shop cooldown once per day. Supernova retirement still applies.' },
     energyCore: { name: 'Energy Core', rarity: 'mythical', glyph: '◉', description: 'Redeem it for Supernova in Quests, or use it to fill your energy and regenerate 4 hull per second for 15 seconds.' },
     alienCore: { name: 'Alien Energy Core', rarity: 'mythical', icon: 'icons/game-icons/items/alien_energy_core.svg', glyph: '◆', description: 'A 50% reward on every Alien Siege Defense victory. Quest 15 consumes one each time you complete the Alien Battle Pass.' },
+    alienPermit: { name: 'Xeno Crafter Permit', rarity: 'exclusive', icon: 'icons/game-icons/items/xeno_crafter_permit.svg', glyph: '◆', description: 'Earn one each time you complete Alien Battle Pass quest 10. Keeping a permit unlocks Alien Recipes in the Crafter after the event.' },
+    snowball: { name: 'Snowball', rarity: 'common', icon: 'icons/game-icons/items/snowball.svg', glyph: '❄', description: 'Crafted from nine Snowflakes. Spend it to build the giant Christmas snowman.' },
     snowflake: { name: 'Snowflake', rarity: 'common', glyph: '❄', description: 'Craft five into a Snow Crystal, or use one in flight for a 5% combat stat boost for 5 seconds. Energy is unaffected.' },
     slime: { name: 'Slime', rarity: 'common', glyph: '●', description: 'Dropped by green Grunts. Used to craft a Slime Cannon.' },
     uranium: { name: 'Uranium Ore', rarity: 'epic', glyph: '◆', description: 'Found in green asteroids. Used to craft a Radioactive Smoke Bomb.' },
@@ -17,6 +19,7 @@
     alienSerum: { name: 'Alien Mind Serum', rarity: 'mythical', description: 'Craft an Alien ship or unlock its Mind Control. From a flight item slot, consume it to control one enemy.' }
   };
   const RECIPES = {
+    snowball: { name: 'Snowball', event: true, available: game => AG.snowSeason(game.now()), output: 'snowball', pattern: Array(9).fill('snowflake') },
     snowCrystal: { name: 'Snow Crystal', event: true, available: game => game.now() >= AG.SNOW_START, output: 'snowCrystal', pattern: ['', 'snowflake', '', 'snowflake', 'snowflake', 'snowflake', '', 'snowflake', ''] },
     twinCannon: { name: 'Twin Cannon', output: 'twinCannon', gems: 15, pattern: ['nova', 'rocket', 'nova', '', 'quickload', '', '', '', ''], shift: true },
     tripleCannon: { name: 'Triple Cannon', output: 'tripleCannon', gems: 35, pattern: ['nova', 'nova', 'nova', '', 'salvoAmmo', '', '', '', ''], shift: true },
@@ -30,7 +33,7 @@
   function craftRecipeAvailable(spec, game, scope = 'normal') {
     if (!spec || (spec.available && !spec.available(game))) return false;
     if (!AG.alienRevampActive(game.now())) return Boolean(spec.event || AG.contentActive());
-    if (scope === 'alien') return spec.alien === true;
+    if (scope === 'alien') return spec.alien === true && (eventActive(game.now()) || game.itemCount('alienPermit') > 0);
     return !spec.alien && Boolean(spec.event || AG.contentActive());
   }
 
@@ -295,11 +298,11 @@
 
     const rates = { common: 1, rare: .6, epic: .3, legendary: .12, mythical: .05, godly: .015 };
     const newAliens = Object.entries(BASE_SHIPS).filter(([, ship]) =>
-      canAlienateShip(ship) && ['mythical', 'godly'].includes(ship.rarity) &&
+      ship.frame !== 'santa' && canAlienateShip(ship) && ['mythical', 'godly'].includes(ship.rarity) &&
       !Object.values(profile?.alienShips ?? {}).some(alien => alien.donor === ship.name));
     const tiers = Object.entries(rates).flatMap(([rarity, rate]) => {
       const items = Object.entries(ITEMS)
-        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'alienChest', 'alienEgg', 'alienToken', 'alienCore', 'ufo'].includes(id) && item.donor !== 'UFO' &&
+        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'alienChest', 'alienEgg', 'alienToken', 'alienCore', 'alienPermit', 'snowball', 'santa', 'ufo'].includes(id) && item.frame !== 'santa' && item.donor !== 'UFO' &&
           (!BOOSTS[id]?.storePickup || AG.snowSeason(now)) &&
           (!AG.TRAILS[id] || id === 'christmasTrail') && AG.itemAvailable(id, now) && (item.rarity ?? 'common') === rarity)
         .map(([id]) => id);

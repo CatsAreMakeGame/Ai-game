@@ -100,14 +100,25 @@
 
     alienQuestRewards(id) {
       const reward = ALIEN_QUESTS[id - 1]?.reward;
+      if (id === 10) return { ...reward, alienPermit: 1 };
       if (!AG.alienRevampActive(this.now())) return reward;
       if (id === 14) return { goldenTrident: 1, fortress: 8, alienChest: 30 };
       if (id === 15 && this.alienPassProgress().replays) return { ufo: 1, alienChest: 50, alienEgg: 5 };
       return reward;
     },
 
+    syncAlienCrafterPermits(pass = this.alienPassProgress()) {
+      const total = pass.replays + Number(pass.completed >= 10);
+      const missing = total - this.profile.alienPermitAwarded;
+      if (missing <= 0 || !Number.isSafeInteger(this.itemCount('alienPermit') + missing)) return;
+      this.profile.alienPermitAwarded = total;
+      this.addItem('alienPermit', missing);
+      this.discoverItem('alienPermit', false);
+      this.save();
+    },
+
     canReplayAlienPass() {
-      if (!AG.alienRevampActive(this.now()) || !this.canVisitBase() || this.run?.practice) return false;
+      if (!AG.eventActive(this.now()) || !AG.alienRevampActive(this.now()) || !this.canVisitBase() || this.run?.practice) return false;
       const pass = this.alienPassProgress();
       return pass.completed === ALIEN_QUESTS.length &&
         (AG.rewardsLive(this.now()) || ALIEN_QUESTS.every(quest => pass.claimed.includes(quest.id))) &&
@@ -120,7 +131,9 @@
         this.claimAllAlienQuests();
         if (!ALIEN_QUESTS.every(quest => this.alienPassProgress().claimed.includes(quest.id))) return false;
       }
-      const { replays } = this.alienPassProgress();
+      const pass = this.alienPassProgress();
+      this.syncAlienCrafterPermits(pass);
+      const { replays } = pass;
       this.profile.credits -= ALIEN_PASS_REPLAY_PRICE;
       this.profile.alienPass = { version: 2, completed: 0, progress: 0, claimed: [], replays: replays + 1 };
       this.save();
@@ -132,13 +145,14 @@
       const pass = this.alienPassProgress();
       if (pass.completed >= ALIEN_QUESTS.length) return false;
       pass.completed = all ? ALIEN_QUESTS.length : pass.completed + 1;
+      this.syncAlienCrafterPermits(pass);
       pass.progress = 0;
       delete pass.requirements;
       return true;
     },
 
     recordAlienQuest(key, amount = 1) {
-      if (!AG.alienPassActive(this.now()) || (!this.run && key !== 'alienEggs' && key !== 'alienCore') || this.run?.practice) return;
+      if (!AG.eventActive(this.now()) || !AG.alienPassActive(this.now()) || (!this.run && key !== 'alienEggs' && key !== 'alienCore') || this.run?.practice) return;
       const pass = this.alienPassProgress();
       const quest = ALIEN_QUESTS[pass.completed];
       if (!quest) return;
@@ -156,6 +170,7 @@
       if (objectives.every(goal => this.alienObjectiveProgress(pass, quest, goal) >= goal.target)) {
         if (objectives.some(goal => goal.key === 'alienCore')) this.profile.materials.alienCore--;
         pass.completed++;
+        if (pass.completed === 10) this.syncAlienCrafterPermits(pass);
         pass.progress = 0;
         delete pass.requirements;
         this.save();
@@ -179,6 +194,7 @@
       if (!reward || id > pass.completed || pass.claimed.includes(id)) return false;
       const rewards = {};
       for (const [item, count] of Object.entries(reward)) {
+        if (item === 'alienPermit') continue;
         if (!isAlienPassCrate(item)) {
           rewards[item] = count;
           continue;

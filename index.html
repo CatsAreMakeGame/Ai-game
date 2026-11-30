@@ -5,17 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=merchant-scanner-1">
-  <script defer src="js/data.js?v=merchant-scanner-1"></script>
-  <script defer src="js/game.js?v=merchant-scanner-1"></script>
-  <script defer src="js/expansion.js?v=merchant-scanner-1"></script>
-  <script defer src="js/quests.js?v=merchant-scanner-1"></script>
-  <script defer src="js/flight-view.js?v=merchant-scanner-1"></script>
-  <script defer src="js/admin.js?v=merchant-scanner-1"></script>
-  <script defer src="js/armory.js?v=merchant-scanner-1"></script>
-  <script defer src="js/changelog.js?v=merchant-scanner-1"></script>
-  <script defer src="js/save-storage.js?v=merchant-scanner-1"></script>
-  <script defer src="js/main.js?v=merchant-scanner-1"></script>
+  <link rel="stylesheet" href="css/style.css?v=christmas-snowman-1">
+  <script defer src="js/data.js?v=christmas-snowman-1"></script>
+  <script defer src="js/game.js?v=christmas-snowman-1"></script>
+  <script defer src="js/expansion.js?v=christmas-snowman-1"></script>
+  <script defer src="js/quests.js?v=christmas-snowman-1"></script>
+  <script defer src="js/christmas.js?v=christmas-snowman-1"></script>
+  <script defer src="js/flight-view.js?v=christmas-snowman-1"></script>
+  <script defer src="js/admin.js?v=christmas-snowman-1"></script>
+  <script defer src="js/armory.js?v=christmas-snowman-1"></script>
+  <script defer src="js/changelog.js?v=christmas-snowman-1"></script>
+  <script defer src="js/save-storage.js?v=christmas-snowman-1"></script>
+  <script defer src="js/main.js?v=christmas-snowman-1"></script>
 </head>
 <body>
   <main class="console">
@@ -76,14 +77,13 @@
             <img id="scheduled-update-icon" class="menu-icon" alt="">
             <div><strong id="scheduled-update-name"></strong><small id="scheduled-update-clock" class="computer-status"></small></div>
           </aside>
-          <aside id="computer-update-banner" class="update-banner computer-banner"><img class="menu-icon" src="icons/game-icons/vector-icons/events/computer.png" alt=""><div><strong>Computer Update</strong><small class="computer-status">Soon</small></div></aside>
           <aside id="christmas-update-banner" class="update-banner christmas-banner" hidden>
             <img class="menu-icon" src="icons/game-icons/vector-icons/events/christmas-tree.png" alt="">
             <div><strong>Christmas Event</strong><time id="update-time" datetime="2026-12-01T00:00:00+11:00">Starts 1 December</time></div>
             <img class="christmas-sprig" src="icons/game-icons/vector-icons/events/holly.png" alt="">
             <img class="christmas-cane" src="icons/game-icons/vector-icons/events/candy-cane.png" alt="">
           </aside>
-          <aside class="event-banner"><strong><img class="menu-icon" src="icons/game-icons/vector-icons/events/alien.png" alt="">Alien Event</strong><span id="event-time"></span></aside>
+          <aside id="alien-event-banner" class="event-banner" hidden><strong><img class="menu-icon" src="icons/game-icons/vector-icons/events/alien.png" alt="">Alien Event</strong><span id="event-time"></span></aside>
           </div>
           <h1 id="title">ALIEN<br><em>SHOOTER</em></h1>
           <div class="launch-options">
@@ -99,13 +99,20 @@
               <button id="merchant-open"><img class="menu-icon" src="icons/game-icons/vector-icons/ui/merchant.png" alt="">Merchant</button>
               <button id="outfit-open"><img class="menu-icon" src="icons/game-icons/vector-icons/ui/upgrades.png" alt="">Ship Loadout</button>
             </div>
-            <div class="alien-event-callout">
+            <div id="alien-event-callout" class="alien-event-callout" hidden>
               <button type="button" id="alien-event-open" aria-describedby="alien-event-opens" disabled>
                 <span class="alien-event-emblem"><img src="icons/game-icons/vector-icons/events/alien.png" alt=""></span>
                 <span class="alien-event-label"><small>Alien Event</small><strong>Battle Pass</strong></span>
                 <span class="alien-event-arrow" aria-hidden="true">›</span>
               </button>
               <time id="alien-event-opens" datetime="2026-11-29T17:00:00+11:00" title="Opens at 5:00 p.m. AEDT">Opens at 5:00 p.m. AEDT</time>
+            </div>
+            <div class="alien-event-callout" hidden id="christmas-event-callout">
+              <button type="button" id="christmas-event-open">
+                <span class="alien-event-emblem"><img src="icons/game-icons/vector-icons/events/christmas-tree.png" alt=""></span>
+                <span class="alien-event-label"><small>Christmas Event</small><strong>Build the Snowman</strong></span>
+                <span class="alien-event-arrow" aria-hidden="true">›</span>
+              </button>
             </div>
           </div>
           <p id="record" class="record" hidden></p>

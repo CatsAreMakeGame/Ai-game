@@ -289,6 +289,8 @@
         if (this.random() < .12) queue({ beacon: 1 });
       } else if (this.run.mode === 'endless' && this.random() < .1) queue({ enemyCrate: 1 });
       if (AG.snowSeason(this.now())) {
+        // Seasonal construction materials are guaranteed at milestone clears.
+        this.queueRewards({ snowflake: 18 }, false);
         for (const [id, odds] of Object.entries(AG.CHRISTMAS_DROPS)) {
           if (this.random() < odds.milestone) queue({ [id]: 1 });
         }

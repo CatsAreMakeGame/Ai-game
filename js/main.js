@@ -399,7 +399,12 @@
       const release = $('update-time');
       const wallTime = game.now();
       setText($('craft-open').lastElementChild, AG.alienRevampActive(wallTime) ? 'Crafter' : 'Crafting');
-      const eventLocked = !AG.alienPassActive(wallTime);
+      const alienLive = AG.eventActive(wallTime);
+      const christmasLive = AG.snowSeason(wallTime);
+      $('alien-event-callout').hidden = !alienLive;
+      $('christmas-event-callout').hidden = !christmasLive;
+      $('alien-event-banner').hidden = wallTime >= AG.EVENT_END + 12 * 3600000;
+      const eventLocked = !alienLive || !AG.alienPassActive(wallTime);
       $('alien-event-open').disabled = eventLocked;
       const passCountdown = $('alien-event-opens');
       passCountdown.hidden = !eventLocked;
@@ -411,8 +416,6 @@
         const units = [Math.floor(left / 3600) + 'h', Math.floor(left / 60) % 60 + 'm', left % 60 + 's'];
         setText(passCountdown, 'Opens in ' + units.slice(left >= 3600 ? 0 : 1).join(' '));
       }
-      const computerAt = AG.releaseAt('computer');
-      const computerPending = computerAt === null || wallTime < computerAt;
       const scheduled = [
         ['qualityOfLife', 'Quality of Life Update', 'ui/settings.png'],
         ['alienEventRevamp', 'Alien Event Revamp', 'events/alien.png'],
@@ -434,10 +437,8 @@
         const hours = Math.floor(seconds / 3600);
         setText($('scheduled-update-clock'), 'In ' + (hours ? hours + 'h ' : '') + Math.floor(seconds / 60) % 60 + 'm ' + seconds % 60 + 's');
       }
-      $('computer-update-banner').hidden = Boolean(scheduled) || !computerPending;
-      $('christmas-update-banner').hidden = Boolean(scheduled) || computerPending;
-      const christmasLive = AG.snowSeason(wallTime);
-      const target = christmasLive ? AG.SNOW_END : AG.SNOW_START;
+      $('christmas-update-banner').hidden = Boolean(scheduled) || wallTime >= AG.SNOW_END;
+      const target = wallTime >= AG.SNOW_START ? AG.SNOW_END : AG.SNOW_START;
       const datetime = new Date(target).toISOString();
       if (release.dateTime !== datetime) release.dateTime = datetime;
       const left = Math.max(0, Math.ceil((target - wallTime) / 1000));
@@ -981,6 +982,72 @@
     list.addEventListener('scroll', () => { eventArmory.passScroll = list.scrollLeft; }, { passive: true });
   }
 
+  function renderChristmasEvent(title) {
+    setText(title, 'Build the Snowman');
+    const percent = game.profile.snowmanProgress;
+    const flakes = game.itemCount('snowflake');
+    const snowballs = game.itemCount('snowball');
+    const craftable = Math.min(Math.floor(flakes / AG.flakesPerBall),
+      game.snowmanTarget(Number.MAX_SAFE_INTEGER).cost - snowballs);
+    const target = game.snowmanTarget();
+    const nextCost = AG.snowballCost(percent + 1);
+    const summary = element('div', '', 'snowman-summary');
+    summary.append(element('strong', percent + '% built'), element('p', flakes.toLocaleString() + ' Snowflakes · ' + snowballs.toLocaleString() + ' Snowballs'),
+      element('small', percent === 100 ? 'Santa spaceship earned' : 'Next 1% needs ' + nextCost + ' Snowball' + (nextCost === 1 ? '' : 's')));
+    const actions = element('div', '', 'home-actions snowman-actions');
+    actions.append(button('Craft 1 Snowball', () => { if (game.craftSnowballs()) drawPanel(true); }, { disabled: craftable < 1 }),
+      button('Craft ' + Math.max(2, craftable).toLocaleString() + ' Snowballs', () => {
+        if (game.craftSnowballs(craftable)) drawPanel(true);
+      }, { disabled: craftable < 2 }),
+      button('Build 1%', () => { if (game.buildSnowman(1)) drawPanel(true); }, { primary: true, disabled: percent === 100 || snowballs < nextCost }),
+      button('Build to ' + target.percent + '%', () => { if (game.buildSnowman()) drawPanel(true); },
+        { disabled: target.percent <= percent + 1 }));
+    if (craftable < 2) actions.children[1].hidden = true;
+    if (target.percent <= percent + 1) actions.lastElementChild.hidden = true;
+    if (percent === 100) actions.hidden = true;
+    const view = element('div', '', 'snowman-scroll');
+    view.tabIndex = 0;
+    view.setAttribute('aria-label', 'Giant snowman. Scroll up to see higher milestones.');
+    const tower = element('div', '', 'snowman-tower');
+    tower.style.setProperty('--built', percent + '%');
+    for (const mode of ['preview', 'built']) {
+      const snowman = element('img', '', 'snowman-art snowman-' + mode);
+      snowman.src = 'icons/game-icons/items/giant_snowman.svg';
+      snowman.alt = '';
+      snowman.draggable = false;
+      tower.append(snowman);
+    }
+    const bands = element('div', '', 'snowman-bands');
+    bands.setAttribute('aria-hidden', 'true');
+    tower.append(bands);
+    for (const [goal, rewards] of Object.entries(AG.SNOWMAN_MILESTONES).reverse()) {
+      const milestone = element('section', '', 'snowman-milestone' + (percent >= Number(goal) ? ' is-earned' : ''));
+      milestone.style.setProperty('--goal', goal + '%');
+      milestone.append(element('h3', goal + '%' + (percent >= Number(goal) ? ' · Earned' : '')));
+      const items = element('ul');
+      for (const [id, count] of Object.entries(rewards)) {
+        const item = element('li');
+        item.title = count.toLocaleString() + ' × ' + AG.itemName(id);
+        item.setAttribute('aria-label', item.title);
+        item.append(AG.itemGraphic(id), element('span', '×' + count.toLocaleString()));
+        items.append(item);
+      }
+      milestone.append(items);
+      tower.append(milestone);
+    }
+    view.append(tower);
+    function jumpToBuildLine() {
+      const builtHeight = tower.clientHeight * (1 - percent / 100);
+      view.scrollTop = Math.max(0, builtHeight - view.clientHeight * .68);
+    }
+    const navigation = element('div', '', 'home-actions snowman-actions');
+    navigation.append(button('View 100% rewards ↑', () => { view.scrollTop = 0; }),
+      button('Go to build line', jumpToBuildLine), button('Back', dismiss));
+    body.append(summary, actions, element('p', '9 Snowflakes make 1 Snowball. Scroll up to preview the snowman and its rewards.', 'panel-note'),
+      view, navigation);
+    requestAnimationFrame(jumpToBuildLine);
+  }
+
   function renderPilotProfile(title) {
     setText(title, 'Pilot Profile');
     const { bestPilotLevel: level, pilotXp, credits, gems, lifetime, unlocked } = game.profile;
@@ -999,6 +1066,12 @@
       ['Waves beaten', lifetime.waves], ['Rounds won', lifetime.wins]]) stats.append(element('dt', label), element('dd', count.toLocaleString()));
     body.append(identity, stats, element('h3', 'Shop access'));
     for (const key of Object.keys(AG.SHOP_ACCESS)) body.append(AG.shopAccessCard(game, key, element, button, () => drawPanel(true)));
+    if (!AG.eventActive(game.now())) {
+      const pass = game.alienPassProgress();
+      if (pass.claimed.length < pass.completed) body.append(button('Claim earned Alien Event rewards', () => {
+        if (game.claimAllAlienQuests()) drawPanel(true);
+      }));
+    }
     body.append(button('Back', dismiss));
   }
 
@@ -1107,6 +1180,8 @@
       renderShipIndex(title);
     } else if (panelKind === 'alienEvent') {
       renderAlienEvent(title);
+    } else if (panelKind === 'christmasEvent') {
+      renderChristmasEvent(title);
     } else if (panelKind === 'rewards') {
       setText(title, 'Rewards');
       const ended = ['gameover', 'victory', 'quit'].includes(game.state);
@@ -1137,7 +1212,16 @@
       body.append(slide, nav);
     } else if (armoryPanels.includes(panelKind)) {
       const titles = { hangar: 'Spaceship Shop', shop: 'Premium Shop', inventory: 'Inventory', outfit: 'Ship Loadout', craft: AG.alienRevampActive(game.now()) ? 'Crafter' : 'Crafting', recipes: 'Recipes', shipPicker: 'Select a ship', merchant: 'Merchant', autoBoost: AG.itemName(armory.relayItem ?? 'boostRelay') };
-      setText(title, titles[panelKind]);
+      setText(title, panelKind === 'craft' && armory.alienEventView ? 'Alien Crafter' : titles[panelKind]);
+      if (panelKind === 'craft' && !AG.eventActive(game.now()) && game.itemCount('alienPermit')) {
+        const sections = element('div', '', 'inventory-tabs');
+        for (const [alien, label] of [[false, 'Standard Recipes'], [true, 'Alien Recipes']]) {
+          const tab = button(label, () => { armory.alienEventView = alien; drawPanel(true); });
+          tab.setAttribute('aria-pressed', String(Boolean(armory.alienEventView) === alien));
+          sections.append(tab);
+        }
+        body.append(sections);
+      }
       AG.renderArmory({ kind: panelKind, state: armory, game, body, button, element, dismiss,
         open: navigate, refresh: () => drawPanel(true) });
     } else if (panelKind === 'launchMode') {
@@ -1435,9 +1519,12 @@
   $('merchant-open').addEventListener('click', () => { if (game.canVisitBase()) open('merchant'); });
   $('hud-toggle').addEventListener('click', () => { hideTopMenu = !hideTopMenu; });
   $('outfit-open').addEventListener('click', () => open('shipPicker'));
-  $('craft-open').addEventListener('click', () => open('craft'));
+  $('craft-open').addEventListener('click', () => { armory.alienEventView = false; open('craft'); });
   $('alien-event-open').addEventListener('click', () => {
-    if (AG.alienPassActive(game.now()) && game.canVisitBase()) { alienEventTab = 'pass'; open('alienEvent'); }
+    if (AG.eventActive(game.now()) && AG.alienPassActive(game.now()) && game.canVisitBase()) { alienEventTab = 'pass'; open('alienEvent'); }
+  });
+  $('christmas-event-open').addEventListener('click', () => {
+    if (AG.snowSeason(game.now()) && game.canVisitBase()) open('christmasEvent');
   });
   $('hangar-open').addEventListener('click', () => open('hangar'));
   $('shop-open').addEventListener('click', () => open('shop'));
@@ -1678,6 +1765,8 @@
     const dt = Math.min(0.05, (now - previous) / 1000);
     previous = now;
     const wallTime = Date.now();
+    if ((panelKind === 'alienEvent' && !AG.eventActive(game.now())) ||
+        (panelKind === 'christmasEvent' && !AG.snowSeason(game.now()))) showHome();
     const scheduleState = [AG.qolActive, AG.alienRevampActive, AG.combatLive, AG.rewardsLive, AG.economyLive, AG.hangarLive]
       .map(released => released(game.now())).join(':');
     if (eveningReleaseState && scheduleState !== eveningReleaseState && panelKind) drawPanel(true);
@@ -1760,6 +1849,7 @@
   }
 
   AG.game = game;
+  game.syncAlienCrafterPermits();
   if (AG.contentActive(game.now())) game.updateGiftProgress();
   $('brand-ship').append(AG.shipGraphic('scout'));
   refreshRecord();

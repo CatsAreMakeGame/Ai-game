@@ -283,3 +283,11 @@ The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlo
 
 - **Mode payouts:** Alien Siege Defense pays 1.4× the previous Hard Mode base finish and milestone rewards before rounding. Its waves 10, 20, and 30 cover the former Hard milestones 10, 20–30, and 40–50 respectively. Hard Mode base finish and milestone rewards pay 75% of their previous amounts before rounding. The Rewards screen shows the resulting combined payout ranges.
 - **Admin presets:** Equip Supernova, Singularity, Snowman, or their Alienated forms in the isolated testing profile. Each preset mounts Triple Cannon, Loot Magnet, Boost Overdrive, two Carbon Wings, Vector Engine, two Radioactive Smoke Bombs, and Lightning Beacon. Boost Overdrive has 150 Rapid Fire, 150 Double Damage, and 150 Fortress Shields. Item slots contain Golden Trident, Snow Crystal, and Overdrive.
+
+## Christmas 2026
+
+- The Christmas event runs from midnight AEDT on 1 December 2026 until midnight AEDT on 1 January 2027. Alien Event's ended banner disappears at noon AEDT on 1 December.
+- A **Snowball** is crafted from nine Snowflakes. Christmas milestone waves award 18 Snowflakes before the usual escape adjustment, alongside existing seasonal drops. The giant snowman costs three Snowballs per 1% from 1–25%, two per 1% from 26–50%, and one per 1% from 51–100%. Total cost is 175 Snowballs or 1,575 Snowflakes.
+- Snowman milestones grant rewards automatically. Standard 5% milestones award one reward type and standard 10% milestones award three. At 25% and 75% there are five reward types, at 50% there are six, and at 100% there are seven, including the **Santa** spaceship and Christmas Trail.
+- **Santa** is Mythical with 172 hull, 472 movement speed, four base damage, a 0.205-second firing interval, and three engines. Earn it by completing the giant snowman.
+- **Xeno Crafter Permit** is an Exclusive item automatically awarded on every completion of Alien Battle Pass quest 10, including prior clears and replays. Owning a permit permanently unlocks the Alien Recipes tab in the Crafter. It is not consumed. Earned Alien Event rewards can still be collected from Pilot Profile after the event ends.
