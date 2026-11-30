@@ -9,7 +9,7 @@
     alienToken: { name: 'Alien Token', rarity: 'godly', glyph: '◈', description: 'Redeem one of each eligible Star Gem shop option free per Melbourne calendar day for 72 hours. Skips daily gift timers and bypasses each eligible shop cooldown once per day. Supernova retirement still applies.' },
     energyCore: { name: 'Energy Core', rarity: 'mythical', glyph: '◉', description: 'Redeem it for Supernova in Quests, or use it to fill your energy and regenerate 4 hull per second for 15 seconds.' },
     alienCore: { name: 'Alien Energy Core', rarity: 'mythical', icon: 'icons/game-icons/items/alien_energy_core.svg', glyph: '◆', description: 'A 50% reward on every Alien Siege Defense victory. Quest 15 consumes one each time you complete the Alien Battle Pass.' },
-    alienPermit: { name: 'Alien Crafter', rarity: 'exclusive', icon: 'icons/game-icons/items/xeno_crafter_permit.svg', glyph: '◆', description: 'Unlocks Alien Recipes in the Crafter.' },
+    alienPermit: { name: 'Alien Crafter', rarity: 'exclusive', icon: 'icons/game-icons/items/xeno_crafter_permit.svg', glyph: '◆', description: 'Use once to permanently unlock Alien Recipes in the Crafter.' },
     snowball: { name: 'Snowball', rarity: 'common', icon: 'icons/game-icons/items/snowball.svg', glyph: '❄', description: 'Crafted from nine Snowflakes. Spend it to build the giant Christmas snowman.' },
     snowflake: { name: 'Snowflake', rarity: 'common', glyph: '❄', description: 'Craft five into a Snow Crystal, or use one in flight for a 5% combat stat boost for 5 seconds. Energy is unaffected.' },
     slime: { name: 'Slime', rarity: 'common', glyph: '●', description: 'Dropped by green Grunts. Used to craft a Slime Cannon.' },
@@ -33,7 +33,7 @@
   function craftRecipeAvailable(spec, game, scope = 'normal') {
     if (!spec || (spec.available && !spec.available(game))) return false;
     if (!AG.alienRevampActive(game.now())) return Boolean(spec.event || AG.contentActive());
-    if (scope === 'alien') return spec.alien === true && (eventActive(game.now()) || game.itemCount('alienPermit') > 0);
+    if (scope === 'alien') return spec.alien === true && (eventActive(game.now()) || game.profile.alienPermitUsed);
     return !spec.alien && Boolean(spec.event || AG.contentActive());
   }
 
@@ -427,6 +427,13 @@
 
     shipCount(id) {
       return this.profile.unlocked.includes(id) ? (this.profile.copies[id] ?? 1) : 0;
+    },
+
+    useAlienCrafter() {
+      if (!this.canVisitBase() || this.profile.alienPermitUsed || !this.itemCount('alienPermit')) return false;
+      this.profile.alienPermitUsed = true;
+      this.save();
+      return true;
     },
 
     recipe(grid, scope = 'normal') {

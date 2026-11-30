@@ -646,7 +646,7 @@
       }
       info.append(title, pricing);
       info.append(quick);
-      if (id === 'enemyCrate' && AG.launchDealsActive(game.now())) {
+      if (id === 'enemyCrate' && AG.enemyCrateDealActive(game.now())) {
         info.append(element('p', '25% off Buy 1, Buy 4 and Buy 10', 'sale-note'));
       }
       if (!AG.balanceActive(game.now()) && id === 'shipCrate' && AG.launchDealsActive(game.now()) && !game.profile.shipCrateOfferUsed) {
@@ -1359,6 +1359,11 @@
             dialog.addEventListener('close', () => dialog.remove(), { once: true });
             dialog.showModal();
           }, { disabled: !base });
+          if (id === 'alienPermit') action = button(profile.alienPermitUsed ? 'Already used' : 'Use', () => {
+            if (!game.useAlienCrafter()) return;
+            state.result = 'Alien Recipes unlocked.';
+            refresh();
+          }, { disabled: !base || profile.alienPermitUsed });
           if (!action && AG.isFlightItem(id)) action = placement(id);
           card(id, ITEMS[id].description, action, profile.materials[id]);
           if (id.startsWith('alien')) eventTiles.append(tileChoices.get(id).tile);

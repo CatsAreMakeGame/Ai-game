@@ -1086,7 +1086,7 @@
     cratePurchasePrice(type, count, now = this.now()) {
       if (CRATES[type]?.price && AG.CRATE_BUY_AMOUNTS.includes(count) && this.alienTokenFree('crate:' + type + ':' + count, now)) return 0;
       const price = AG.crateUnitPrice(type, now);
-      const discount = type === 'enemyCrate' && AG.CRATE_BUY_AMOUNTS.includes(count) && AG.launchDealsActive(now);
+      const discount = type === 'enemyCrate' && AG.CRATE_BUY_AMOUNTS.includes(count) && AG.enemyCrateDealActive(now);
       return this.discountedGemPrice(count * price * (discount ? .75 : 1), now);
     }
 

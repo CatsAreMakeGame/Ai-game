@@ -404,7 +404,12 @@
       const christmasLive = AG.snowSeason(wallTime);
       $('alien-event-callout').hidden = !alienLive;
       $('christmas-event-callout').hidden = !christmasLive;
-      $('alien-event-banner').hidden = wallTime >= AG.EVENT_END + 12 * 3600000;
+      const seasonBanner = $('season-event-banner');
+      seasonBanner.hidden = !christmasLive && wallTime >= AG.EVENT_END + 12 * 3600000;
+      const seasonIcon = christmasLive ? 'christmas-tree.png' : 'alien.png';
+      const seasonIconPath = 'icons/game-icons/vector-icons/events/' + seasonIcon;
+      if ($('season-event-icon').getAttribute('src') !== seasonIconPath) $('season-event-icon').src = seasonIconPath;
+      setText($('season-event-name'), christmasLive ? 'Christmas Event' : 'Alien Event');
       const eventLocked = !alienLive || !AG.alienPassActive(wallTime);
       $('alien-event-open').disabled = eventLocked;
       const passCountdown = $('alien-event-opens');
@@ -438,20 +443,23 @@
         const hours = Math.floor(seconds / 3600);
         setText($('scheduled-update-clock'), 'In ' + (hours ? hours + 'h ' : '') + Math.floor(seconds / 60) % 60 + 'm ' + seconds % 60 + 's');
       }
-      $('christmas-update-banner').hidden = Boolean(scheduled) || wallTime >= AG.SNOW_END;
-      const target = wallTime >= AG.SNOW_START ? AG.SNOW_END : AG.SNOW_START;
-      const datetime = new Date(target).toISOString();
-      if (release.dateTime !== datetime) release.dateTime = datetime;
-      const left = Math.max(0, Math.ceil((target - wallTime) / 1000));
-      const hours = Math.floor(left / 3600);
-      const minutes = Math.floor(left / 60) % 60;
-      const clock = left >= 86400 ? Math.floor(hours / 24) + 'd ' + hours % 24 + 'h' :
-        hours + 'h ' + minutes + 'm' + (left <= 43200 ? ' ' + left % 60 + 's' : '');
-      setText(release, wallTime >= AG.SNOW_END ? 'Event ended' : (christmasLive ? 'Ends in ' : 'Starts in ') + clock);
-      const seconds = Math.max(0, Math.ceil((AG.EVENT_END - game.now()) / 1000));
-      const time = [Math.floor(seconds / 86400) + 'd', Math.floor(seconds / 3600) % 24 + 'h',
-        Math.floor(seconds / 60) % 60 + 'm', seconds % 60 + 's'].join(' ');
-      setText($('event-time'), seconds ? time + ' left' : 'Event ended');
+      $('christmas-update-banner').hidden = Boolean(scheduled) || wallTime >= AG.SNOW_START;
+      if (wallTime < AG.SNOW_START) {
+        const left = Math.max(0, Math.ceil((AG.SNOW_START - wallTime) / 1000));
+        const hours = Math.floor(left / 3600);
+        const minutes = Math.floor(left / 60) % 60;
+        const clock = left >= 86400 ? Math.floor(hours / 24) + 'd ' + hours % 24 + 'h' :
+          hours + 'h ' + minutes + 'm' + (left <= 43200 ? ' ' + left % 60 + 's' : '');
+        setText(release, 'Starts in ' + clock);
+      }
+      const target = christmasLive ? AG.SNOW_END : AG.EVENT_END;
+      const seconds = Math.max(0, Math.ceil((target - wallTime) / 1000));
+      const days = Math.floor(seconds / 86400);
+      const hours = Math.floor(seconds / 3600) % 24;
+      const minutes = Math.floor(seconds / 60) % 60;
+      const time = christmasLive && days ? days + 'd ' + hours + 'h' :
+        [days + 'd', hours + 'h', minutes + 'm', seconds % 60 + 's'].join(' ');
+      setText($('event-time'), christmasLive ? 'Ends in ' + time : seconds ? time + ' left' : 'Event ended');
     }
     for (const [id, entry] of loot) {
       if (entry.until > now) continue;
@@ -1248,7 +1256,7 @@
     } else if (armoryPanels.includes(panelKind)) {
       const titles = { hangar: 'Spaceship Shop', shop: 'Premium Shop', inventory: 'Inventory', outfit: 'Ship Loadout', craft: AG.alienRevampActive(game.now()) ? 'Crafter' : 'Crafting', recipes: 'Recipes', shipPicker: 'Select a ship', merchant: 'Merchant', autoBoost: AG.itemName(armory.relayItem ?? 'boostRelay') };
       setText(title, panelKind === 'craft' && armory.alienEventView ? 'Alien Crafter' : titles[panelKind]);
-      if (panelKind === 'craft' && !AG.eventActive(game.now()) && game.itemCount('alienPermit')) {
+      if (panelKind === 'craft' && !AG.eventActive(game.now()) && game.profile.alienPermitUsed) {
         const sections = element('div', '', 'inventory-tabs');
         for (const [alien, label] of [[false, 'Standard Recipes'], [true, 'Alien Recipes']]) {
           const tab = button(label, () => { armory.alienEventView = alien; drawPanel(true); });
@@ -1746,7 +1754,8 @@
   let contentLive = AG.contentActive();
   let eveningReleaseState = '';
 
-  let launchDealsLive = AG.launchDealsActive(game.now());
+  const crateSaleState = now => [AG.launchDealsActive(now), AG.enemyCrateDealActive(now)].join(':');
+  let crateSales = crateSaleState(game.now());
   let balanceLive = AG.balanceActive();
   const cosmeticShopState = time => [
     AG.trailsActive(time), AG.alienTokenActive(time), AG.snowSeason(time), time < game.profile.alienTokenUntil,
@@ -1776,9 +1785,9 @@
       balanceLive = balance;
       if (armoryPanels.includes(panelKind) && !contentChanged) drawPanel(true);
     }
-    const sale = AG.launchDealsActive(game.now());
-    if (sale !== launchDealsLive) {
-      launchDealsLive = sale;
+    const sale = crateSaleState(game.now());
+    if (sale !== crateSales) {
+      crateSales = sale;
       if (panelKind === 'shop' && armory.shopTab === 'crates' && !contentChanged) drawPanel(true);
     }
     if (wallTime >= nextCosmeticCheck) {
