@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=snowman-event-icon-1">
-  <script defer src="js/data.js?v=snowman-event-icon-1"></script>
-  <script defer src="js/game.js?v=snowman-event-icon-1"></script>
-  <script defer src="js/expansion.js?v=snowman-event-icon-1"></script>
-  <script defer src="js/quests.js?v=snowman-event-icon-1"></script>
-  <script defer src="js/christmas.js?v=snowman-event-icon-1"></script>
-  <script defer src="js/flight-view.js?v=snowman-event-icon-1"></script>
-  <script defer src="js/admin.js?v=snowman-event-icon-1"></script>
-  <script defer src="js/armory.js?v=snowman-event-icon-1"></script>
-  <script defer src="js/changelog.js?v=snowman-event-icon-1"></script>
-  <script defer src="js/save-storage.js?v=snowman-event-icon-1"></script>
-  <script defer src="js/main.js?v=snowman-event-icon-1"></script>
+  <link rel="stylesheet" href="css/style.css?v=shield-hud-1">
+  <script defer src="js/data.js?v=shield-hud-1"></script>
+  <script defer src="js/game.js?v=shield-hud-1"></script>
+  <script defer src="js/expansion.js?v=shield-hud-1"></script>
+  <script defer src="js/quests.js?v=shield-hud-1"></script>
+  <script defer src="js/christmas.js?v=shield-hud-1"></script>
+  <script defer src="js/flight-view.js?v=shield-hud-1"></script>
+  <script defer src="js/admin.js?v=shield-hud-1"></script>
+  <script defer src="js/armory.js?v=shield-hud-1"></script>
+  <script defer src="js/changelog.js?v=shield-hud-1"></script>
+  <script defer src="js/save-storage.js?v=shield-hud-1"></script>
+  <script defer src="js/main.js?v=shield-hud-1"></script>
 </head>
 <body>
   <main class="console">
@@ -40,6 +40,7 @@
       <div id="hud" class="hud" hidden>
         <div class="health-hud"><span id="hull-label" class="label">HEALTH</span>
           <div class="health-meter"><progress id="hull" aria-label="Health" max="100"></progress><strong id="hull-value"></strong></div>
+          <span id="shield-hp" class="shield-readout">Shield 0</span>
         </div>
         <div class="wave-hud"><span class="label">WAVE</span><strong id="wave"></strong></div>
         <div><span class="label">PILOT <span id="level"></span></span><progress id="xp" aria-label="Pilot experience" max="100"></progress></div>

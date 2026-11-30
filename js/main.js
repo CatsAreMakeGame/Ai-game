@@ -580,6 +580,10 @@
     rim.classList.toggle('fortress-rim', Boolean(run.boosts.fortress));
     rim.classList.toggle('critical-health', health < .1);
     setText($('hull-value'), Number(run.player.hp.toFixed(1)) + '/' + maxHull);
+    const boostShieldHp = ['shield', 'fortress'].reduce((total, id) =>
+      total + (run.boosts[id] ? (run.shieldHp[id] ?? AG.BOOSTS[id].shieldHp) : 0), 0);
+    const aegisHp = game.nativeUltimateEnabled() ? run.aegisShield : 0;
+    setText($('shield-hp'), 'Shield ' + Number((boostShieldHp + aegisHp).toFixed(1)));
     setText($('level'), 'LV ' + run.level);
     setText($('score'), run.score.toLocaleString());
     setText($('credits'), AG.formatCurrency(game.credits));

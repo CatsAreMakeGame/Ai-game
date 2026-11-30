@@ -552,7 +552,13 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 
 @media (max-width: 620px) { .brand .mark { display: grid; width: 21px; height: 21px; margin-right: 3px; flex: 0 0 21px; } }
 
-.hud > .health-hud { flex: 0 1 clamp(92px, 19%, 178px); }
+.hud > .health-hud { position: relative; flex: 0 1 clamp(92px, 19%, 178px); }
+.shield-readout {
+  position: absolute; inset-block-start: calc(100% + 4px); inset-inline-start: 0;
+  padding: 2px 5px; border: 1px solid #365d76; border-radius: 5px; background: #0a1719ed;
+  color: #a9e2ff; font: 750 .66rem/1.1 ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
 .health-meter { display: grid; min-width: 0; position: relative; width: 100%; }
 .health-meter progress { height: 18px; background: #251e29; border: 1px solid #3f6553; border-radius: 4px; }
 .health-meter progress::-webkit-progress-bar { background: #251e29; }
@@ -566,6 +572,7 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
   .hud > .health-hud { flex: 0 1 clamp(54px, 25%, 100px); }
   .health-meter progress { height: 14px; }
   .health-meter #hull-value { font-size: .57rem; }
+  .shield-readout { font-size: .57rem; padding: 1px 3px; }
 }
 
 .event-banner { justify-content: flex-start; gap: 3px .45em; margin-right: 0; }
