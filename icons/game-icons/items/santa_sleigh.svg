@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 102">
+<defs><g id="reindeer" stroke="#502d35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="m6 47-9-7m19 10-8 16-13 2m27-14 6 13-5 8m13-23 13 10 8-4m-13-10 12 5 8-8" fill="none"/>
+<path d="M4 42c5-13 20-14 33-8l10-17 13 2 8 10-4 9-13-1-9 15c-13 9-31 7-37-4Z" fill="#c78b62"/>
+<path d="m45 18-1-11m1 6-6-5m16 13 2-12m-2 6 6-4" fill="none" stroke="#efd6ac"/>
+<circle cx="60" cy="26" r="2.4" fill="#fff4ce" stroke="none"/><circle cx="69" cy="31" r="4" fill="#fe5060" stroke="none"/>
+<path d="m47 26 10 9" fill="none" stroke="#e34256" stroke-width="5"/>
+</g></defs>
+<path d="M68 57q55-18 106-9t104-13" fill="none" stroke="#ffcf70" stroke-width="3" stroke-dasharray="5 4"/>
+<g transform="translate(109 16) scale(.8)"><use href="#reindeer"/></g>
+<g transform="translate(158 14) scale(.84)"><use href="#reindeer"/></g>
+<g transform="translate(214 10) scale(.9)"><use href="#reindeer"/></g>
+<path d="M10 54h16l11 13h39l15-15 5 4-11 26H26Z" fill="#e44759" stroke="#6f253a" stroke-width="4" stroke-linejoin="round"/>
+<path d="M14 88h65q15 0 21-8" fill="none" stroke="#ffd57c" stroke-width="5" stroke-linecap="round"/>
+<path d="M30 79v7m42-7v7" stroke="#ffda91" stroke-width="4"/>
+<path d="M32 59q0-15 15-16l12 6 14 13-12 7H42Z" fill="#295a54" stroke="#dec981" stroke-width="2"/>
+<path d="M18 56q0-18 19-20l10 8-7 4-9 14Z" fill="#f07773" stroke="#fff1d8" stroke-width="2"/>
+<circle cx="30" cy="36" r="6" fill="#fff1d8"/>
+<path d="M8 71h9m-15 7h14m9 15H8m86-53h8" stroke="#fff1b2" stroke-width="3" stroke-linecap="round"/>
+</svg>

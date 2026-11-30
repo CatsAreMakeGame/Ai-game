@@ -344,6 +344,17 @@
       ctx.restore();
     }
 
+    drawSantaSleigh({ x, y }) {
+      const image = loadSprite('icons/game-icons/items/santa_sleigh.svg');
+      if (!image.complete || !image.naturalWidth) return;
+      const { ctx } = this;
+      ctx.save();
+      ctx.shadowColor = '#ffd278';
+      ctx.shadowBlur = 13;
+      ctx.drawImage(image, x - 100, y - 34, 200, 68);
+      ctx.restore();
+    }
+
     drawTrail(run, id, dt) {
       if (this.trailRun !== run || this.trailId !== id) {
         this.trailRun = run;
@@ -861,6 +872,7 @@
         ctx.stroke();
         ctx.restore();
       }
+      if (run.sleigh) this.drawSantaSleigh(run.sleigh);
       this.drawTrail(run, AG.trailsActive(game.now()) ? game.profile.trail : '', dt);
       if (player.hp > 0 && (player.invulnerable <= 0 || Math.floor(player.invulnerable * 12) % 2 === 0)) {
         this.ship(player.x, player.y, run.ship.color, 0.84, run.shipId);

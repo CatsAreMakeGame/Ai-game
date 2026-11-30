@@ -11,7 +11,7 @@
     35: { upgradeCrate: 1 },
     40: { credit: 1000, gem: 2, upgradeBundle: 2, jollyGiftBag: 1 },
     45: { snowCrystal: 2 },
-    50: { credit: 3000, gem: 8, upgradeCrate: 3, shipCrate: 2, jollyGiftBag: 5, santa: 1 },
+    50: { credit: 3000, gem: 8, upgradeCrate: 3, shipCrate: 2, jollyGiftBag: 5 },
     55: { boostBundle: 3 },
     60: { credit: 1200, gem: 3, upgradeBundle: 2, jollyGiftBag: 1 },
     65: { shipCrate: 1 },

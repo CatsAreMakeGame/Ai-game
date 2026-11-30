@@ -130,7 +130,7 @@
         stats: { bossKills: {}, gems: 0, rarest: null, lastHit: '', drops: {} }, allyShots: [], aegisCooldown: AG.contentActive() ? (ship.ability?.interval ?? 0) : 0, aegisShield: 0, smoke: [], smokeIn: 0, enemySmoke: [], smokeDamageIn: .5, asteroids: [], asteroidField: null, snowfall: 0, snowCooldown: 0, snowShotCount: 0, slimeShots: [], slimeIn: 0,
         player: { x: WIDTH / 2, y: FLIGHT_LANE, size: 13, hp: ship.hull, invulnerable: 0, regenDelay: 5, fireIn: 0.15 },
         enemies: [], carryWaves: [], shots: [], hostile: [], drops: [],
-        missiles: [], missileIn: 0, barrage: null, targetMode: 'nearest', energy: 0, energyCap: AG.energyCapacity(ship), energyOverdrive: false, overdriveTick: 0, overdriveSuppressed: false,
+        missiles: [], missileIn: 0, barrage: null, sleigh: null, targetMode: 'nearest', energy: 0, energyCap: AG.energyCapacity(ship), energyOverdrive: false, overdriveTick: 0, overdriveSuppressed: false,
         laser: { held: false, toggled: false, tick: 0, aim: null }
       };
       this.run.asteroidDelay = AG.contentActive() && this.random() < .01 ? 6 : null;
@@ -1349,6 +1349,7 @@
       this.updateEnergy(dt);
       const barrageWasFiring = Boolean(run.barrage);
       this.updateBarrage(dt);
+      this.updateSleigh(dt);
       this.updateSlime(dt);
       this.updateAsteroids(dt);
       this.tickBoosts(dt);
@@ -1937,7 +1938,36 @@
     }
 
     nativeUltimateEnabled(ship = this.run?.ship, loadout = this.run?.loadout) {
-      return Boolean(ship && (ship.ability || ship.barrage) && !ship.alien && !loadout?.special);
+      return Boolean(ship && (ship.ability || ship.barrage || ship.sleigh) && !ship.alien && !loadout?.special);
+    }
+
+    updateSleigh(dt) {
+      const run = this.run;
+      const spec = run.ship.sleigh;
+      if (!spec || !this.nativeUltimateEnabled() || run.practice) return;
+      if (!run.sleigh) {
+        if (this.state !== 'playing' || run.energy + 1e-8 < spec.energy) return;
+        const target = run.enemies.find(enemy => !enemy.allied && enemy.y >= 0 && enemy.y < HEIGHT);
+        if (!target) return;
+        run.energy = Math.max(0, run.energy - spec.energy);
+        run.sleigh = { elapsed: 0, lane: clamp(target.y, 55, HEIGHT - 65), x: -104, y: target.y };
+        run.sleighHits = new WeakMap();
+        this.notify('upgrade', spec.name + ' active');
+      }
+      const sleigh = run.sleigh;
+      sleigh.elapsed = Math.min(spec.duration, sleigh.elapsed + dt);
+      const progress = sleigh.elapsed / spec.duration;
+      sleigh.x = -104 + (WIDTH + 208) * progress;
+      sleigh.y = clamp(sleigh.lane + 95 * Math.sin(progress * Math.PI * 2), 35, HEIGHT - 42);
+      const hits = run.sleighHits ??= new WeakMap();
+      for (let i = run.enemies.length - 1; i >= 0; i--) {
+        const enemy = run.enemies[i];
+        if (enemy.allied || enemy.y < 0 || Math.abs(enemy.x - sleigh.x) > 96 + enemy.size ||
+            Math.abs(enemy.y - sleigh.y) > 24 + enemy.size || sleigh.elapsed + 1e-8 < (hits.get(enemy) ?? 0)) continue;
+        hits.set(enemy, sleigh.elapsed + 1);
+        this.hitEnemy(i, spec.damage, 'sleigh');
+      }
+      if (sleigh.elapsed >= spec.duration - 1e-8) run.sleigh = null;
     }
 
     hasSingularityBarrage() {

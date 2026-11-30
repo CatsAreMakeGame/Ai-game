@@ -99,6 +99,7 @@
   let rewardTab = 'milestone';
   let modeForRewards = '';
   let modeScroll = 0;
+  let snowmanAnimatedFrom = null;
   let hitFlashUntil = 0;
   let healFlashUntil = 0;
   const adminRepeats = new Map();
@@ -478,7 +479,7 @@
     const boss = active && run.enemies.find(enemy => (run.practice ? AG.BOSSES[enemy.type] : enemy.type === AG.mainBoss(run.wave, run.mode) && !enemy.escort) && enemy.y > 65 && !enemy.allied);
     $('boss').hidden = !boss;
     renderActiveBoosts(active ? run : null);
-    $('ship-ability').hidden = !active || !(run.ship.ability || run.ship.alien || ((game.testing || AG.contentActive()) && run.ship.barrage));
+    $('ship-ability').hidden = !active || !(run.ship.ability || run.ship.sleigh || run.ship.alien || ((game.testing || AG.contentActive()) && run.ship.barrage));
     if (!active) return;
     if (run.ship.ability && !run.ship.alien) {
       const state = !game.nativeUltimateEnabled() ? 'Disabled by fitted ultimate' : run.aegisShield > 0 ? Number(run.aegisShield.toFixed(1)) + ' shield' : run.aegisCooldown > 0 ? Math.ceil(run.aegisCooldown) + 's' : 'Ready';
@@ -488,6 +489,13 @@
       const spec = run.ship.barrage;
       const state = !game.hasSingularityBarrage() ? 'Disabled by fitted ultimate' :
         run.barrage ? Math.max(0, spec.duration - run.barrage.elapsed).toFixed(1) + 's firing' :
+        run.energy >= spec.energy ? 'Charged · waiting for enemies' : 'Charges at ' + spec.energy + '%';
+      setText($('ship-ability'), spec.name + ' · ' + state);
+    }
+    if (run.ship.sleigh && !run.ship.alien) {
+      const spec = run.ship.sleigh;
+      const state = !game.nativeUltimateEnabled() ? 'Disabled by fitted ultimate' :
+        run.sleigh ? Math.max(0, spec.duration - run.sleigh.elapsed).toFixed(1) + 's riding' :
         run.energy >= spec.energy ? 'Charged · waiting for enemies' : 'Charges at ' + spec.energy + '%';
       setText($('ship-ability'), spec.name + ' · ' + state);
     }
@@ -995,12 +1003,33 @@
 
     const scene = element('div', '', 'snowman-scene');
     const view = element('div', '', 'snowman-view');
+    const previous = snowmanAnimatedFrom ?? built;
+    snowmanAnimatedFrom = null;
     if (built) {
-      const snowman = element('img', '', 'snowman-art');
-      snowman.src = 'icons/game-icons/items/giant_snowman.svg?v=natural';
-      snowman.alt = built === total ? 'Completed snowman' : 'Snowman growing';
-      snowman.draggable = false;
-      snowman.style.setProperty('--built', String(built / total));
+      const ns = 'http://www.w3.org/2000/svg';
+      const snowman = document.createElementNS(ns, 'svg');
+      snowman.setAttribute('class', 'snowman-art');
+      snowman.setAttribute('viewBox', '0 0 320 720');
+      snowman.setAttribute('preserveAspectRatio', 'xMidYMax meet');
+      snowman.setAttribute('role', 'img');
+      snowman.setAttribute('aria-label', built === total ? 'Completed snowman' : 'Snowman growing');
+      let delay = 0;
+      for (const [index, part, anchor] of [[0, 'base', '99.45%'], [1, 'middle', '68.75%'], [2, 'head', '41%']]) {
+        const size = AG.clamp((built - index * 50) / 50, 0, 1);
+        if (!size) continue;
+        const before = AG.clamp((previous - index * 50) / 50, 0, 1);
+        const piece = document.createElementNS(ns, 'use');
+        piece.setAttribute('href', 'icons/game-icons/items/giant_snowman.svg?v=pieces#snowman-' + part);
+        piece.setAttribute('class', 'snowman-piece' + (before < size ? ' snowman-piece-growing' : ''));
+        piece.style.setProperty('--snow-anchor', anchor);
+        piece.style.setProperty('--snow-size', size);
+        if (before < size) {
+          piece.style.setProperty('--snow-before', before);
+          piece.style.animationDelay = delay + 'ms';
+          delay += 500;
+        }
+        snowman.append(piece);
+      }
       view.append(snowman);
     }
     const reward = element('section', '', 'snowman-reward-preview');
@@ -1027,17 +1056,20 @@
     reward.append(label, items);
     scene.append(view, reward);
     body.append(summary, scene);
+    function build(count) {
+      if (!game.buildSnowman(count)) return;
+      snowmanAnimatedFrom = built;
+      drawPanel(true);
+    }
     if (built < total) {
       const actions = element('div', '', 'home-actions snowman-actions');
       actions.append(button('Craft 1 Snowball', () => { if (game.craftSnowballs()) drawPanel(true); }, { disabled: craftable < 1 }));
       if (craftable >= 2) actions.append(button('Craft ' + craftable + ' Snowballs', () => {
         if (game.craftSnowballs(craftable)) drawPanel(true);
       }));
-      actions.append(button('Use 1 Snowball', () => { if (game.buildSnowman(1)) drawPanel(true); },
+      actions.append(button('Use 1 Snowball', () => build(1),
         { primary: true, disabled: spendable < 1 }));
-      if (spendable >= 2) actions.append(button('Use ' + spendable + ' Snowballs', () => {
-        if (game.buildSnowman(spendable)) drawPanel(true);
-      }));
+      if (spendable >= 2) actions.append(button('Use ' + spendable + ' Snowballs', () => build(spendable)));
       body.append(element('p', '9 Snowflakes make 1 Snowball.', 'panel-note'), actions);
     } else body.append(element('p', 'Snowman spaceship earned', 'panel-note'));
     body.append(button('Back', dismiss));
@@ -1130,6 +1162,7 @@
         abilities.push(ship.ability.name + ' absorbs ' + AG.aegisCapacity(ship) + ' damage.');
         limits.push('Nova Aegis requires an empty Ultimate slot and is lost on alienation.');
       }
+      if (ship.sleigh) abilities.push('Sleigh Ride activates at 50% energy. For 10 seconds it deals 80 damage on contact, up to once per second to each enemy.');
       if (ship.barrage) {
         abilities.push(ship.barrage.name + ' costs ' + ship.barrage.energy + '% energy.');
         limits.push('Requires an empty Ultimate slot and at least two-thirds of the wave remaining. Lost on alienation.');
@@ -1225,16 +1258,13 @@
       setText(title, 'Choose a mode');
       const modes = element('div', '', 'mode-carousel');
       for (const mode of flightModes) {
-        const siege = mode.id === 'alienSiege';
-        if (siege && !AG.siegeLive(game.now())) continue;
-        const card = element('article', '', 'mode-card' + (siege ? ' mode-card-alien' : ''));
-        const heading = element('h3', mode.name);
-        if (siege) AG.menuIcon(heading, 'alienSiege');
-        card.append(heading);
+        if (mode.id === 'alienSiege') continue;
+        const card = element('article', '', 'mode-card');
+        card.append(element('h3', mode.name));
         if (mode.difficulty) card.append(element('p', mode.difficulty, 'mode-difficulty'));
         card.append(element('p', mode.waves), element('p', 'Recommended ship · ' + mode.recommendation));
         const actions = element('div', '', 'mode-card-actions');
-        actions.append(button(siege ? 'Launch' : 'Launch ' + mode.name, () => {
+        actions.append(button('Launch ' + mode.name, () => {
           game.profile.mode = mode.id;
           modeScroll = 0;
           start();
@@ -1402,7 +1432,7 @@
         appendRewards(game.run.milestoneRewards, stats.drops);
         const quickRelaunch = AG.qolActive(game.now()) && !game.run.practice;
         actions.append(button(quickRelaunch ? 'Relaunch' : 'Launch again', () => {
-          if (!quickRelaunch) { navigate('launchMode'); return; }
+          if (!quickRelaunch || game.run.mode === 'alienSiege') { navigate('launchMode'); return; }
           game.profile.mode = game.run.mode;
           start();
         }, { primary: true }),
