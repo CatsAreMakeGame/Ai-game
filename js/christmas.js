@@ -30,6 +30,12 @@
   const snowmanPercent = balls => balls * 100 / SNOWMAN_TOTAL;
   const flakesPerBall = AG.RECIPES.snowball.pattern.length;
 
+  function readSnowmanClaims(saved, built) {
+    const reached = Object.keys(milestones).map(Number).filter(goal => goal <= snowmanPercent(built));
+    // Old saves received each reached milestone automatically.
+    return Array.isArray(saved) ? reached.filter(goal => saved.includes(goal)) : reached;
+  }
+
   Object.assign(AG.Game.prototype, {
     craftSnowballs(count = 1) {
       if (!this.canVisitBase() || !AG.snowSeason(this.now()) || !Number.isSafeInteger(count) ||
@@ -47,26 +53,29 @@
       const start = this.profile.snowmanSnowballs;
       const cost = Math.min(limit, SNOWMAN_TOTAL - start, this.itemCount('snowball'));
       if (!cost) return null;
-      const built = start + cost;
-      const percent = snowmanPercent(built);
-      const rewards = {};
-      for (const [goal, items] of Object.entries(milestones)) {
-        if (Number(goal) <= snowmanPercent(start) || Number(goal) > percent) continue;
-        for (const [id, count] of Object.entries(items)) rewards[id] = (rewards[id] ?? 0) + count;
-      }
-      if (Object.entries(rewards).some(([id, count]) => !Number.isSafeInteger(this.itemCount(id) + count))) return null;
       this.profile.materials.snowball -= cost;
-      this.profile.snowmanSnowballs = built;
+      this.profile.snowmanSnowballs = start + cost;
+      this.save();
+      return true;
+    },
+
+    claimSnowmanMilestone(goal) {
+      const rewards = milestones[goal];
+      const { snowmanSnowballs, snowmanClaims } = this.profile;
+      if (!this.canVisitBase() || !AG.snowSeason(this.now()) || !Number.isInteger(goal) ||
+          !rewards || goal > snowmanPercent(snowmanSnowballs) || snowmanClaims.includes(goal) ||
+          Object.entries(rewards).some(([id, count]) => !Number.isSafeInteger(this.itemCount(id) + count))) return false;
+      snowmanClaims.push(goal);
       for (const [id, count] of Object.entries(rewards)) {
         this.addItem(id, count);
         this.discoverItem(id, false);
-        this.notify('loot', { type: id, amount: count });
       }
       this.save();
-      if (Object.keys(rewards).length) this.notify('celebration');
-      return { percent, rewards };
+      for (const [id, count] of Object.entries(rewards)) this.notify('loot', { type: id, amount: count });
+      this.notify('celebration');
+      return true;
     }
   });
 
-  Object.assign(AG, { SNOWMAN_MILESTONES: milestones, SNOWMAN_TOTAL, snowmanPercent, flakesPerBall });
+  Object.assign(AG, { SNOWMAN_MILESTONES: milestones, SNOWMAN_TOTAL, snowmanPercent, flakesPerBall, readSnowmanClaims });
 })();

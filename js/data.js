@@ -76,7 +76,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 28, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-11-30-snowman-sleigh-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-11-30-snowman-claims-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -476,6 +476,8 @@ window.AG = (() => {
     bindings.relay = /^[a-z]$/.test(relayKey ?? '') && !'wasdpi'.includes(relayKey) && !usedKeys.includes(relayKey)
       ? relayKey : [...'bgrtchjklmnuovxyz'].find(key => !usedKeys.includes(key));
     const readNumber = key => Number.isSafeInteger(saved?.[key]) ? Math.max(0, saved[key]) : 0;
+    const snowmanSnowballs = Math.min(150, saved?.snowmanSnowballs === undefined ?
+      Math.ceil(Math.min(100, readNumber('snowmanProgress')) * 1.5) : readNumber('snowmanSnowballs'));
     const giftSave = saved?.updateGifts;
     const claimed = Number.isSafeInteger(giftSave?.claimed) ? Math.min(UPDATE_GIFTS.length, Math.max(0, giftSave.claimed)) : 0;
     let nextAt = Number.isSafeInteger(giftSave?.nextAt) ? Math.max(0, giftSave.nextAt) : 0;
@@ -516,8 +518,8 @@ window.AG = (() => {
       quests: saved?.quests ?? null,
       alienPass: saved?.alienPass ?? null,
       alienPermitAwarded: readNumber('alienPermitAwarded'),
-      snowmanSnowballs: Math.min(150, saved?.snowmanSnowballs === undefined ?
-        Math.ceil(Math.min(100, readNumber('snowmanProgress')) * 1.5) : readNumber('snowmanSnowballs')),
+      snowmanSnowballs,
+      snowmanClaims: window.AG.readSnowmanClaims(saved?.snowmanClaims, snowmanSnowballs),
       questSupernovaTime: readNumber('questSupernovaTime'),
       updateGifts: { version: 3, day: giftDay, claimed, nextAt },
       shipCrateOfferUsed: saved?.shipCrateOfferUsed === true,

@@ -100,6 +100,7 @@
   let modeForRewards = '';
   let modeScroll = 0;
   let snowmanAnimatedFrom = null;
+  let snowmanRewardScroll = 0;
   let hitFlashUntil = 0;
   let healFlashUntil = 0;
   const adminRepeats = new Map();
@@ -652,6 +653,10 @@
 
   function start() {
     if (reloading) return;
+    if (game.profile.mode === 'alienSiege' && !AG.siegeModeAvailable(game.now())) {
+      open('launchMode');
+      return;
+    }
     panelHistory.length = 0;
     if (Object.keys(game.profile.pendingMilestones).length || (AG.balanceActive() && game.canContinue())) {
       abandonedRewards = game.abandonSavedRun();
@@ -991,15 +996,13 @@
     const built = game.profile.snowmanSnowballs;
     const total = AG.SNOWMAN_TOTAL;
     const percent = AG.snowmanPercent(built);
-    const flakes = game.itemCount('snowflake');
     const snowballs = game.itemCount('snowball');
-    const craftable = Math.max(0, Math.min(Math.floor(flakes / AG.flakesPerBall), total - built - snowballs));
     const spendable = Math.min(snowballs, total - built);
     const milestones = Object.entries(AG.SNOWMAN_MILESTONES);
     const summary = element('div', '', 'snowman-summary');
     const percentText = percent.toLocaleString(undefined, { maximumFractionDigits: 1 });
     summary.append(element('strong', percentText + '% built'), element('span', built + ' / ' + total + ' Snowballs used'),
-      element('p', flakes.toLocaleString() + ' Snowflakes · ' + snowballs.toLocaleString() + ' Snowballs ready'));
+      element('p', snowballs.toLocaleString() + ' Snowballs ready'));
 
     const scene = element('div', '', 'snowman-scene');
     const view = element('div', '', 'snowman-view');
@@ -1033,29 +1036,34 @@
       view.append(snowman);
     }
     const reward = element('section', '', 'snowman-reward-preview');
-    const label = element('label', 'Milestone rewards');
-    const select = element('select');
-    for (const [goal] of milestones) {
-      const choice = element('option', goal + '%' + (Number(goal) <= percent ? ' · Earned' : ''));
-      choice.value = goal;
-      select.append(choice);
-    }
-    select.value = (milestones.find(([goal]) => Number(goal) > percent) ?? milestones.at(-1))[0];
-    label.append(select);
-    const items = element('ul', '', 'snowman-reward-list');
-    function showRewards() {
-      items.replaceChildren();
-      for (const [id, count] of Object.entries(AG.SNOWMAN_MILESTONES[select.value])) {
+    const levels = element('div', '', 'snowman-milestones');
+    levels.tabIndex = 0;
+    levels.setAttribute('aria-label', 'Snowman milestones');
+    for (const [level, rewards] of milestones) {
+      const goal = Number(level);
+      const claimed = game.profile.snowmanClaims.includes(goal);
+      const ready = percent >= goal && !claimed;
+      const tier = element('article', '', 'snowman-milestone');
+      const heading = element('div', '', 'snowman-milestone-heading');
+      const claim = button(claimed ? 'Claimed' : ready ? 'Claim' : 'Locked', () => {
+        if (game.claimSnowmanMilestone(goal)) drawPanel(true);
+      }, { primary: ready, disabled: !ready });
+      claim.setAttribute('aria-label', goal + '% milestone · ' + claim.textContent);
+      heading.append(element('h3', goal + '%'), claim);
+      const items = element('ul', '', 'snowman-reward-list');
+      for (const [id, count] of Object.entries(rewards)) {
         const item = element('li');
         item.append(AG.itemGraphic(id), element('span', count.toLocaleString() + ' × ' + AG.itemName(id)));
         items.append(item);
       }
+      tier.append(heading, items);
+      levels.append(tier);
     }
-    select.addEventListener('change', showRewards);
-    showRewards();
-    reward.append(label, items);
+    levels.addEventListener('scroll', () => { snowmanRewardScroll = levels.scrollTop; }, { passive: true });
+    reward.append(element('h3', 'Milestone rewards'), levels);
     scene.append(view, reward);
     body.append(summary, scene);
+    levels.scrollTop = snowmanRewardScroll;
     function build(count) {
       if (!game.buildSnowman(count)) return;
       snowmanAnimatedFrom = built;
@@ -1063,15 +1071,12 @@
     }
     if (built < total) {
       const actions = element('div', '', 'home-actions snowman-actions');
-      actions.append(button('Craft 1 Snowball', () => { if (game.craftSnowballs()) drawPanel(true); }, { disabled: craftable < 1 }));
-      if (craftable >= 2) actions.append(button('Craft ' + craftable + ' Snowballs', () => {
-        if (game.craftSnowballs(craftable)) drawPanel(true);
-      }));
       actions.append(button('Use 1 Snowball', () => build(1),
-        { primary: true, disabled: spendable < 1 }));
-      if (spendable >= 2) actions.append(button('Use ' + spendable + ' Snowballs', () => build(spendable)));
-      body.append(element('p', '9 Snowflakes make 1 Snowball.', 'panel-note'), actions);
-    } else body.append(element('p', 'Snowman spaceship earned', 'panel-note'));
+        { primary: true, disabled: spendable < 1 }),
+        button('Use all Snowballs', () => build(spendable), { disabled: spendable < 1 }),
+        button('Open Crafter', () => { armory.alienEventView = false; navigate('craft'); }));
+      body.append(actions);
+    } else body.append(element('p', 'Snowman complete', 'panel-note'));
     body.append(button('Back', dismiss));
   }
 
@@ -1258,13 +1263,16 @@
       setText(title, 'Choose a mode');
       const modes = element('div', '', 'mode-carousel');
       for (const mode of flightModes) {
-        if (mode.id === 'alienSiege') continue;
-        const card = element('article', '', 'mode-card');
-        card.append(element('h3', mode.name));
+        const siege = mode.id === 'alienSiege';
+        if (siege && !AG.siegeModeAvailable(game.now())) continue;
+        const card = element('article', '', siege ? 'mode-card mode-card-alien' : 'mode-card');
+        const heading = element('h3', mode.name);
+        if (siege) AG.menuIcon(heading, 'alienSiege');
+        card.append(heading);
         if (mode.difficulty) card.append(element('p', mode.difficulty, 'mode-difficulty'));
         card.append(element('p', mode.waves), element('p', 'Recommended ship · ' + mode.recommendation));
         const actions = element('div', '', 'mode-card-actions');
-        actions.append(button('Launch ' + mode.name, () => {
+        actions.append(button(siege ? 'Launch' : 'Launch ' + mode.name, () => {
           game.profile.mode = mode.id;
           modeScroll = 0;
           start();
@@ -1432,7 +1440,10 @@
         appendRewards(game.run.milestoneRewards, stats.drops);
         const quickRelaunch = AG.qolActive(game.now()) && !game.run.practice;
         actions.append(button(quickRelaunch ? 'Relaunch' : 'Launch again', () => {
-          if (!quickRelaunch || game.run.mode === 'alienSiege') { navigate('launchMode'); return; }
+          if (!quickRelaunch || (game.run.mode === 'alienSiege' && !AG.siegeModeAvailable(game.now()))) {
+            navigate('launchMode');
+            return;
+          }
           game.profile.mode = game.run.mode;
           start();
         }, { primary: true }),
@@ -1500,7 +1511,10 @@
     if (AG.eventActive(game.now()) && AG.alienPassActive(game.now()) && game.canVisitBase()) { alienEventTab = 'pass'; open('alienEvent'); }
   });
   $('christmas-event-open').addEventListener('click', () => {
-    if (AG.snowSeason(game.now()) && game.canVisitBase()) open('christmasEvent');
+    if (AG.snowSeason(game.now()) && game.canVisitBase()) {
+      snowmanRewardScroll = 0;
+      open('christmasEvent');
+    }
   });
   $('hangar-open').addEventListener('click', () => open('hangar'));
   $('shop-open').addEventListener('click', () => open('shop'));
@@ -1746,7 +1760,8 @@
     const wallTime = Date.now();
     if ((panelKind === 'alienEvent' && !AG.eventActive(game.now())) ||
         (panelKind === 'christmasEvent' && !AG.snowSeason(game.now()))) showHome();
-    const scheduleState = [AG.qolActive, AG.alienRevampActive, AG.combatLive, AG.rewardsLive, AG.economyLive, AG.hangarLive]
+    const scheduleState = [AG.qolActive, AG.alienRevampActive, AG.combatLive, AG.rewardsLive, AG.economyLive, AG.hangarLive,
+      AG.siegeModeAvailable, AG.snowSeason]
       .map(released => released(game.now())).join(':');
     if (eveningReleaseState && scheduleState !== eveningReleaseState && panelKind) drawPanel(true);
     eveningReleaseState = scheduleState;

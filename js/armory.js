@@ -316,6 +316,17 @@
     const split = AG.alienRevampActive(game.now());
     const available = id => AG.itemAvailable(id, game.now()) ? game.itemCount(id) : 0;
     const recipesAvailable = Object.entries(AG.RECIPES).filter(([, spec]) => AG.craftRecipeAvailable(spec, game, scope));
+    if (scope === 'normal' && AG.craftRecipeAvailable(AG.RECIPES.snowball, game, scope)) {
+      const flakes = available('snowflake');
+      const snowballs = Math.floor(flakes / AG.flakesPerBall);
+      const seasonal = element('div', '', 'home-actions snowball-crafting');
+      seasonal.append(element('span', 'Snowballs · ' + AG.flakesPerBall + ' Snowflakes each'),
+        button('Craft 1 Snowball', () => { if (game.craftSnowballs()) refresh(); }, { disabled: snowballs < 1 }));
+      if (snowballs >= 2) seasonal.append(button('Craft ' + snowballs.toLocaleString() + ' Snowballs', () => {
+        if (game.craftSnowballs(snowballs)) refresh();
+      }));
+      body.append(seasonal);
+    }
     const parts = new Set(recipesAvailable.flatMap(([, recipe]) => recipe.pattern ?? recipe.ingredients));
     const donors = split && scope === 'normal' ? [] : game.profile.unlocked;
     const choices = [...donors, ...parts].filter(id =>

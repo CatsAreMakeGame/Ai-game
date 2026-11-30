@@ -765,7 +765,10 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 
 /* Fit the hangar to the available space without changing the flight layout. */
 .stage:has(.home:not([hidden])) { min-height: min(440px, 76svh); }
-.stage:has(.home:not([hidden])) > canvas { position: absolute; inset: 0; object-fit: cover; }
+.stage:has(.home:not([hidden])) > canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover;
+  mask-image: linear-gradient(#000 58%, transparent);
+}
 .stage:has(.home:not([hidden])) .overlay {
   position: relative; overflow: visible; padding: clamp(12px, 3vw, 34px);
 }
@@ -773,14 +776,14 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
   container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "events tools" "title title" "launch launch" "links links" "record record";
+  grid-template-areas: "title tools" "launch tools" "links links" "events events" "record record";
   align-items: start;
   gap: clamp(8px, 1.5vh, 16px) clamp(8px, 2vw, 22px);
   min-width: 0;
 }
-.home-events { grid-area: events; min-width: 0; }
-.home .update-banner, .home .event-banner { max-width: 100%; }
-.home #title { grid-area: title; margin: 0; font-size: clamp(1.4rem, min(12cqw, 15svh), 7rem); }
+.home-events { grid-area: events; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-width: 0; }
+.home .home-events > aside { max-width: 100%; margin: 0; }
+.home #title { grid-area: title; margin: 0; font-size: clamp(1.4rem, min(9.7cqw, 15svh), 7rem); }
 .home .launch-options { grid-area: launch; margin: 0; }
 .home .home-actions { grid-area: links; }
 .home #record { grid-area: record; margin: 0; }
@@ -820,7 +823,19 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
   grid-area: links; display: grid; align-items: start;
   grid-template-columns: minmax(0, 1fr) minmax(160px, 24%); gap: 12px;
 }
-.home .home-link-row > .home-actions { grid-area: auto; }
+.home .home-link-row > .home-actions {
+  grid-area: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+}
+@container (min-width: 670px) {
+  .home .home-link-row:has(.alien-event-callout:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(160px, 24%); }
+  .home .home-link-row:not(:has(.alien-event-callout:not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 669px) {
+  .home .home-link-row { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 390px) {
+  .home .home-link-row > .home-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .alien-event-callout { display: grid; gap: 5px; min-width: 0; }
 #alien-event-open {
   --pass-rim: #68cfaf;
@@ -878,7 +893,6 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 680px) {
-  .home .home-link-row { grid-template-columns: minmax(0, 1fr); }
   #alien-event-open { min-height: 64px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1110,8 +1124,15 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 }
 @media (prefers-reduced-motion: reduce) { .snowman-piece-growing { animation: none; } }
 .snowman-reward-preview { min-width: 0; padding: 6px; border: 1px solid #57798d; border-radius: 9px; background: #182e43; }
-.snowman-reward-preview label { display: grid; gap: 4px; font-size: .82rem; }
-.snowman-reward-preview select { min-width: 0; }
+.snowman-reward-preview > h3 { margin: 2px 4px 6px; font-size: .9rem; }
+.snowman-milestones { max-height: clamp(94px, calc(37svh - 30px), 258px); overflow-y: auto; padding: 0 4px; }
+.snowman-milestone { padding: 5px 0 7px; border-bottom: 1px solid #57798d; }
+.snowman-milestone:last-child { border-bottom: 0; }
+.snowman-milestone-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; }
+.snowman-milestone-heading h3 { margin: 0; font-size: .85rem; }
+.snowman-milestone-heading button { min-height: 28px; padding: 3px 7px; font-size: .74rem; }
+.snowball-crafting { padding: 6px 0; margin-bottom: 8px; }
+.snowball-crafting span { color: var(--muted); }
 .snowman-reward-list { display: grid; gap: 3px; list-style: none; padding: 0; margin: 6px 0 0; }
 .snowman-reward-list li { display: flex; align-items: center; gap: 4px; font-size: .74rem; }
 .snowman-reward-list .item-icon, .snowman-reward-list .ship-graphic { width: 19px; height: 19px; flex: 0 0 19px; }
@@ -1128,7 +1149,6 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 .home-tools .home-wallet > div { grid-template-columns: 15px minmax(0, 1fr) auto; gap: 4px; }
 .home-tools .home-wallet img { width: 15px; height: 15px; }
 .home .event-banner, .home .update-banner { overflow-wrap: anywhere; }
-.home .event-banner { margin-bottom: 5px; }
 .home .home-actions > button { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 620px) {
   .stage:has(.home:not([hidden])) .overlay { padding: clamp(7px, 2.3vw, 13px); }

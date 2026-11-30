@@ -105,6 +105,7 @@
   const clone = value => JSON.parse(JSON.stringify(value));
   const checkpointKeys = ['level', 'xp', 'score', 'energy', 'shieldHp', 'shieldCooldowns', 'escaped', 'deployed', 'serumCooldown', 'total', 'spawned', 'resolved', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'sleigh', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
   const eventActive = (time = Date.now()) => time < EVENT_END;
+  const siegeModeAvailable = (time = Date.now()) => eventActive(time) && AG.siegeLive(time);
   const mainBoss = (wave, mode) => wave >= 10 && wave % 10 === 0 ?
     mode === 'alienSiege' && wave === 30 ? 'alienKing' : Object.keys(BOSSES)[Math.min(wave / 10 - 1, 4)] : null;
 
@@ -914,5 +915,5 @@
     }
   });
 
-  Object.assign(AG, { createAlien, canAlienateShip, MODES, ADMIN_PRESET_SHIPS, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, craftRecipeAvailable, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, stockingTotals, alienEggTotals, fieldChestRewards, sealedAlienChestTotals, syncShips });
+  Object.assign(AG, { createAlien, canAlienateShip, MODES, ADMIN_PRESET_SHIPS, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, craftRecipeAvailable, recipeCost, eventActive, siegeModeAvailable, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, stockingTotals, alienEggTotals, fieldChestRewards, sealedAlienChestTotals, syncShips });
 })();
