@@ -144,7 +144,7 @@
     const categories = [
       ['Ship', AG.SHIPS], ['Upgrade', AG.UPGRADES], ['Boost', AG.BOOSTS], ['Crate', AG.CRATES], ['Item', AG.MATERIALS], ['Trail', AG.TRAILS],
       ['Currency', { credit: AG.ITEMS.credit, gem: AG.ITEMS.gem }],
-      ...(run && !AG.rewardsLive(game.now()) ? [['Pickup', { alienChest: AG.ITEMS.alienChest }]] : [])
+      ...(run ? [['Pickup', { fieldChest: AG.ITEMS.fieldChest }]] : [])
     ];
     const choices = categories.flatMap(([category, catalog]) => Object.entries(catalog)
       .filter(([id]) => (id !== 'alienChest' || category === 'Pickup' || AG.rewardsLive(game.now())) && AG.itemAvailable(id, game.now()))
@@ -196,7 +196,7 @@
     const spawnPickup = run && button('Spawn item pickup', () => {
       const count = quantity();
       if (count === null) return;
-      const chest = item.value === 'alienChest';
+      const chest = item.value === 'fieldChest' || item.value === 'alienChest';
       const unlimitedBatches = AG.rewardsLive(game.now());
       const limit = unlimitedBatches ? 512 : Math.max(0, 512 - (run.adminSpawnedItems ?? 0));
       if (qol && count > limit) {
@@ -210,14 +210,14 @@
       }
       if (qol && !unlimitedBatches) run.adminSpawnedItems = (run.adminSpawnedItems ?? 0) + count;
       if (chest) {
-        for (let i = 0; i < count; i++) game.dropItem('alienChest', run.player.x + (i % 7 - Math.min(count - 1, 6) / 2) * 35,
+        for (let i = 0; i < count; i++) game.dropItem('fieldChest', run.player.x + (i % 7 - Math.min(count - 1, 6) / 2) * 35,
           run.player.y - 100 - Math.floor(i / 7) * 28);
       } else game.dropItem(item.value, run.player.x, run.player.y - 100, count);
       feedback.textContent = AG.ITEMS[item.value].name + ' ×' + count.toLocaleString() + ' dropped in the flight lane.';
     });
     if (spawnPickup) itemActions.push(spawnPickup);
     function syncItemActions() {
-      grant.disabled = !item.value || (item.value === 'alienChest' && !AG.rewardsLive(game.now()));
+      grant.disabled = !item.value || item.value === 'fieldChest' || (item.value === 'alienChest' && !AG.rewardsLive(game.now()));
       if (spawnPickup) spawnPickup.disabled = !item.value;
     }
     search.addEventListener('input', () => {
@@ -423,7 +423,7 @@
     }));
     const leave = element('div', '', 'admin-actions');
     leave.append(button(flight ? 'Back to flight' : 'Back', dismiss, { primary: true }),
-      button('Exit to main game', exitTesting));
+      button('Exit testing', exitTesting));
     body.append(status, leave);
     if (qol) for (const input of body.querySelectorAll('input[type="number"]')) {
       if (input === amount) continue;

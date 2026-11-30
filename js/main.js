@@ -111,6 +111,10 @@
   let nextMerchantCheck = 0;
   let nextQuestCheck = 0;
   const loot = new Map();
+  let adminUnlocked = false;
+  try { adminUnlocked = sessionStorage.getItem('alien-shooter.admin') === 'yes'; } catch {}
+  let adminReturn = null;
+  let normalReturn = null;
   let announcementUntil = 0;
   let rewardUntil = 0;
   let waveUntil = 0;
@@ -468,7 +472,7 @@
     const qol = AG.qolActive(game.now());
     $('ship-index').hidden = !qol || active;
     const settings = $('settings');
-    setText(settings.lastElementChild, 'Settings');
+    setText(settings.lastElementChild, game.testing ? 'Admin · Testing' : 'Settings');
     alert.hidden = !active || Boolean(panelKind) || now >= Math.max(rewardUntil, creditUntil);
     banner.hidden = !active || Boolean(panelKind) || now >= waveUntil;
     const boss = active && run.enemies.find(enemy => (run.practice ? AG.BOSSES[enemy.type] : enemy.type === AG.mainBoss(run.wave, run.mode) && !enemy.escort) && enemy.y > 65 && !enemy.allied);
@@ -654,6 +658,7 @@
     indexSidecar.hidden = true;
     mindAim = false;
     panelHistory.length = 0;
+    adminReturn = null;
     if (game.profile.sound) audio.unlock();
     panelKind = '';
     panel.hidden = overlay.hidden = true;
@@ -726,6 +731,12 @@
       showHome();
       return;
     }
+    if (kind === 'admin') {
+      const previous = adminReturn;
+      adminReturn = null;
+      restorePanel(previous);
+      return;
+    }
     if (armoryPanels.includes(kind) && ['gameover', 'victory'].includes(game.state)) {
       open('result', false);
       return;
@@ -744,6 +755,54 @@
     if (game.state === 'home') refreshRecord();
     const target = returnFocus?.isConnected && !returnFocus.disabled && returnFocus !== document.body ? returnFocus : canvas;
     target.focus({ preventScroll: true });
+  }
+
+  function restorePanel(previous) {
+    if (previous) returnFocus = previous.focus;
+    if (previous?.kind && previous.state === game.state) {
+      open(previous.kind, false);
+    } else if (['gameover', 'victory'].includes(game.state)) {
+      open('result', false);
+    } else {
+      closePanel();
+    }
+  }
+
+  function openAdmin() {
+    if (panelKind === 'admin') {
+      dismiss();
+      return;
+    }
+    adminReturn = { kind: panelKind, state: game.state, focus: panelKind ? returnFocus : document.activeElement };
+    if (!game.testing && adminUnlocked) enterTesting();
+    else open('admin', false);
+    body.querySelector('input')?.focus({ preventScroll: true });
+  }
+
+  function enterTesting() {
+    normalReturn = adminReturn;
+    if (normalReturn) normalReturn.history = panelHistory.splice(0);
+    adminReturn = null;
+    game.enterTesting();
+    adminUnlocked = true;
+    try { sessionStorage.setItem('alien-shooter.admin', 'yes'); } catch {}
+    syncAudio();
+    open('admin', false);
+  }
+
+  function exitTesting() {
+    game.leaveTesting();
+    $('loot-strip').replaceChildren();
+    for (const { node } of sideNotices.splice(0)) node.remove();
+    loot.clear();
+    syncAudio();
+    adminReturn = null;
+    view.effects.length = 0;
+    view.damageNumbers.length = 0;
+    rewardUntil = creditUntil = announcementUntil = waveUntil = 0;
+    panelHistory.splice(0, panelHistory.length, ...(normalReturn?.history ?? []));
+    restorePanel(normalReturn);
+    normalReturn = null;
   }
 
   const flightModes = [
@@ -1306,6 +1365,11 @@
         body.append(section);
       }
       body.append(status, button('Back', dismiss));
+    } else if (panelKind === 'admin') {
+      setText(title, 'Admin testing');
+      AG.renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting,
+        refresh: () => drawPanel(true), shop: () => navigate('shop'),
+        inventory: () => { if (game.canVisitBase()) navigate('inventory'); } });
     } else if (panelKind === 'supplies') {
       setText(title, 'Flight supplies');
       setText(note, 'Credits available  ·  ' + AG.formatCurrency(game.credits));
@@ -1384,6 +1448,7 @@
   $('launch').addEventListener('click', () => open('launchMode'));
   $('continue').addEventListener('click', () => { if (!reloading && game.continueRun()) resumeFlight(); });
   $('settings').addEventListener('click', () => {
+    if (game.testing) { openAdmin(); return; }
     openSettings();
   });
   function openSettings() {
@@ -1391,6 +1456,12 @@
     else if (panelKind) navigate('settings');
     else open('settings');
   }
+  $('settings').addEventListener('contextmenu', event => {
+    if (!AG.qolActive(game.now())) return;
+    event.preventDefault();
+    if (game.testing) openSettings();
+    else openAdmin();
+  });
   $('merchant-open').addEventListener('click', () => { if (game.canVisitBase()) open('merchant'); });
   $('hud-toggle').addEventListener('click', () => { hideTopMenu = !hideTopMenu; });
   $('outfit-open').addEventListener('click', () => open('shipPicker'));

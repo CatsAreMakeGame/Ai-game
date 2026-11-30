@@ -75,7 +75,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 28, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-11-30-snowman-and-save-cleanup-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-11-30-stockings-field-chests-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -107,7 +107,7 @@ window.AG = (() => {
   const ALIEN_TOKEN_START = Date.parse('2026-11-28T22:55:00+11:00');
   const trailsActive = (now = Date.now()) => now >= TRAILS_START;
   const alienTokenActive = (now = Date.now()) => now >= ALIEN_TOKEN_START;
-  const alienChestEvent = (now = Date.now()) => alienTokenActive(now) && now < SNOW_END;
+  const alienChestEvent = (now = Date.now()) => alienTokenActive(now);
   const ALIEN_TOKEN_DURATION = 72 * 3600000;
   const ALIEN_TOKEN_ODDS = 1 / 9975;
   const ALIEN_EGG_DROP_ODDS = .01;
@@ -118,7 +118,8 @@ window.AG = (() => {
   const CHRISTMAS_DROPS = {
     gingerbread: { snowfall: .12, enemy: .006, milestone: .20 },
     candyCane: { snowfall: .08, enemy: .004, milestone: .15 },
-    jollyGiftBag: { snowfall: .10, enemy: .001, milestone: .10 }
+    jollyGiftBag: { snowfall: .10, enemy: .001, milestone: .10 },
+    stocking: { enemy: .004 }
   };
   const BOOSTS = {
     gingerbread: { name: 'Gingerbread', rarity: 'rare', glyph: '✦', duration: 30, storePickup: true,
@@ -197,12 +198,14 @@ window.AG = (() => {
   };
   const CRATES = {
     alienChest: { name: 'Alien Chest', rarity: 'rare', glyph: '▣', sealedChest: true,
-      description: 'Battle Pass copies open from Inventory. Battlefield chests spill their loot when picked up. Contains 5–25 Credits, with chances for Star Gems, seasonal loot and an Alien Token.' },
+      description: 'Open in Inventory for 5–25 Credits, with chances for Star Gems, seasonal loot and an Alien Token.' },
     alienEgg: { name: 'Alien Egg', rarity: 'epic', glyph: '🥚',
       egg: { mindChance: .35, serumChance: .05, fallbackXp: 10 },
       description: 'Contains 2–4 Alien Cells. Independent rolls: 35% for an Alien Mind and 5% for Alien Mind Serum. Each missed roll grants 10 Pilot XP.' },
     jollyGiftBag: { name: 'Jolly Gift Bag', rarity: 'legendary', glyph: '◆', gift: true,
-      description: 'Contains 50–250 Credits, 3–10 Star Gems, 5–15 Snowflakes, and 3 random items. Higher rarities are harder to draw. Retired event rewards can appear.' },
+      description: 'Contains three random items, including possible Credits, Star Gems, gear, or ships.' },
+    stocking: { name: 'Christmas Stocking', rarity: 'legendary', glyph: '◆', stocking: true,
+      description: 'Contains a Jolly Gift Bag, 5–15 Snowflakes, 1–3 Snowballs, or Santa (0.5%).' },
     shipCrate: { name: 'Spaceship Crate', rarity: 'epic', glyph: '▣', price: 4, outcomes: [
       { rarity: 'rare', weight: 68, items: ['comet'] }, { rarity: 'epic', weight: 23, items: ['eclipse'] },
       { rarity: 'legendary', weight: 8, items: ['zenith'] },
@@ -231,6 +234,7 @@ window.AG = (() => {
     gem: { name: 'Star Gems', rarity: 'legendary', glyph: '◆', file: 'icons/game-icons/vector-icons/currencies/star-gems.png' }
   };
   const ITEMS = { ...SHIPS, ...UPGRADES, ...BOOSTS, ...CRATES, ...CURRENCIES, ...TRAILS,
+    fieldChest: { name: 'Chest', rarity: 'rare', icon: 'icons/game-icons/vector-icons/crates/alien-chest.png', glyph: '▣', description: 'Spills 3–8 Credits, with a 1% chance for a Star Gem and a rare chance for an Alien Token.' },
     coreRegen: { name: 'Core Regeneration', rarity: 'mythical', glyph: '+', description: 'Restores 4 hull per second for 15 seconds.' },
     energyOverdrive: { name: 'Energy Overdrive', rarity: 'epic', glyph: '⚡',
       description: 'At full energy, grants 40% more movement speed and a faster fire rate until 25% energy remains.' }
@@ -310,7 +314,7 @@ window.AG = (() => {
   const newContent = new Set(['zenith', 'enemyCrate', 'enemyGrunt', 'enemyShooter', 'enemyDiver', 'enemyTank', 'enemySmokeNinja', 'boostCascade', 'boostOverdrive', 'twinCannon', 'tripleCannon', 'slimeCannon', 'radioactiveSmoke', 'slime', 'uranium', 'boostBundle', 'upgradeBundle']);
   function itemAvailable(id, now = Date.now()) {
     if (id === 'alienCore') return siegeLive(now);
-    if (id === 'santa' || id === 'snowball') return now >= SNOW_START;
+    if (['santa', 'snowball', 'stocking'].includes(id)) return now >= SNOW_START;
     if (id === 'ufo' || id === 'alienEgg') return alienPassActive(now);
     if (Object.hasOwn(TRAILS, id)) return trailsActive(now);
     if (id === 'alienToken' || id === 'alienChest') return alienTokenActive(now);
@@ -433,7 +437,7 @@ window.AG = (() => {
     if (Array.isArray(checkpoint?.drops)) {
       checkpoint.drops = checkpoint.drops.filter(drop => drop && Number.isFinite(drop.x) && Number.isFinite(drop.y) &&
         Number.isSafeInteger(drop.amount) && drop.amount > 0 && Object.hasOwn(ITEMS, canonicalMaterial(drop.type)))
-        .map(drop => ({ ...drop, type: canonicalMaterial(drop.type) }));
+        .map(drop => ({ ...drop, type: drop.type === 'alienChest' ? 'fieldChest' : canonicalMaterial(drop.type) }));
     }
     if (checkpoint?.stats?.rarest) checkpoint.stats.rarest = canonicalMaterial(checkpoint.stats.rarest);
     const discoveries = new Set((Array.isArray(saved?.discoveries) ? saved.discoveries : [])

@@ -44,6 +44,7 @@
   "gingerbread": "boosts/gingerbread.png",
   "candyCane": "boosts/candy-cane.png",
   "jollyGiftBag": "crates/jolly-gift-bag.png",
+  "stocking": "crates/christmas-stocking.png",
   "shipCrate": "crates/spaceship-crate.png",
   "enemyCrate": "crates/enemy-crate.png",
   "upgradeCrate": "crates/upgrade-crate.png",
@@ -258,25 +259,36 @@
       eventActive(now) ? ['alienCell', 'alienMind', 'alienSerum'] : [];
   }
 
-  function alienChestRewards(random, now) {
-    const rewards = { credit: 5 + Math.floor(random() * 21) };
-    if (random() < .05) rewards.gem = 1 + Math.floor(random() * 3);
+  function fieldChestRewards(random) {
+    const rewards = { credit: 3 + Math.floor(random() * 6) };
+    if (random() < .01) rewards.gem = 1;
     if (random() < AG.ALIEN_TOKEN_ODDS) rewards.alienToken = 1;
-    const seasonal = alienChestSeasonalPool(now);
-    if (seasonal.length && random() < .25) {
-      const roll = random();
-      rewards[seasonal[roll < .6 ? 0 : roll < .9 ? 1 : 2]] = 1;
+    return rewards;
+  }
+
+  function uniformLootTotal(min, max, count, random) {
+    return [...crateTotals({
+      outcomes: [{ weight: 100, items: Array.from({ length: max - min + 1 }, (_, i) => min + i) }]
+    }, count, random)].reduce((sum, [amount, copies]) => sum + amount * copies, 0);
+  }
+
+  function stockingTotals(count, random) {
+    const outcomes = [
+      { weight: 19.5, items: ['jollyGiftBag'] }, { weight: 50, items: ['snowflake'] },
+      { weight: 30, items: ['snowball'] }, { weight: .5, items: ['santa'] }
+    ];
+    const rewards = {};
+    for (const [id, amount] of crateTotals({ outcomes }, count, random)) {
+      rewards[id] = id === 'snowflake' ? uniformLootTotal(5, 15, amount, random) :
+        id === 'snowball' ? uniformLootTotal(1, 3, amount, random) : amount;
     }
     return rewards;
   }
 
   function sealedAlienChestTotals(count, random, now) {
-    const uniform = (min, max, rolls) => [...crateTotals({
-      outcomes: [{ weight: 100, items: Array.from({ length: max - min + 1 }, (_, i) => min + i) }]
-    }, rolls, random)].reduce((sum, [amount, copies]) => sum + amount * copies, 0);
-    const rewards = { credit: uniform(5, 25, count) };
+    const rewards = { credit: uniformLootTotal(5, 25, count, random) };
     const gemRolls = binomial(count, .05, random);
-    if (gemRolls) rewards.gem = uniform(1, 3, gemRolls);
+    if (gemRolls) rewards.gem = uniformLootTotal(1, 3, gemRolls, random);
     const tokens = binomial(count, AG.ALIEN_TOKEN_ODDS, random);
     if (tokens) rewards.alienToken = tokens;
     const seasonal = alienChestSeasonalPool(now);
@@ -290,21 +302,14 @@
 
   function jollyGiftTotals(count, random, profile, now = Date.now()) {
     const totals = {};
-    for (const [id, low, high] of [['credit', 50, 250], ['gem', 3, 10], ['snowflake', 5, 15]]) {
-      const amounts = Array.from({ length: high - low + 1 }, (_, index) => low + index);
-      totals[id] = [...crateTotals({ outcomes: [{ weight: 100, items: amounts }] }, count, random)]
-        .reduce((sum, [quantity, bags]) => sum + quantity * bags, 0);
-    }
-
-    const rates = { common: 1, rare: .6, epic: .3, legendary: .12, mythical: .05, godly: .015 };
+    const rates = { common: 1, rare: .6, epic: .3, legendary: .12, mythical: .05, godly: .015, exclusive: .012 };
     const newAliens = Object.entries(BASE_SHIPS).filter(([, ship]) =>
       ship.frame !== 'santa' && canAlienateShip(ship) && ['mythical', 'godly'].includes(ship.rarity) &&
       !Object.values(profile?.alienShips ?? {}).some(alien => alien.donor === ship.name));
     const tiers = Object.entries(rates).flatMap(([rarity, rate]) => {
       const items = Object.entries(ITEMS)
-        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'alienChest', 'alienEgg', 'alienToken', 'alienCore', 'alienPermit', 'snowball', 'santa', 'ufo'].includes(id) && item.frame !== 'santa' && item.donor !== 'UFO' &&
-          (!BOOSTS[id]?.storePickup || AG.snowSeason(now)) &&
-          (!AG.TRAILS[id] || id === 'christmasTrail') && AG.itemAvailable(id, now) && (item.rarity ?? 'common') === rarity)
+        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'fieldChest', 'alienPermit', 'stocking'].includes(id) &&
+          AG.itemAvailable(id, now) && (item.rarity ?? 'common') === rarity)
         .map(([id]) => id);
       for (const [id, ship] of newAliens) if (ship.rarity === rarity) items.push('giftAlien:' + id);
       const rarer = AG.trailsActive(now) ? items.filter(id =>
@@ -908,5 +913,5 @@
     }
   });
 
-  Object.assign(AG, { createAlien, canAlienateShip, MODES, ADMIN_PRESET_SHIPS, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, craftRecipeAvailable, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, alienEggTotals, alienChestRewards, sealedAlienChestTotals, syncShips });
+  Object.assign(AG, { createAlien, canAlienateShip, MODES, ADMIN_PRESET_SHIPS, EVENT_END, MATERIALS, BASE_SHIPS, RECIPES, craftRecipeAvailable, recipeCost, eventActive, mainBoss, crateRoll, crateTotals, pickBoost, bundleTotals, jollyGiftTotals, stockingTotals, alienEggTotals, fieldChestRewards, sealedAlienChestTotals, syncShips });
 })();

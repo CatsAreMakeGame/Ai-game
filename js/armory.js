@@ -193,12 +193,11 @@
     title.id = 'bundle-reward-title';
     dialog.setAttribute('aria-labelledby', title.id);
     const grid = element('div', '', 'inventory-tiles');
-    const guaranteed = CRATES[type].gift ? ['credit', 'gem', 'snowflake'] : [];
     const rarityOrder = Object.keys(RARITIES);
-    const items = Object.keys(rewards).filter(id => id !== 'pilotXp' && !guaranteed.includes(id)).sort((a, b) =>
+    const items = Object.keys(rewards).filter(id => id !== 'pilotXp').sort((a, b) =>
       rarityOrder.indexOf(ITEMS[a].rarity ?? 'common') - rarityOrder.indexOf(ITEMS[b].rarity ?? 'common') ||
       AG.itemName(a).localeCompare(AG.itemName(b)));
-    for (const id of [...guaranteed, ...items]) {
+    for (const id of items) {
       const amount = rewards[id];
       const tile = element('div', '', 'inventory-tile');
       decorateRarity(tile, ITEMS[id]);
@@ -1357,7 +1356,7 @@
         for (const id of sortItems(CRATES, crate => crate.price)) {
           if (!AG.itemAvailable(id, game.now()) || !profile.crates[id]) continue;
           const count = profile.crates[id];
-          const isBundle = Boolean(CRATES[id].bundle || CRATES[id].gift || CRATES[id].egg || CRATES[id].sealedChest);
+          const isBundle = Boolean(CRATES[id].bundle || CRATES[id].gift || CRATES[id].stocking || CRATES[id].egg || CRATES[id].sealedChest);
           const limit = Math.min(count, game.crateBatchLimit());
           function openBatch(quantity) {
             if (isBundle) {
@@ -1366,7 +1365,7 @@
                 ? '+' + amount.toLocaleString() + ' Pilot XP' : AG.itemName(reward) + ' ×' + amount.toLocaleString()).join(' · ') :
                 CRATES[id].name + ' could not be opened.';
               refresh();
-              if (rewards && (quantity > 1 || CRATES[id].egg || CRATES[id].sealedChest)) revealBundleRewards(id, rewards, element, button);
+              if (rewards && (quantity > 1 || CRATES[id].egg || CRATES[id].gift || CRATES[id].stocking || CRATES[id].sealedChest)) revealBundleRewards(id, rewards, element, button);
               if (CRATES[id].sealedChest && rewards?.alienToken) game.notify('token-reveal', rewards.alienToken);
               return;
             }

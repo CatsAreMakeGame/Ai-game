@@ -24,6 +24,8 @@
     100: { snowman: 1, christmasTrail: 1, credit: 8000, gem: 20, shipCrate: 6, upgradeCrate: 8, jollyGiftBag: 10 }
   };
 
+  for (const [goal, rewards] of Object.entries(milestones)) rewards.stocking = Number(goal) <= 50 ? 2 : 3;
+
   const SNOWMAN_TOTAL = 150;
   const snowmanPercent = balls => balls * 100 / SNOWMAN_TOTAL;
   const flakesPerBall = AG.RECIPES.snowball.pattern.length;
