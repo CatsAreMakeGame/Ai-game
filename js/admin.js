@@ -9,7 +9,7 @@
       const form = element('form', '', 'admin-group');
       const label = element('label', 'Access code');
       const input = element('input');
-      input.type = 'text';
+      input.type = 'password';
       input.autocomplete = 'off';
       input.spellcheck = false;
       input.required = true;
@@ -423,7 +423,7 @@
     }));
     const leave = element('div', '', 'admin-actions');
     leave.append(button(flight ? 'Back to flight' : 'Back', dismiss, { primary: true }),
-      button('Exit testing', exitTesting));
+      button('Exit to main game', exitTesting));
     body.append(status, leave);
     if (qol) for (const input of body.querySelectorAll('input[type="number"]')) {
       if (input === amount) continue;

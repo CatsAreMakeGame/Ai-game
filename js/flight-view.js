@@ -352,51 +352,115 @@
         this.trailTimer = 0;
       }
       if (!id) return;
-      const { ctx } = this;
       const { player } = run;
-      const colors = {
-        wispTrail: ['#d6fff7', '#a2cfdf'],
-        rocketTrail: ['#ff4e42', '#ff912e', '#ffe672', '#9ba0a9'],
-        bubbleTrail: ['#76f0ee', '#b5f0ff', '#ddd8ff'],
-        rainbowTrail: ['#ff646e', '#ffad58', '#ffe879', '#82f688', '#64cffa', '#cd9bfc'],
-        christmasTrail: ['#ff5b69', '#6ef092', '#daffe0']
-      }[id];
-      if (!colors) return;
+      const { ctx } = this;
       this.trailTimer -= dt;
       if (dt > 0 && player.hp > 0 && this.trailTimer <= 0) {
-        this.trailTimer = .026;
-        this.trailParticles.push({ x: player.x, y: player.y + 14, age: 0, phase: this.time * 17 });
+        this.trailTimer = id === 'bubbleTrail' ? .065 : .024;
+        this.trailParticles.push({ x: player.x, y: player.y + 13, age: 0, phase: this.time * 19 });
       }
-      this.trailParticles = this.trailParticles.filter(particle => (particle.age += dt) < .7);
+      const lifetime = id === 'bubbleTrail' ? 1.1 : .95;
+      this.trailParticles = this.trailParticles.filter(particle => (particle.age += dt) < lifetime);
       ctx.save();
-      for (const { x, y, age, phase } of this.trailParticles) {
-        ctx.globalAlpha = (1 - age / .7) * (id === 'rocketTrail' ? .8 : .65);
-        if (id === 'rainbowTrail') {
-          colors.forEach((color, i) => {
-            ctx.fillStyle = color;
-            ctx.fillRect(x + (i - 2.5) * 3, y + age * 85, 3, 4);
-          });
-          continue;
-        }
-        const wobble = Math.sin(phase);
-        const px = x + wobble * (3 + age * 18);
-        const py = y + age * (id === 'rocketTrail' ? 120 : 75);
-        const color = colors[Math.floor(phase * 2) % colors.length];
-        ctx.beginPath();
-        ctx.fillStyle = color;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.5;
+      if (id === 'rocketTrail') this.drawRocketTrail();
+      else if (id === 'rainbowTrail') this.drawRainbowTrail();
+      else for (const { x, y, age, phase } of this.trailParticles) {
+        const opacity = 1 - age / lifetime;
+        const wave = Math.sin(phase);
+        const px = x + wave * (7 + age * 23);
+        const py = Math.min(HEIGHT - 5, y + age * 76);
+        ctx.globalAlpha = opacity * .82;
         if (id === 'wispTrail') {
-          ctx.ellipse(px, py, 6 + age * 7, 1.7, wobble * .45, 0, Math.PI * 2);
+          ctx.strokeStyle = '#a9ffeb';
+          ctx.shadowBlur = 9;
+          ctx.shadowColor = '#7eefd9';
+          ctx.lineWidth = 1.5 + opacity * 2.2;
+          ctx.beginPath();
+          ctx.ellipse(px, py, 8 + age * 12, 3 + age * 2, wave * .4, .08 * Math.PI, 1.2 * Math.PI);
           ctx.stroke();
-        } else {
-          const radius = id === 'rocketTrail' ? 2.5 + age * 7 : 2 + Math.abs(wobble) * 4;
+        } else if (id === 'bubbleTrail') {
+          const radius = 5 + (wave + 1) * 2.8 + age * 5;
+          disc(ctx, px, py, radius, '#5ddded33');
+          ctx.strokeStyle = '#a2f5ff';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
           ctx.arc(px, py, radius, 0, Math.PI * 2);
-          if (id === 'bubbleTrail') ctx.stroke();
-          else ctx.fill();
+          ctx.stroke();
+          disc(ctx, px - radius * .29, py - radius * .33, Math.max(2, radius * .22), '#f2ffff');
+        } else if (id === 'christmasTrail') {
+          const ornament = Math.floor(phase * 2) % 3;
+          if (ornament === 2) {
+            ctx.strokeStyle = '#e7ffff';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            for (let i = 0; i < 3; i++) {
+              const angle = phase + i * Math.PI / 3;
+              const dx = Math.cos(angle) * 6;
+              const dy = Math.sin(angle) * 6;
+              ctx.moveTo(px - dx, py - dy);
+              ctx.lineTo(px + dx, py + dy);
+            }
+            ctx.stroke();
+          } else {
+            disc(ctx, px, py, 4.5 + age * 2, ornament ? '#62de88' : '#fb526d');
+            disc(ctx, px - 1.5, py - 1.5, 1.8, '#fff2bc');
+            ctx.fillStyle = '#ffe189';
+            ctx.fillRect(px - 1.5, py - 7, 3, 3);
+          }
         }
       }
       ctx.restore();
+    }
+
+    drawRocketTrail() {
+      const { ctx } = this;
+      for (const { x, y, age, phase } of this.trailParticles) {
+        if (age < .18) continue;
+        const smokeAge = age - .18;
+        const radius = 8 + smokeAge * 21;
+        const px = x + Math.sin(phase) * (3 + smokeAge * 24);
+        const py = y + 28 + smokeAge * 59;
+        const haze = ctx.createRadialGradient(px, py, 0, px, py, radius);
+        haze.addColorStop(0, '#bec5d1');
+        haze.addColorStop(.48, '#8c97a6ac');
+        haze.addColorStop(1, '#65708200');
+        ctx.globalAlpha = (1 - age / .95) * .55;
+        disc(ctx, px, py, radius, haze);
+      }
+      for (const { x, y, age, phase } of this.trailParticles) {
+        if (age >= .27) continue;
+        const heat = 1 - age / .27;
+        const px = x + Math.sin(phase) * (2 + age * 14);
+        const py = y + age * 95;
+        ctx.globalAlpha = heat * .94;
+        ctx.fillStyle = heat > .68 ? '#ffed8a' : heat > .34 ? '#ff9d32' : '#f75037';
+        ctx.beginPath();
+        ctx.ellipse(px, py, 2.8 + heat * 3.4, 5 + heat * 5, Math.sin(phase) * .25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    drawRainbowTrail() {
+      const { ctx } = this;
+      const colors = ['#ff5574', '#ffa24f', '#ffe665', '#87f277', '#64d5ff', '#b79aff'];
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 4.5;
+      for (let band = 0; band < colors.length; band++) {
+        const shift = (band - 2.5) * 4.3;
+        ctx.strokeStyle = colors[band];
+        let previous = null;
+        for (const { x, y, age } of this.trailParticles) {
+          const point = { x: x + shift, y: y + age * 83 };
+          if (previous) {
+            ctx.globalAlpha = (1 - age / .95) * .92;
+            ctx.beginPath();
+            ctx.moveTo(previous.x, previous.y);
+            ctx.lineTo(point.x, point.y);
+            ctx.stroke();
+          }
+          previous = point;
+        }
+      }
     }
 
     draw(game, dt) {
@@ -828,12 +892,24 @@
   }
 
   class FlightAudio {
+    constructor(onStateChange = () => {}) {
+      this.onStateChange = onStateChange;
+    }
+
+    get running() { return this.context?.state === 'running'; }
+
     async unlock() {
       try {
         const Audio = window.AudioContext || window.webkitAudioContext;
-        this.context ??= new Audio();
-        if (this.context.state !== 'running') await this.context.resume();
+        if (!Audio) return false;
+        if (!this.context || this.context.state === 'closed') {
+          this.context = new Audio();
+          this.context.addEventListener?.('statechange', this.onStateChange);
+        }
+        if (!this.running) await this.context.resume();
       } catch {}
+      this.onStateChange();
+      return this.running;
     }
 
     play(type) {

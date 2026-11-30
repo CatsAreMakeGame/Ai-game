@@ -1119,3 +1119,5 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 .snowman-milestone li { display: inline-flex; align-items: center; gap: 2px; font-size: .7rem; }
 .snowman-milestone .item-icon, .snowman-milestone .ship-graphic { width: 20px; height: 20px; }
 .snowman-milestone .item-icon img { width: 14px; height: 14px; object-fit: contain; }
+
+body[data-testing-locked] .console-actions, body[data-testing-locked] #home, body[data-testing-locked] #close { display: none; }

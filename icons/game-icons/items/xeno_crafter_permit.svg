@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M15 6h34l9 10v32l-9 10H15L6 48V16Z" fill="#102d32" stroke="#9af36f" stroke-width="3"/><path d="M32 13c13 0 19 7 17 16-2 10-12 17-17 21-5-4-15-11-17-21-2-9 4-16 17-16Z" fill="#65d67a"/><path d="M19 26q11-3 11 9-9 1-11-9Zm26 0q-11-3-11 9 9 1 11-9Z" fill="#12303a"/><path d="M29 43h6M10 21v20m44-20v20" stroke="#c8fdac" stroke-width="2" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64">
+<path d="M8 10h80v13a9 9 0 0 0 0 18v13H8V41a9 9 0 0 0 0-18Z" fill="#285047" stroke="#b9ff8e" stroke-width="3" stroke-linejoin="round"/>
+<path d="M13 15h70v6a13 13 0 0 0 0 22v6H13v-6a13 13 0 0 0 0-22Z" fill="#152f35" stroke="#66ad75" stroke-width="2"/>
+<path d="M63 16v32" stroke="#9dcfae" stroke-width="2" stroke-dasharray="3 4"/><path d="M70 23h8m-8 7h5m-5 7h8m-8 7h5" stroke="#d2ffc2" stroke-width="2" stroke-linecap="round"/>
+<path d="M39 17c10 0 15 5 15 11 0 8-8 17-15 20-7-3-15-12-15-20 0-6 5-11 15-11Z" fill="#9aef7e"/>
+<path d="M29 28q8-2 9 6-6 2-9-6Zm20 0q-8-2-9 6 6 2 9-6Zm-12 11h4" fill="#173734"/>
+</svg>

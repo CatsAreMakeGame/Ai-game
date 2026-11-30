@@ -2,6 +2,9 @@
   'use strict';
 
   const AG = window.AG;
+  const testingPage = window.frameElement?.id === 'testing-game' &&
+    window.parent.location.pathname.endsWith('/testing.html');
+  if (testingPage) document.body.dataset.testingLocked = '';
   async function readReleaseSchedule() {
     if (!/^https?:$/.test(location.protocol)) return null;
     try {
@@ -66,8 +69,10 @@
   const $ = id => document.getElementById(id);
   const canvas = $('sky');
   const view = new AG.FlightView(canvas);
-  const audio = new AG.FlightAudio();
-  const game = new AG.Game(await AG.openSaveStorage(), notify);
+  const audio = new AG.FlightAudio(syncAudio);
+  const testStorage = { getItem: () => null, setItem: () => {}, flush: async () => true,
+    exportSave: () => null, importSave: async () => false };
+  const game = new AG.Game(testingPage ? testStorage : await AG.openSaveStorage(), notify);
   setInterval(checkForRelease, 15000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
@@ -112,10 +117,9 @@
   let nextQuestCheck = 0;
   const loot = new Map();
   let adminUnlocked = false;
-  try { adminUnlocked = sessionStorage.getItem('alien-shooter.admin') === 'yes'; } catch {}
+  try { adminUnlocked = testingPage && sessionStorage.getItem('alien-shooter.testing-entry') === 'yes'; } catch {}
   game.adminUnlocked = adminUnlocked;
   let adminReturn = null;
-  let normalReturn = null;
   let announcementUntil = 0;
   let rewardUntil = 0;
   let waveUntil = 0;
@@ -471,7 +475,7 @@
     $('combat-rim').hidden = !active;
     $('flight-layout').classList.toggle('snow-active', active && run.snowfall > 0);
     const qol = AG.qolActive(game.now());
-    $('admin').hidden = qol;
+    $('admin').hidden = !testingPage || qol;
     $('ship-index').hidden = !qol || active;
     setText($('admin'), game.testing ? 'Admin · Testing' : 'Admin');
     const settings = $('settings');
@@ -679,6 +683,7 @@
   }
 
   function open(kind, rememberFocus = true) {
+    if (testingPage && !game.testing && kind !== 'admin') return;
     if (kind === 'merchant' || kind === 'shop') shopSeen = true;
     if (panelKind !== kind) resetPanelDraft();
     if (rememberFocus) returnFocus = document.activeElement;
@@ -702,6 +707,7 @@
   }
 
   function dismiss() {
+    if (testingPage && !game.testing) return;
     AG.closeInventoryContext();
     const kind = panelKind;
     mindAim = false;
@@ -773,6 +779,7 @@
   }
 
   function openAdmin() {
+    if (!testingPage) return;
     if (panelKind === 'admin') {
       dismiss();
       return;
@@ -784,29 +791,20 @@
   }
 
   function enterTesting() {
-    normalReturn = adminReturn;
-    if (normalReturn) normalReturn.history = panelHistory.splice(0);
+    if (!testingPage) return;
+    panelHistory.length = 0;
     adminReturn = null;
     game.enterTesting();
     game.adminUnlocked = adminUnlocked = true;
-    try { sessionStorage.setItem('alien-shooter.admin', 'yes'); } catch {}
+    try { sessionStorage.setItem('alien-shooter.testing-entry', 'yes'); } catch {}
+    delete document.body.dataset.testingLocked;
     syncAudio();
     open('admin', false);
   }
 
   function exitTesting() {
-    game.leaveTesting();
-    $('loot-strip').replaceChildren();
-    for (const { node } of sideNotices.splice(0)) node.remove();
-    loot.clear();
-    syncAudio();
-    adminReturn = null;
-    view.effects.length = 0;
-    view.damageNumbers.length = 0;
-    rewardUntil = creditUntil = announcementUntil = waveUntil = 0;
-    panelHistory.splice(0, panelHistory.length, ...(normalReturn?.history ?? []));
-    restorePanel(normalReturn);
-    normalReturn = null;
+    try { sessionStorage.removeItem('alien-shooter.testing-entry'); } catch {}
+    window.top.location.assign(new URL('./index.html', location.href));
   }
 
   const flightModes = [
@@ -1056,11 +1054,13 @@
       AG.SHIPS[b].damage - AG.SHIPS[a].damage || AG.SHIPS[b].hull - AG.SHIPS[a].hull)[0];
     const identity = element('div', '', 'pilot-identity');
     identity.append(AG.shipGraphic(ship), element('strong', AG.itemName(ship)), element('p', 'Pilot level ' + level));
-    const xp = element('progress');
-    xp.max = level >= 50 ? 1 : AG.xpForLevel(level, game.now());
-    xp.value = level >= 50 ? 1 : Math.min(pilotXp, xp.max);
-    xp.setAttribute('aria-label', 'Pilot experience');
-    identity.append(xp, element('p', level >= 50 ? 'Maximum level' : pilotXp.toLocaleString() + ' / ' + xp.max.toLocaleString() + ' XP'));
+    if (level < 50) {
+      const xp = element('progress');
+      xp.max = AG.xpForLevel(level, game.now());
+      xp.value = Math.min(pilotXp, xp.max);
+      xp.setAttribute('aria-label', 'Pilot experience');
+      identity.append(xp, element('p', pilotXp.toLocaleString() + ' / ' + xp.max.toLocaleString() + ' XP'));
+    }
     const stats = element('dl', '', 'index-stats');
     for (const [label, count] of [['Credits', credits], ['Star Gems', gems], ['Enemies defeated', lifetime.kills],
       ['Waves beaten', lifetime.waves], ['Rounds won', lifetime.wins]]) stats.append(element('dt', label), element('dd', count.toLocaleString()));
@@ -1444,7 +1444,7 @@
       const actions = element('div', '', 'home-actions');
       if (paused) {
         actions.append(button('Resume', dismiss, { primary: true }), button('Settings', () => navigate('settings')));
-        if (!AG.qolActive(game.now())) actions.append(button('Admin', openAdmin));
+        if (testingPage && !AG.qolActive(game.now())) actions.append(button('Admin', openAdmin));
       } else {
         const stats = game.run.stats;
         const bosses = Object.entries(stats.bossKills).map(([id, count]) => AG.BOSSES[id].name + ' ×' + count).join(' · ');
@@ -1511,7 +1511,7 @@
     else open('settings');
   }
   $('settings').addEventListener('contextmenu', event => {
-    if (!AG.qolActive(game.now())) return;
+    if (!testingPage || !AG.qolActive(game.now())) return;
     event.preventDefault();
     if (game.testing) openSettings();
     else openAdmin();
@@ -1614,22 +1614,26 @@
   });
 
   function syncAudio() {
-    $('sound').setAttribute('aria-pressed', String(game.profile.sound));
-    setText($('sound'), game.profile.sound ? 'Sound on' : 'Sound off');
+    const active = game.profile.sound && audio.running;
+    $('sound').setAttribute('aria-pressed', String(active));
+    setText($('sound'), active ? 'Sound on' : game.profile.sound ? 'Enable sound' : 'Sound off');
   }
+
   function unlockAudioFromInput(event) {
-    if (event.isTrusted && game.profile.sound && audio.context?.state !== 'running') audio.unlock();
+    if (event.isTrusted && game.profile.sound && !audio.running && !event.target.closest?.('#sound')) audio.unlock();
   }
-  window.addEventListener('click', unlockAudioFromInput);
-  window.addEventListener('keydown', unlockAudioFromInput);
+  for (const event of ['pointerup', 'click', 'keydown']) window.addEventListener(event, unlockAudioFromInput, true);
   $('sound').addEventListener('click', async () => {
-    game.profile.sound = !game.profile.sound;
-    game.save();
-    syncAudio();
-    if (game.profile.sound) {
-      await audio.unlock();
-      if (game.profile.sound) audio.play('upgrade');
+    if (game.profile.sound && audio.running) {
+      game.profile.sound = false;
+      game.save();
+      syncAudio();
+      return;
     }
+    game.profile.sound = true;
+    game.save();
+    if (await audio.unlock() && game.profile.sound) audio.play('upgrade');
+    syncAudio();
   });
 
   function trackAim(event) {
@@ -1854,7 +1858,11 @@
   $('brand-ship').append(AG.shipGraphic('scout'));
   refreshRecord();
   syncAudio();
-  if (!game.profile.tutorialSeen) {
+  if (testingPage) {
+    document.querySelector('.brand').target = '_top';
+    if (adminUnlocked) enterTesting();
+    else openAdmin();
+  } else if (!game.profile.tutorialSeen) {
     returnFocus = $('launch');
     open('tutorial', false);
   }
