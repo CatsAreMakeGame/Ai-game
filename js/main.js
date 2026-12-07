@@ -97,7 +97,7 @@
   const view = new AG.FlightView(canvas);
   const audio = new AG.FlightAudio(syncAudio);
   const storage = await AG.openSaveStorage();
-  const cloudAuth = AG.createCloudAuth(storage);
+  const cloudAuth = AG.createCloudAuth(storage, { canReceiveGrants: () => AG.game?.canVisitBase() && !AG.game.testing });
   await cloudAuth.init();
   const game = new AG.Game(storage, notify);
   setInterval(checkForRelease, 15000);
@@ -709,7 +709,7 @@
   }
 
   function start() {
-    if (reloading || game.state === 'switching') return;
+    if (reloading || accountBusy || game.state === 'switching') return;
     if (game.profile.mode === 'alienSiege' && !AG.siegeModeAvailable(game.now())) {
       open('launchMode');
       return;
@@ -1253,7 +1253,7 @@
       }
       card.append(element('p', state.providerKind === 'browser-test'
         ? 'Changes auto-sync continuously to the built-in browser store across reloads and tabs. Add Firebase keys in js/cloud-config.js for cross-device sync.'
-        : 'All ships, upgrades, currencies, quests, and checkpoints auto-sync continuously.', 'panel-note'));
+        : 'Ships, inventory, quests, and checkpoints auto-sync. Use Sync now from the main menu to collect pending owner grants.', 'panel-note'));
       if (state.syncStatus === 'conflict') card.append(element('p', 'A newer cloud save exists. Your progress is still saved in this browser.', 'panel-note'));
       if (accountNotice) card.append(element('p', accountNotice, 'account-status'));
       if (accountError) card.append(element('p', accountError, 'account-status is-error'));
@@ -1608,7 +1608,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 112 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 113 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {
@@ -1712,7 +1712,7 @@
       body.append(status, button('Back', dismiss));
     } else if (panelKind === 'owner' && canUseOwnerPanel()) {
       setText(title, 'Owner Panel');
-      AG.renderOwner({ body, game, button, element, dismiss, canUse: canUseOwnerPanel });
+      AG.renderOwner({ body, game, button, element, dismiss, cloudAuth, canUse: canUseOwnerPanel });
     } else if (panelKind === 'admin') {
       setText(title, 'Admin testing');
       AG.renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting,

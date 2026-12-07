@@ -16,3 +16,9 @@ Guest progress stays in the browser. Firebase Authentication signs in account ho
 - A Firebase account keeps a browser backup if uploads fail and queues retries. A transaction rejects uploads older than the server's current save. The newest Firebase sign-in takes over. A replaced client stops its run, and Firestore rejects writes presenting its previous session token. The Owner Panel is enabled only for the account whose Firebase UID has an entry in the `gameOwners` collection. Combat, inventories and loot are still calculated in the browser.
 - Verify by creating a test account, earning progress, and signing in using a different browser. Verify that Guest progress remains separate and that one account cannot fetch another account's save.
 - These rules protect saves from access by other accounts. The browser still calculates gameplay, so this is not a server-authoritative economy.
+
+## Owner grants
+
+The Owner Panel looks up the recipient by their registered game username. Existing players register their username when they sign in to this build. Remote grants are queued. The recipient collects them on sign-in or through **Account & Cloud Save → Sync now** from the main menu. Each grant is applied and marked in the same Firestore transaction.
+
+In Firestore Console, an operator can also create a document under `ownerGrants/<recipient Firebase UID>/pending/<new document ID>`. Use the player's UID from Authentication. Add `state` as the string `pending`, `createdAt` as a Timestamp, `kind` as `item` (give), `set` (set quantity), or `level` (change level), `item` as the item ID (empty string for level), and `amount` as an integer. Use 1 or -1 for level changes. The game will mark the document when it handles the grant.

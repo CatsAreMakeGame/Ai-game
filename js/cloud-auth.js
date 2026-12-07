@@ -39,6 +39,47 @@
     return 'Unable to complete the account request.';
   }
 
+  function applyOwnerGrant(profile, { kind, item, amount }) {
+    if (kind === 'level') {
+      profile.bestPilotLevel = AG.clamp((profile.bestPilotLevel ?? 1) + amount, 1, 50);
+      profile.pilotXp = 0;
+      if (profile.checkpoint) {
+        profile.checkpoint.level = profile.bestPilotLevel;
+        profile.checkpoint.xp = 0;
+      }
+      return true;
+    }
+
+    if (AG.BASE_SHIPS[item] || profile.alienShips?.[item]) {
+      const unlocked = profile.unlocked ??= [];
+      const copies = profile.copies ??= {};
+      const owned = unlocked.includes(item) ? (copies[item] ?? 1) : 0;
+      const next = kind === 'set' ? amount : owned + amount;
+      if (!Number.isSafeInteger(next) || next < Math.max(1, owned)) return false;
+      if (!owned) unlocked.push(item);
+      copies[item] = next;
+    } else if (item === 'credit' || item === 'gem') {
+      const field = item === 'credit' ? 'credits' : 'gems';
+      const next = kind === 'set' ? amount : (profile[field] ?? 0) + amount;
+      if (!Number.isSafeInteger(next)) return false;
+      profile[field] = next;
+    } else {
+      const bucket = [['upgrades', AG.UPGRADES], ['boosts', AG.BOOSTS], ['materials', AG.MATERIALS],
+        ['trails', AG.TRAILS], ['crates', AG.CRATES]].find(([, catalog]) => Object.hasOwn(catalog, item))?.[0];
+      if (!bucket) return false;
+      const stock = profile[bucket] ??= {};
+      const next = kind === 'set' ? amount : (stock[item] ?? 0) + amount;
+      if (!Number.isSafeInteger(next)) return false;
+      if (next) stock[item] = next;
+      else delete stock[item];
+    }
+    if (kind === 'item' || amount > 0) {
+      const discoveries = profile.discoveries ??= [];
+      if (!discoveries.includes(item)) discoveries.push(item);
+    }
+    return true;
+  }
+
   function createFirebaseProvider() {
     let app, auth, db, authApi, fsApi;
     const CDN = 'https://www.gstatic.com/firebasejs/11.6.1';
@@ -77,9 +118,54 @@
         });
         active = { uid: user.uid, token };
         try { sessionStorage.setItem(sessionKey, JSON.stringify(active)); } catch {}
+        const username = auth.currentUser?.email?.split('@')[0];
+        if (USERNAME_PATTERN.test(username ?? '')) {
+          await fsApi.setDoc(fsApi.doc(db, 'playerNames', username), { uid: user.uid }).catch(() => {});
+        }
         const owner = Boolean((await fsApi.getDocFromServer(fsApi.doc(db, 'gameOwners', user.uid)).catch(() => null))?.exists());
         return { owner, namespace: accountNamespace(user.uid) + '.' + token,
           prior: resumedToken ? accountNamespace(user.uid) + '.' + resumedToken : null };
+      },
+      async findRecipient(username) {
+        const snap = await fsApi.getDocFromServer(fsApi.doc(db, 'playerNames', username.toLowerCase()));
+        return snap.exists() ? { uid: snap.data().uid, username } : null;
+      },
+      async queueGrant(recipient, grantId, { kind, item, amount }) {
+        const ref = fsApi.doc(db, 'ownerGrants', recipient.uid, 'pending', grantId);
+        return fsApi.runTransaction(db, async tx => {
+          const existing = await tx.get(ref);
+          if (existing.exists()) return;
+          tx.set(ref, { kind, item, amount, state: 'pending', createdAt: fsApi.serverTimestamp() });
+        });
+      },
+      async applyGrants(uid) {
+        const token = active?.uid === uid ? active.token : null;
+        if (!token) throw replaced();
+        const inbox = fsApi.collection(db, 'ownerGrants', uid, 'pending');
+        const grants = await fsApi.getDocsFromServer(fsApi.query(inbox, fsApi.where('state', '==', 'pending'), fsApi.limit(25)));
+        if (grants.empty) return null;
+        const ref = fsApi.doc(db, 'players', uid);
+        return fsApi.runTransaction(db, async tx => {
+          const session = await tx.get(sessionRef(uid));
+          if (session.data()?.token !== token) throw replaced();
+          const existing = (await tx.get(ref)).data();
+          if (!existing?.profileJson) return null;
+          const pending = await Promise.all(grants.docs.map(grant => tx.get(grant.ref)));
+          const profile = JSON.parse(existing.profileJson);
+          const applied = [];
+          pending.sort((a, b) => (a.data()?.createdAt?.toMillis?.() ?? 0) - (b.data()?.createdAt?.toMillis?.() ?? 0));
+          for (const grant of pending) {
+            if (grant.data()?.state !== 'pending') continue;
+            applied.push({ ref: grant.ref, state: applyOwnerGrant(profile, grant.data()) ? 'applied' : 'skipped' });
+          }
+          if (!applied.length) return null;
+          const saveTimestamp = Math.max(Date.now(), existing.saveTimestamp + 1);
+          const next = { ...existing, saveTimestamp, profileJson: JSON.stringify({ ...profile, saveTimestamp }),
+            sessionToken: token, updatedAt: fsApi.serverTimestamp() };
+          tx.set(ref, next);
+          for (const grant of applied) tx.update(grant.ref, { state: grant.state });
+          return next;
+        });
       },
       watchSession(uid, onReplaced) {
         const token = active?.token;
@@ -628,7 +714,8 @@
         }
         if (state.mode !== 'account') return { ok: false, pulled: false };
         const uid = state.uid;
-        const cloudDoc = await provider.readDoc(uid);
+        const delivered = !silent && (options.canReceiveGrants?.() ?? true) && await provider.applyGrants?.(uid);
+        const cloudDoc = delivered || await provider.readDoc(uid);
         if (state.uid !== uid) return { ok: false, pulled: false };
         const cloudTs = cloudDoc?.profileJson ? (cloudDoc.saveTimestamp ?? 0) : -1;
         const localTs = storage.getTimestamp();
@@ -760,7 +847,15 @@
           lastSyncedAt: cloudDoc?.profileJson && !offline ? Date.now() : 0
         });
       }
-      startAutoSync(user.uid);
+      if (provider.applyGrants && state.mode === 'account') {
+        try {
+          const delivered = await provider.applyGrants(user.uid);
+          if (delivered) await applyRemoteDoc(delivered);
+        } catch (error) {
+          if (error.code === 'game/session-replaced') evictSession();
+        }
+      }
+      if (state.mode === 'account') startAutoSync(user.uid);
       const loadedCloudProfile = Boolean(cloudSeed && (!res.localNewer || prevNs !== nsKey || res.timestamp !== prevTs));
       return { loadedCloudProfile, username: resolvedName };
     }
@@ -876,6 +971,21 @@
 
       syncNow,
 
+      async findGrantRecipient(raw) {
+        const username = validateUsername(raw);
+        if (!username.ok) throw new Error(username.error);
+        if (!state.owner || !provider?.findRecipient) throw new Error('Sign in with the owner account.');
+        if (username.value.toLowerCase() === state.username.toLowerCase()) {
+          return { uid: state.uid, username: state.username };
+        }
+        return provider.findRecipient(username.value);
+      },
+
+      async sendOwnerGrant(recipient, grantId, grant) {
+        if (!state.owner || !provider?.queueGrant) throw new Error('Sign in with the owner account.');
+        await provider.queueGrant(recipient, grantId, grant);
+      },
+
       async signOut() {
         stopAutoSync();
         try {
@@ -905,6 +1015,7 @@
     createBrowserStoreProvider,
     validateUsername,
     validatePassword,
+    applyOwnerGrant,
     GUEST_NAMESPACE,
     accountNamespace
   });
