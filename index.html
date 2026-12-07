@@ -5,22 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=sleigh-crates-cloud-2">
-  <script defer src="js/data.js?v=sleigh-crates-cloud-2"></script>
-  <script defer src="js/game.js?v=sleigh-crates-cloud-2"></script>
-  <script defer src="js/expansion.js?v=sleigh-crates-cloud-2"></script>
-  <script defer src="js/quests.js?v=sleigh-crates-cloud-2"></script>
-  <script defer src="js/christmas.js?v=sleigh-crates-cloud-2"></script>
-  <script defer src="js/flight-view.js?v=sleigh-crates-cloud-2"></script>
-  <script defer src="js/admin.js?v=sleigh-crates-cloud-2"></script>
-  <script defer src="js/armory.js?v=sleigh-crates-cloud-2"></script>
-  <script defer src="js/changelog.js?v=sleigh-crates-cloud-2"></script>
-  <script defer src="js/save-storage.js?v=sleigh-crates-cloud-2"></script>
-  <script defer src="js/cloud-config.js?v=sleigh-crates-cloud-2"></script>
-  <script defer src="js/cloud-auth.js?v=sleigh-crates-cloud-2"></script>
-  <script defer src="js/main.js?v=sleigh-crates-cloud-2"></script>
+  <link rel="stylesheet" href="css/style.css?v=sleigh-crates-cloud-3">
+  <script defer src="js/data.js?v=sleigh-crates-cloud-3"></script>
+  <script defer src="js/game.js?v=sleigh-crates-cloud-3"></script>
+  <script defer src="js/expansion.js?v=sleigh-crates-cloud-3"></script>
+  <script defer src="js/quests.js?v=sleigh-crates-cloud-3"></script>
+  <script defer src="js/christmas.js?v=sleigh-crates-cloud-3"></script>
+  <script defer src="js/flight-view.js?v=sleigh-crates-cloud-3"></script>
+  <script defer src="js/admin.js?v=sleigh-crates-cloud-3"></script>
+  <script defer src="js/armory.js?v=sleigh-crates-cloud-3"></script>
+  <script defer src="js/changelog.js?v=sleigh-crates-cloud-3"></script>
+  <script defer src="js/save-storage.js?v=sleigh-crates-cloud-3"></script>
+  <script defer src="js/cloud-config.js?v=sleigh-crates-cloud-3"></script>
+  <script defer src="js/cloud-auth.js?v=sleigh-crates-cloud-3"></script>
+  <script defer src="js/main.js?v=sleigh-crates-cloud-3"></script>
 </head>
 <body>
+  <div id="site-lock" class="site-lock" role="dialog" aria-modal="true" aria-labelledby="site-lock-title" hidden>
+    <form id="site-lock-form" class="site-lock-card">
+      <h1 id="site-lock-title">ALIEN<span>/SHOOTER</span></h1>
+      <p class="panel-note">This build is locked. Enter the access code to play.</p>
+      <label>Access code<input id="site-lock-input" type="password" autocomplete="off" spellcheck="false" placeholder="Enter code" required></label>
+      <p id="site-lock-error" class="account-status is-error" role="status"></p>
+      <button class="primary" type="submit">Unlock game</button>
+    </form>
+  </div>
   <main class="console">
     <header class="top">
       <a class="brand" href="./index.html" aria-label="Alien Shooter home"><span id="brand-ship" class="mark" aria-hidden="true"></span> ALIEN<span class="brand-end">/SHOOTER</span></a>

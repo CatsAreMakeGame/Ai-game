@@ -64,12 +64,41 @@
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
   });
   const $ = id => document.getElementById(id);
+  async function waitForSiteUnlock() {
+    if (AG.updateUnlocked()) return;
+    const lock = $('site-lock');
+    const form = $('site-lock-form');
+    const input = $('site-lock-input');
+    const err = $('site-lock-error');
+    if (!lock || !form || !input) return;
+    document.body.classList.add('is-site-locked');
+    lock.hidden = false;
+    input.focus();
+    await new Promise(resolve => {
+      const onSubmit = event => {
+        event.preventDefault();
+        if (!AG.unlockUpdateGate(input.value)) {
+          if (err) err.textContent = 'Incorrect access code.';
+          input.select();
+          input.focus();
+          return;
+        }
+        form.removeEventListener('submit', onSubmit);
+        if (err) err.textContent = '';
+        lock.hidden = true;
+        document.body.classList.remove('is-site-locked');
+        resolve();
+      };
+      form.addEventListener('submit', onSubmit);
+    });
+  }
+  await waitForSiteUnlock();
   const canvas = $('sky');
   const view = new AG.FlightView(canvas);
   const audio = new AG.FlightAudio(syncAudio);
   const storage = await AG.openSaveStorage();
   const cloudAuth = AG.createCloudAuth(storage);
-  if (AG.updateUnlocked()) await cloudAuth.init();
+  await cloudAuth.init();
   const game = new AG.Game(storage, notify);
   setInterval(checkForRelease, 15000);
   document.addEventListener('visibilitychange', () => {
@@ -1198,10 +1227,7 @@
   async function lockPreviewUpdate() {
     await cloudAuth.signOut();
     AG.lockUpdateGate();
-    if (game.testing) game.leaveTesting();
-    applyProfileSwitch();
-    syncAccountButton();
-    closePanel();
+    location.reload();
   }
 
   function renderAccountPanel(title) {

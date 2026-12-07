@@ -1201,4 +1201,46 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px;
   border: 1px solid var(--line); background: #152b34; font-size: .76rem; color: var(--ink);
 }
+body.is-site-locked main.console {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.site-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 35%, #112430, #070d12 72%);
+}
+.site-lock[hidden] { display: none; }
+.site-lock-card {
+  width: min(380px, 100%);
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #0e1c24;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .65);
+}
+.site-lock-card h1 {
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: .08em;
+}
+.site-lock-card h1 span { color: var(--lime); }
+.site-lock-card label { display: grid; gap: 6px; font-size: .86rem; color: var(--muted); }
+.site-lock-card input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: #08131a;
+  color: var(--ink);
+  font: inherit;
+}
 
