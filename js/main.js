@@ -1599,7 +1599,7 @@
         button('Changelog', () => navigate('changelog')),
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
-      body.append(actions, element('p', 'Build 110 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 111 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {

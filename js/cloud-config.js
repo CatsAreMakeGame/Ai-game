@@ -38,12 +38,12 @@
   // Paste your Firebase Web App config from Firebase Console -> Project settings -> Your apps
   // to enable username/password accounts and cross-browser Firestore cloud saves.
   window.AG.FIREBASE_CONFIG = {
-    apiKey: '',
-    authDomain: '',
-    projectId: '',
-    storageBucket: '',
-    messagingSenderId: '',
-    appId: ''
+    apiKey: "AIzaSyADPed2GXB-2zhPUm5Okch6nYG2-xv9AXA",
+    authDomain: "alien-shooter-game-saves.firebaseapp.com",
+    projectId: "alien-shooter-game-saves",
+    storageBucket: "alien-shooter-game-saves.firebasestorage.app",
+    messagingSenderId: "754620797697",
+    appId: "1:754620797697:web:e3629a2a52dd4ce3d18100"
   };
 
   window.AG.firebaseConfigured = () => {

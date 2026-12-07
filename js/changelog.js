@@ -1,4 +1,5 @@
 window.AG.CHANGELOG = [
+  ["2026-12-07T10:50:05.241Z","Build 111 · Firebase cloud saves\nConnected Alien Shooter to Firebase Authentication and Cloud Firestore for account saves.",null],
   ["2026-12-07T10:43:38.702Z","Build 110 · Save system update\nAdded a cloud saves notice to the access screen and the running build version to Settings.",null],
   ["preview:2026-12-07T09:00:00Z","Homing Sleigh Ride, Crate Near-Miss Reels, and Cloud Accounts\nSanta's Sleigh Ride now moves faster and targets enemies for 6 seconds before flying off. Crates display more top-rarity appearances and near-misses while spinning, and players can sign up or sign in with a username and password for continuous automatic cloud syncing (or continue as Guest).",null],
   ["2026-12-07T08:00:00Z","Full Combat, Economy, and Progression Balance Pass\nRebalanced all ships, upgrades, boosts, crates, recipes, daily quests, XP scaling, bosses, Trident Nexus Overlord, Alien King, Snowman, Santa, and Christmas drops, and fixed shield, overdrive, crafting, checkpoint, rendering, and UI bugs.",null],
