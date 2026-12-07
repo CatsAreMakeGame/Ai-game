@@ -5,26 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=owner-grants-1">
-  <script defer src="js/data.js?v=owner-grants-1"></script>
-  <script defer src="js/game.js?v=owner-grants-1"></script>
-  <script defer src="js/expansion.js?v=owner-grants-1"></script>
-  <script defer src="js/quests.js?v=owner-grants-1"></script>
-  <script defer src="js/christmas.js?v=owner-grants-1"></script>
-  <script defer src="js/flight-view.js?v=owner-grants-1"></script>
-  <script defer src="js/admin.js?v=owner-grants-1"></script>
-  <script defer src="js/armory.js?v=owner-grants-1"></script>
-  <script defer src="js/changelog.js?v=owner-grants-1"></script>
-  <script defer src="js/save-storage.js?v=owner-grants-1"></script>
-  <script defer src="js/cloud-config.js?v=owner-grants-1"></script>
-  <script defer src="js/cloud-auth.js?v=owner-grants-1"></script>
-  <script defer src="js/main.js?v=owner-grants-1"></script>
+  <link rel="stylesheet" href="css/style.css?v=lock-timer-1">
+  <script defer src="js/data.js?v=lock-timer-1"></script>
+  <script defer src="js/game.js?v=lock-timer-1"></script>
+  <script defer src="js/expansion.js?v=lock-timer-1"></script>
+  <script defer src="js/quests.js?v=lock-timer-1"></script>
+  <script defer src="js/christmas.js?v=lock-timer-1"></script>
+  <script defer src="js/flight-view.js?v=lock-timer-1"></script>
+  <script defer src="js/admin.js?v=lock-timer-1"></script>
+  <script defer src="js/armory.js?v=lock-timer-1"></script>
+  <script defer src="js/changelog.js?v=lock-timer-1"></script>
+  <script defer src="js/save-storage.js?v=lock-timer-1"></script>
+  <script defer src="js/cloud-config.js?v=lock-timer-1"></script>
+  <script defer src="js/cloud-auth.js?v=lock-timer-1"></script>
+  <script defer src="js/main.js?v=lock-timer-1"></script>
 </head>
 <body>
   <div id="site-lock" class="site-lock" role="dialog" aria-modal="true" aria-labelledby="site-lock-title" hidden>
     <form id="site-lock-form" class="site-lock-card">
       <h1 id="site-lock-title">ALIEN<span>/SHOOTER</span></h1>
-      <p class="panel-note">Alien Shooter is getting an update for Firebase cloud saves. Enter the access code to play the preview.</p>
+      <p class="panel-note">Alien Shooter is currently locked for maintenance and testing ahead of the next update. Enter the access code to play the preview, or check back when the game reopens.</p>
+      <aside id="site-lock-countdown" class="update-banner scheduled-update-banner site-lock-banner">
+        <img class="menu-icon" src="icons/game-icons/vector-icons/ui/settings.png" alt="">
+        <div><strong>Public Reopen</strong><time id="site-lock-timer" datetime="2026-12-08T17:30:00+11:00" title="Opens 08/12/2026, 17:30 AEDT">Opens in --h --m --s</time></div>
+      </aside>
       <label>Access code<input id="site-lock-input" type="password" autocomplete="off" spellcheck="false" placeholder="Enter code" required></label>
       <p id="site-lock-error" class="account-status is-error" role="status"></p>
       <button class="primary" type="submit">Unlock game</button>

@@ -71,6 +71,21 @@
     const input = $('site-lock-input');
     const err = $('site-lock-error');
     if (!lock || !form || !input) return;
+    const timerEl = $('site-lock-timer');
+    const reopenMs = Date.parse(AG.UPDATE_REOPEN_AT || '2026-12-08T17:30:00+11:00');
+    const updateLockTimer = () => {
+      if (!timerEl || !Number.isFinite(reopenMs)) return;
+      const opensAt = new Date(reopenMs);
+      timerEl.dateTime = opensAt.toISOString();
+      timerEl.title = 'Opens ' + changelogTime.format(opensAt) + ' AEDT';
+      const left = Math.max(0, Math.ceil((reopenMs - Date.now()) / 1000));
+      const text = left <= 0
+        ? 'Opening soon'
+        : 'Opens in ' + [Math.floor(left / 3600) + 'h', Math.floor(left / 60) % 60 + 'm', left % 60 + 's'].slice(left >= 3600 ? 0 : 1).join(' ');
+      if (timerEl.textContent !== text) timerEl.textContent = text;
+    };
+    updateLockTimer();
+    const timerId = setInterval(updateLockTimer, 1000);
     document.body.classList.add('is-site-locked');
     lock.hidden = false;
     input.focus();
@@ -83,6 +98,7 @@
           input.focus();
           return;
         }
+        clearInterval(timerId);
         form.removeEventListener('submit', onSubmit);
         if (err) err.textContent = '';
         lock.hidden = true;
@@ -1608,7 +1624,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 113 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 114 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {

@@ -2,32 +2,33 @@
   'use strict';
 
   const GATE_KEY = 'alien-shooter.update-gate';
-  const GATE_CODE = 'ADMIN99';
+  const GATE_CODE = 'Tester50';
   let gateUnlockedMem = false;
 
   try {
     const params = new URLSearchParams(location.search);
     if (params.get('code') === GATE_CODE) {
       gateUnlockedMem = true;
-      try { localStorage.setItem(GATE_KEY, '1'); } catch {}
+      try { localStorage.setItem(GATE_KEY, GATE_CODE); } catch {}
       params.delete('code');
       const query = params.toString();
       history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
     }
   } catch {}
 
-  // Flip UPDATE_GATE_ENABLED to false when ready to remove the ADMIN99 gate publicly.
+  // Flip UPDATE_GATE_ENABLED to false when ready to remove the Tester50 gate publicly.
   window.AG.UPDATE_GATE_ENABLED = true;
   window.AG.UPDATE_ACCESS_CODE = GATE_CODE;
+  window.AG.UPDATE_REOPEN_AT = '2026-12-08T17:30:00+11:00';
   window.AG.updateUnlocked = () => {
     if (!window.AG.UPDATE_GATE_ENABLED) return true;
     if (gateUnlockedMem) return true;
-    try { return localStorage.getItem(GATE_KEY) === '1'; } catch { return false; }
+    try { return localStorage.getItem(GATE_KEY) === GATE_CODE; } catch { return false; }
   };
   window.AG.unlockUpdateGate = code => {
     if (String(code ?? '').trim() !== GATE_CODE) return false;
     gateUnlockedMem = true;
-    try { localStorage.setItem(GATE_KEY, '1'); } catch {}
+    try { localStorage.setItem(GATE_KEY, GATE_CODE); } catch {}
     return true;
   };
   window.AG.lockUpdateGate = () => {

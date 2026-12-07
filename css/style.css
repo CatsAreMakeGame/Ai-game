@@ -1243,4 +1243,12 @@ body.is-site-locked main.console {
   color: var(--ink);
   font: inherit;
 }
+.site-lock-card .site-lock-banner {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+}
+.site-lock-card .site-lock-banner time {
+  color: #d9f3db;
+}
 
