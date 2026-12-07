@@ -47,7 +47,7 @@ window.AG = (() => {
     gemPrice: 200,
     ability: { name: 'Nova Aegis', interval: 20, startInterval: 12, capacity: 50 }
   });
-  SHIPS.santa.sleigh = { name: 'Sleigh Ride', energy: 50, duration: 10, damage: 80, damageScale: 12 };
+  SHIPS.santa.sleigh = { name: 'Sleigh Ride', energy: 50, duration: 8, targetDuration: 6, speed: 340, exitSpeed: 420, damage: 80, damageScale: 12 };
   SHIPS.singularity.barrage = { name: 'Singularity Barrage', energy: 100, shots: 960, duration: 8, sweepPasses: 6, arcDegrees: 120, damageScale: 1.35 };
   const aegisCapacity = ship => contentActive() ? ship.hull * 1.5 : ship.ability?.capacity ?? 0;
   for (const id of ['enemyGrunt', 'enemyShooter', 'enemyDiver', 'enemyTank', 'enemySmokeNinja']) SHIPS[id].enemyFrame = true;
@@ -76,7 +76,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 24, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-12-07-full-rebalance-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-12-07-sleigh-crates-cloud-2","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);

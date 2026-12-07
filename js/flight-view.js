@@ -345,14 +345,18 @@
       ctx.restore();
     }
 
-    drawSantaSleigh({ x, y }) {
+    drawSantaSleigh({ x, y, vx = 340, vy = 0, facing = 1 }) {
       const image = loadSprite('icons/game-icons/items/santa_sleigh.svg');
       if (!image.complete || !image.naturalWidth) return;
       const { ctx } = this;
+      const tilt = AG.clamp(vy / Math.max(120, Math.hypot(vx, vy)) * .32, -.32, .32);
       ctx.save();
+      ctx.translate(x, y);
+      if (facing < 0) ctx.scale(-1, 1);
+      ctx.rotate(tilt);
       ctx.shadowColor = '#ffd278';
       ctx.shadowBlur = 13;
-      ctx.drawImage(image, x - 100, y - 34, 200, 68);
+      ctx.drawImage(image, -100, -34, 200, 68);
       ctx.restore();
     }
 

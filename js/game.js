@@ -76,6 +76,15 @@
       } catch {}
     }
 
+    reloadProfile() {
+      if (this.testing) this.leaveTesting();
+      this.profile = AG.readProfile(this.storage);
+      AG.syncShips(this.profile);
+      this.run = null;
+      this.state = 'home';
+      this.releaseInput();
+    }
+
     enterTesting() {
       if (this.testing) return;
       this.liveSession = {
@@ -1974,29 +1983,99 @@
       const run = this.run;
       const spec = run.ship.sleigh;
       if (this.state !== 'playing' || !spec || !this.nativeUltimateEnabled() || run.practice) return;
+      const enhanced = AG.updateUnlocked ? AG.updateUnlocked() : true;
+      const speed = enhanced ? (spec.speed ?? 340) : 220;
+      const exitSpeed = enhanced ? (spec.exitSpeed ?? 420) : speed;
+      const activeDuration = enhanced ? spec.duration : 10;
+      const targetDuration = enhanced ? (spec.targetDuration ?? Math.max(1, spec.duration - 2)) : 0;
       if (!run.sleigh) {
         if (run.energy + 1e-8 < spec.energy) return;
-        const target = run.enemies.find(enemy => !enemy.allied && enemy.y >= 0 && enemy.y < HEIGHT);
+        const target = run.enemies.find(enemy => !enemy.allied && enemy.y >= 0 && enemy.y < HEIGHT && enemy.hp > 0);
         if (!target) return;
         run.energy = Math.max(0, run.energy - spec.energy);
-        run.sleigh = { elapsed: 0, lane: clamp(target.y, 55, HEIGHT - 65), x: -104, y: target.y };
+        run.sleigh = {
+          elapsed: 0,
+          lane: clamp(target.y, 55, HEIGHT - 65),
+          x: -104,
+          y: enhanced ? clamp(target.y, 45, HEIGHT - 55) : target.y,
+          vx: speed,
+          vy: 0,
+          facing: 1
+        };
         run.sleighHits = new WeakMap();
         this.notify('upgrade', spec.name + ' active');
       }
       const sleigh = run.sleigh;
-      sleigh.elapsed = Math.min(spec.duration, sleigh.elapsed + dt);
-      const progress = sleigh.elapsed / spec.duration;
-      sleigh.x = -104 + (WIDTH + 208) * progress;
-      sleigh.y = clamp(sleigh.lane + 95 * Math.sin(progress * Math.PI * 2), 35, HEIGHT - 42);
       const hits = run.sleighHits ??= new WeakMap();
+      sleigh.elapsed = Math.min(activeDuration, sleigh.elapsed + dt);
+      if (!enhanced) {
+        const progress = sleigh.elapsed / activeDuration;
+        sleigh.x = -104 + (WIDTH + 208) * progress;
+        sleigh.y = clamp(sleigh.lane + 95 * Math.sin(progress * Math.PI * 2), 35, HEIGHT - 42);
+        sleigh.facing = 1;
+        sleigh.vx = speed;
+        sleigh.vy = 0;
+      } else {
+        sleigh.vx ??= speed;
+        sleigh.vy ??= 0;
+        sleigh.facing ??= 1;
+
+        if (sleigh.elapsed < targetDuration) {
+          const visible = run.enemies.filter(enemy => !enemy.allied && enemy.y >= -enemy.size && enemy.y < HEIGHT && enemy.hp > 0);
+          const ready = visible.filter(enemy => sleigh.elapsed + 1e-8 >= (hits.get(enemy) ?? 0));
+          const pool = ready.length ? ready : visible;
+          let target = null;
+          let bestDist = Infinity;
+          for (const enemy of pool) {
+            const dist = Math.hypot(enemy.x - sleigh.x, enemy.y - sleigh.y);
+            if (dist < bestDist) { bestDist = dist; target = enemy; }
+          }
+          if (target) {
+            const tx = target.x - sleigh.x;
+            const ty = clamp(target.y, 40, HEIGHT - 45) - sleigh.y;
+            const dist = Math.hypot(tx, ty) || 1;
+            const desiredVx = tx / dist * speed;
+            const desiredVy = ty / dist * speed;
+            const turn = Math.min(1, dt * 6.5);
+            sleigh.vx += (desiredVx - sleigh.vx) * turn;
+            sleigh.vy += (desiredVy - sleigh.vy) * turn;
+            const mag = Math.hypot(sleigh.vx, sleigh.vy) || 1;
+            sleigh.vx = sleigh.vx / mag * speed;
+            sleigh.vy = sleigh.vy / mag * speed;
+            if (Math.abs(sleigh.vx) > 25) sleigh.facing = sleigh.vx < 0 ? -1 : 1;
+          } else {
+            if (sleigh.x < 70 && sleigh.vx < 0) sleigh.facing = 1;
+            else if (sleigh.x > WIDTH - 70 && sleigh.vx > 0) sleigh.facing = -1;
+            const desiredVx = (sleigh.facing < 0 ? -1 : 1) * speed;
+            const desiredVy = clamp(sleigh.lane - sleigh.y, -120, 120);
+            const turn = Math.min(1, dt * 4);
+            sleigh.vx += (desiredVx - sleigh.vx) * turn;
+            sleigh.vy += (desiredVy - sleigh.vy) * turn;
+          }
+          sleigh.x += sleigh.vx * dt;
+          if (sleigh.elapsed > .5) sleigh.x = clamp(sleigh.x, 28, WIDTH - 28);
+          sleigh.y = clamp(sleigh.y + sleigh.vy * dt, 35, HEIGHT - 42);
+        } else {
+          const dir = sleigh.facing < 0 ? -1 : 1;
+          const turn = Math.min(1, dt * 5);
+          sleigh.vx += (dir * exitSpeed - sleigh.vx) * turn;
+          sleigh.vy += (-30 - sleigh.vy) * turn;
+          sleigh.x += sleigh.vx * dt;
+          sleigh.y = clamp(sleigh.y + sleigh.vy * dt, 35, HEIGHT - 42);
+        }
+      }
+
+      const halfY = enhanced ? 28 : 24;
       for (let i = run.enemies.length - 1; i >= 0; i--) {
         const enemy = run.enemies[i];
         if (enemy.allied || enemy.y < 0 || Math.abs(enemy.x - sleigh.x) > 96 + enemy.size ||
-            Math.abs(enemy.y - sleigh.y) > 24 + enemy.size || sleigh.elapsed + 1e-8 < (hits.get(enemy) ?? 0)) continue;
+            Math.abs(enemy.y - sleigh.y) > halfY + enemy.size || sleigh.elapsed + 1e-8 < (hits.get(enemy) ?? 0)) continue;
         hits.set(enemy, sleigh.elapsed + 1);
         this.hitEnemy(i, Math.max(spec.damage, (spec.damageScale ?? 12) * this.shotDamage(false)), 'sleigh');
       }
-      if (sleigh.elapsed >= spec.duration - 1e-8) run.sleigh = null;
+      if (sleigh.elapsed >= activeDuration - 1e-8 || (enhanced && sleigh.elapsed >= targetDuration && (sleigh.x < -120 || sleigh.x > WIDTH + 120))) {
+        run.sleigh = null;
+      }
     }
 
     hasSingularityBarrage() {

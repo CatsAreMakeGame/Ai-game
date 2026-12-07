@@ -1,8 +1,8 @@
 (() => {
   'use strict';
 
-  const key = 'alien-shooter.profile.v1';
-  const backupKey = key + '.backup';
+  const DEFAULT_KEY = 'alien-shooter.profile.v1';
+  const LEGACY_BACKUP_SUFFIX = '.backup';
   const storeName = 'profiles';
 
   function openDatabase() {
@@ -40,7 +40,7 @@
     }
   }
 
-  window.AG.openSaveStorage = async function () {
+  window.AG.openSaveStorage = async function (initialNamespace = DEFAULT_KEY) {
     let local;
     try { local = window.localStorage; } catch {}
 
@@ -57,27 +57,26 @@
 
     const database = await openDatabase();
     database?.addEventListener('versionchange', () => database.close());
-    let stored;
-    if (database) {
-      stored = await limitWait(new Promise(resolve => {
+
+    function limitWait(promise, timeout = 1800) {
+      return new Promise(resolve => {
+        const timer = setTimeout(() => resolve(false), timeout);
+        promise.then(value => { clearTimeout(timer); resolve(value); }, () => { clearTimeout(timer); resolve(false); });
+      });
+    }
+
+    async function readDatabaseKey(nsKey) {
+      if (!database) return null;
+      return limitWait(new Promise(resolve => {
         try {
-          const request = database.transaction(storeName).objectStore(storeName).get(key);
-          request.onsuccess = () => resolve(request.result);
+          const request = database.transaction(storeName).objectStore(storeName).get(nsKey);
+          request.onsuccess = () => resolve(request.result ?? null);
           request.onerror = () => resolve(null);
         } catch { resolve(null); }
       }));
     }
 
-    const localSaves = [readLocal(key), readLocal(backupKey)];
-    const latest = [...localSaves, stored].map(validSave).filter(Boolean)
-      .sort((a, b) => b.timestamp - a.timestamp)[0];
-    let saved = latest?.data ?? null;
-    let timestamp = latest?.timestamp ?? 0;
-
-    let queued = null;
-    let writing = null;
-
-    function writeDatabase(name, data, minimumTimestamp) {
+    function writeDatabase(nsKey, data, minimumTimestamp) {
       if (!database) return Promise.resolve(false);
       return new Promise(resolve => {
         try {
@@ -87,13 +86,13 @@
           transaction.oncomplete = () => resolve(committed);
           transaction.onerror = transaction.onabort = () => resolve(false);
           if (minimumTimestamp === undefined) {
-            store.put(data, name);
+            store.put(data, nsKey);
             return;
           }
-          const request = store.get(name);
+          const request = store.get(nsKey);
           request.onsuccess = () => {
             if ((validSave(request.result)?.timestamp ?? 0) <= minimumTimestamp) {
-              store.put(data, name);
+              store.put(data, nsKey);
               committed = true;
             }
           };
@@ -101,14 +100,36 @@
       });
     }
 
-    function queueDatabase(data, version) {
-      queued = { data, version };
+    async function readNamespace(nsKey) {
+      const backupKey = nsKey + LEGACY_BACKUP_SUFFIX;
+      const stored = await readDatabaseKey(nsKey);
+      const candidates = [readLocal(nsKey), readLocal(backupKey), stored].map(validSave).filter(Boolean);
+      candidates.sort((a, b) => b.timestamp - a.timestamp);
+      return candidates[0] ?? null;
+    }
+
+    let activeKey = initialNamespace;
+    let activeBackupKey = activeKey + LEGACY_BACKUP_SUFFIX;
+    let saved = null;
+    let timestamp = 0;
+
+    let queued = null;
+    let writing = null;
+    let cloudSync = null;
+    let cloudTimer = null;
+    let cloudPendingData = null;
+    let cloudPendingTs = 0;
+    let cloudInFlight = null;
+    let cloudRetryDelay = 0;
+
+    function queueDatabase(nsKey, data, version) {
+      queued = { nsKey, data, version };
       if (!writing) writing = (async () => {
         let success = false;
         while (queued) {
           const next = queued;
           queued = null;
-          success = await writeDatabase(key, next.data, next.version);
+          success = await writeDatabase(next.nsKey, next.data, next.version);
         }
         writing = null;
         return success;
@@ -116,39 +137,140 @@
       return writing;
     }
 
-    if (saved) {
-      if (localSaves[0] !== saved) writeLocal(key, saved);
-      if (!validSave(localSaves[1])) writeLocal(backupKey, saved);
-      if (stored !== saved) queueDatabase(saved, timestamp);
+    function triggerCloudSync(immediate = false) {
+      if (!cloudSync || !cloudPendingData) return cloudInFlight ?? Promise.resolve(true);
+      if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; }
+      const run = async () => {
+        const data = cloudPendingData;
+        const ts = cloudPendingTs;
+        cloudPendingData = null;
+        if (!data || !cloudSync) return true;
+        let ok = false;
+        try {
+          ok = Boolean(await cloudSync(data, ts));
+        } catch {
+          ok = false;
+        }
+        if (ok) {
+          cloudRetryDelay = 0;
+          if (cloudPendingData && cloudSync && !cloudTimer) {
+            triggerCloudSync(false);
+          }
+        } else {
+          if (!cloudPendingData) {
+            cloudPendingData = data;
+            cloudPendingTs = ts;
+          }
+          if (cloudSync && !cloudTimer) {
+            cloudRetryDelay = cloudRetryDelay ? Math.min(20000, cloudRetryDelay * 2) : 3000;
+            cloudTimer = setTimeout(() => {
+              cloudTimer = null;
+              triggerCloudSync(true);
+            }, cloudRetryDelay);
+          }
+        }
+        return ok;
+      };
+      if (immediate) {
+        const prev = cloudInFlight ?? Promise.resolve(true);
+        cloudInFlight = prev.then(() => run()).finally(() => { cloudInFlight = null; });
+        return cloudInFlight;
+      }
+      cloudTimer = setTimeout(() => {
+        cloudTimer = null;
+        const prev = cloudInFlight ?? Promise.resolve(true);
+        cloudInFlight = prev.then(() => run()).finally(() => { cloudInFlight = null; });
+      }, 400);
+      return Promise.resolve(true);
     }
+
+    async function loadIntoActive(nsKey, cloudSeed = null) {
+      activeKey = nsKey;
+      activeBackupKey = nsKey + LEGACY_BACKUP_SUFFIX;
+      const localLatest = await readNamespace(activeKey);
+      const validCloud = cloudSeed?.data ? validSave(cloudSeed.data) : null;
+      const cloudTs = validCloud ? (Number.isFinite(cloudSeed.timestamp) ? cloudSeed.timestamp : validCloud.timestamp) : -1;
+      const localTs = localLatest ? localLatest.timestamp : -1;
+      const useCloud = validCloud && cloudTs > localTs;
+
+      if (useCloud) {
+        saved = validCloud.data;
+        timestamp = cloudTs;
+        writeLocal(activeKey, saved);
+        writeLocal(activeBackupKey, saved);
+        queueDatabase(activeKey, saved, timestamp);
+      } else if (localLatest) {
+        saved = localLatest.data;
+        timestamp = localLatest.timestamp;
+        if (readLocal(activeKey) !== saved) writeLocal(activeKey, saved);
+        if (!validSave(readLocal(activeBackupKey))) writeLocal(activeBackupKey, saved);
+        queueDatabase(activeKey, saved, timestamp);
+      } else {
+        saved = null;
+        timestamp = 0;
+      }
+
+      return {
+        data: saved,
+        timestamp,
+        localNewer: Boolean(localLatest && (!validCloud || localTs > cloudTs))
+      };
+    }
+
+    await loadIntoActive(initialNamespace);
 
     function storeSave(value) {
       const profile = JSON.parse(value);
       timestamp = Math.max(Date.now(), timestamp + 1);
       const next = JSON.stringify({ ...profile, saveTimestamp: timestamp });
-      if (saved) writeLocal(backupKey, saved);
+      if (saved) writeLocal(activeBackupKey, saved);
       saved = next;
-      const localSaved = writeLocal(key, saved);
-      if (!readLocal(backupKey)) writeLocal(backupKey, saved);
-      return { localSaved, databaseSaved: queueDatabase(saved, timestamp) };
+      const localSaved = writeLocal(activeKey, saved);
+      if (!readLocal(activeBackupKey)) writeLocal(activeBackupKey, saved);
+      const databaseSaved = queueDatabase(activeKey, saved, timestamp);
+      if (cloudSync) {
+        cloudPendingData = saved;
+        cloudPendingTs = timestamp;
+        triggerCloudSync(false);
+      }
+      return { localSaved, databaseSaved };
     }
 
-    function limitWait(promise, timeout = 1800) {
-      return new Promise(resolve => {
-        const timer = setTimeout(() => resolve(false), timeout);
-        promise.then(value => { clearTimeout(timer); resolve(value); }, () => { clearTimeout(timer); resolve(false); });
-      });
+    async function flush() {
+      const dbOk = writing ? await limitWait(writing) : true;
+      const cloudOk = await limitWait(triggerCloudSync(true), 4000);
+      return dbOk && cloudOk;
     }
 
     return {
       getItem(name) {
-        return name === key || name === backupKey ? saved : readLocal(name);
+        return name === DEFAULT_KEY || name === DEFAULT_KEY + LEGACY_BACKUP_SUFFIX ? saved : readLocal(name);
       },
       setItem(name, value) {
-        if (name === key) storeSave(value);
-        else if (name !== backupKey) writeLocal(name, value);
+        if (name === DEFAULT_KEY) storeSave(value);
+        else if (name !== DEFAULT_KEY + LEGACY_BACKUP_SUFFIX) writeLocal(name, value);
       },
-      flush() { return writing ? limitWait(writing) : Promise.resolve(true); }
+      getNamespace() { return activeKey; },
+      getRawSave() { return saved; },
+      getTimestamp() { return timestamp; },
+      readNamespace,
+      async switchNamespace(nsKey, cloudSeed = null) {
+        if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; }
+        await flush();
+        cloudPendingData = null;
+        cloudPendingTs = 0;
+        cloudRetryDelay = 0;
+        return loadIntoActive(nsKey, cloudSeed);
+      },
+      setCloudSync(fn) {
+        if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; }
+        cloudPendingData = null;
+        cloudPendingTs = 0;
+        cloudRetryDelay = 0;
+        cloudSync = typeof fn === 'function' ? fn : null;
+      },
+      hasPendingCloudSync() { return Boolean(cloudPendingData || cloudInFlight); },
+      flush
     };
   };
 })();

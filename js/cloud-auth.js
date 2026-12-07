@@ -1,0 +1,813 @@
+(() => {
+  'use strict';
+
+  const AG = window.AG;
+  const GUEST_NAMESPACE = 'alien-shooter.profile.v1';
+  const accountNamespace = uid => 'alien-shooter.account.' + uid + '.v1';
+  const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,20}$/;
+  const usernameToEmail = username => username.trim().toLowerCase() + '@players.alienshooter.app';
+
+  function validateUsername(raw) {
+    const clean = String(raw ?? '').trim();
+    if (!clean) return { ok: false, error: 'Enter a username.' };
+    if (!USERNAME_PATTERN.test(clean)) {
+      return { ok: false, error: 'Username must be 3–20 characters (letters, numbers, _ or -).' };
+    }
+    return { ok: true, value: clean };
+  }
+
+  function validatePassword(raw) {
+    const pw = String(raw ?? '');
+    if (pw.length < 6) return { ok: false, error: 'Password must be at least 6 characters.' };
+    return { ok: true, value: pw };
+  }
+
+  function friendlyAuthError(err) {
+    const code = err?.code ?? '';
+    if (code === 'auth/email-already-in-use') return 'That username is already taken.';
+    if (code === 'auth/invalid-credential' || code === 'auth/user-not-found' || code === 'auth/wrong-password') {
+      return 'Invalid username or password.';
+    }
+    if (code === 'auth/weak-password') return 'Password must be at least 6 characters.';
+    if (code === 'auth/too-many-requests') return 'Too many attempts. Please wait a moment and try again.';
+    if (code === 'auth/network-request-failed' || code === 'unavailable') {
+      return 'Network error. Check your internet connection.';
+    }
+    return err?.message || 'Unable to complete request.';
+  }
+
+  function createFirebaseProvider() {
+    let app, auth, db, authApi, fsApi;
+    const CDN = 'https://www.gstatic.com/firebasejs/11.6.1';
+
+    async function ensureLoaded() {
+      if (auth && db) return;
+      const [appMod, authMod, fsMod] = await Promise.all([
+        import(CDN + '/firebase-app.js'),
+        import(CDN + '/firebase-auth.js'),
+        import(CDN + '/firebase-firestore.js')
+      ]);
+      app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(AG.FIREBASE_CONFIG);
+      auth = authMod.getAuth(app);
+      db = fsMod.getFirestore(app);
+      authApi = authMod;
+      fsApi = fsMod;
+    }
+
+    return {
+      async init() {
+        await ensureLoaded();
+        const user = await new Promise(resolve => {
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) { settled = true; unsub?.(); resolve(auth.currentUser ?? null); }
+          }, 3500);
+          const unsub = authApi.onAuthStateChanged(auth, u => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            unsub?.();
+            resolve(u ?? null);
+          }, () => {
+            if (!settled) { settled = true; clearTimeout(timer); resolve(null); }
+          });
+        });
+        return user ? { uid: user.uid, displayName: user.displayName || user.email?.split('@')[0] || 'Pilot' } : null;
+      },
+      async signUp(email, password, displayName) {
+        await ensureLoaded();
+        const cred = await authApi.createUserWithEmailAndPassword(auth, email, password);
+        if (displayName) await authApi.updateProfile(cred.user, { displayName });
+        return { uid: cred.user.uid, displayName: displayName || cred.user.email?.split('@')[0] || 'Pilot' };
+      },
+      async signIn(email, password) {
+        await ensureLoaded();
+        const cred = await authApi.signInWithEmailAndPassword(auth, email, password);
+        return { uid: cred.user.uid, displayName: cred.user.displayName || cred.user.email?.split('@')[0] || 'Pilot' };
+      },
+      async signOut() {
+        await ensureLoaded();
+        await authApi.signOut(auth);
+      },
+      async readDoc(uid) {
+        await ensureLoaded();
+        const snap = await fsApi.getDoc(fsApi.doc(db, 'players', uid));
+        return snap.exists() ? snap.data() : null;
+      },
+      async writeDoc(uid, payload) {
+        await ensureLoaded();
+        await fsApi.setDoc(fsApi.doc(db, 'players', uid), {
+          ...payload,
+          updatedAt: Date.now()
+        }, { merge: true });
+      },
+      subscribeDoc(uid, onDoc) {
+        let closed = false;
+        let unsub = null;
+        ensureLoaded().then(() => {
+          if (closed) return;
+          unsub = fsApi.onSnapshot(fsApi.doc(db, 'players', uid), snap => {
+            if (!closed && snap.exists()) onDoc(snap.data());
+          }, () => {});
+        }).catch(() => {});
+        return () => {
+          closed = true;
+          unsub?.();
+        };
+      }
+    };
+  }
+
+  function createHttpApiProvider(baseUrl) {
+    const TOKEN_KEY = 'alien-shooter.cloud-token';
+    let memToken = '';
+    const readToken = () => {
+      try { return localStorage.getItem(TOKEN_KEY) || memToken; } catch { return memToken; }
+    };
+    const writeToken = token => {
+      memToken = token || '';
+      try {
+        if (token) localStorage.setItem(TOKEN_KEY, token);
+        else localStorage.removeItem(TOKEN_KEY);
+      } catch {}
+    };
+
+    async function apiFetch(path, opts = {}) {
+      const headers = new Headers(opts.headers || {});
+      const token = readToken();
+      if (token) headers.set('Authorization', 'Bearer ' + token);
+      if (opts.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+      let res;
+      try {
+        res = await fetch(baseUrl + path, {
+          ...opts,
+          headers,
+          credentials: 'same-origin'
+        });
+      } catch {
+        const err = new Error('Network error');
+        err.code = 'unavailable';
+        throw err;
+      }
+      let data = null;
+      try {
+        const text = await res.text();
+        data = text ? JSON.parse(text) : null;
+      } catch {}
+      if (!res.ok) {
+        const err = new Error(data?.error || 'Request failed');
+        err.code = data?.code || (res.status >= 500 ? 'unavailable' : 'unknown');
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    return {
+      async init() {
+        const data = await apiFetch('/session');
+        if (data?.user) {
+          return { uid: data.user.uid, displayName: data.user.displayName };
+        }
+        writeToken('');
+        return null;
+      },
+      async signUp(email, password, displayName) {
+        const username = displayName || String(email).split('@')[0];
+        const data = await apiFetch('/signup', {
+          method: 'POST',
+          body: JSON.stringify({ username, password })
+        });
+        if (data?.token) writeToken(data.token);
+        return { uid: data.uid, displayName: data.displayName };
+      },
+      async signIn(email, password) {
+        const username = String(email).split('@')[0];
+        const data = await apiFetch('/signin', {
+          method: 'POST',
+          body: JSON.stringify({ username, password })
+        });
+        if (data?.token) writeToken(data.token);
+        return { uid: data.uid, displayName: data.displayName };
+      },
+      async signOut() {
+        try {
+          await apiFetch('/signout', { method: 'POST' });
+        } catch {}
+        writeToken('');
+      },
+      async readDoc(uid) {
+        try {
+          return await apiFetch('/players/' + encodeURIComponent(uid));
+        } catch (err) {
+          if (err?.status === 404) return null;
+          throw err;
+        }
+      },
+      async writeDoc(uid, payload) {
+        const body = JSON.stringify({ ...payload, updatedAt: Date.now() });
+        await apiFetch('/players/' + encodeURIComponent(uid), {
+          method: 'PUT',
+          body,
+          keepalive: body.length < 60000
+        });
+      }
+    };
+  }
+
+  function createBrowserStoreProvider() {
+    const STORE_LS_KEY = 'alien-shooter.preview-cloud-store.v1';
+    const STORE_DB_NAME = 'alien-shooter.preview-cloud-db';
+    const STORE_OBJ_STORE = 'kv';
+    const CHANNEL_NAME = 'alien-shooter.cloud-sync';
+    const USERNAME_RE = /^[a-zA-Z0-9_-]{3,20}$/;
+
+    const emptyStore = () => ({ users: {}, usernames: {}, sessions: {}, players: {}, activeToken: '' });
+    const normalizeStore = raw => {
+      const parsed = raw && typeof raw === 'object' ? raw : {};
+      return {
+        users: parsed.users && typeof parsed.users === 'object' ? parsed.users : {},
+        usernames: parsed.usernames && typeof parsed.usernames === 'object' ? parsed.usernames : {},
+        sessions: parsed.sessions && typeof parsed.sessions === 'object' ? parsed.sessions : {},
+        players: parsed.players && typeof parsed.players === 'object' ? parsed.players : {},
+        activeToken: typeof parsed.activeToken === 'string' ? parsed.activeToken : ''
+      };
+    };
+
+    let memStore = (() => {
+      try {
+        const s = localStorage.getItem(STORE_LS_KEY);
+        if (s) return normalizeStore(JSON.parse(s));
+      } catch {}
+      return emptyStore();
+    })();
+
+    let idbPromise = null;
+    function getDb() {
+      if (idbPromise) return idbPromise;
+      idbPromise = new Promise(resolve => {
+        try {
+          if (!window.indexedDB) { resolve(null); return; }
+          const req = window.indexedDB.open(STORE_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(STORE_OBJ_STORE)) {
+              req.result.createObjectStore(STORE_OBJ_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = req.onblocked = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+      return idbPromise;
+    }
+
+    let hydrated = false;
+    async function ensureHydrated() {
+      if (hydrated) return memStore;
+      hydrated = true;
+      try {
+        const s = localStorage.getItem(STORE_LS_KEY);
+        if (s) memStore = normalizeStore(JSON.parse(s));
+      } catch {}
+      const db = await Promise.race([getDb(), new Promise(r => setTimeout(() => r(null), 400))]);
+      if (!db) return memStore;
+      const fromIdb = await new Promise(resolve => {
+        try {
+          const tx = db.transaction(STORE_OBJ_STORE, 'readonly');
+          const req = tx.objectStore(STORE_OBJ_STORE).get('store');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+      if (fromIdb && typeof fromIdb === 'object') {
+        const idbNorm = normalizeStore(fromIdb);
+        if (Object.keys(idbNorm.users).length >= Object.keys(memStore.users).length) {
+          memStore = idbNorm;
+        }
+      }
+      return memStore;
+    }
+
+    async function saveStore(store) {
+      memStore = store;
+      try {
+        localStorage.setItem(STORE_LS_KEY, JSON.stringify(store));
+      } catch {}
+      const db = await getDb();
+      if (!db) return;
+      await new Promise(resolve => {
+        try {
+          const tx = db.transaction(STORE_OBJ_STORE, 'readwrite');
+          tx.objectStore(STORE_OBJ_STORE).put(store, 'store');
+          tx.oncomplete = () => resolve();
+          tx.onerror = tx.onabort = () => resolve();
+        } catch {
+          resolve();
+        }
+      });
+    }
+
+    function randomHex(bytes) {
+      const arr = new Uint8Array(bytes);
+      if (globalThis.crypto?.getRandomValues) {
+        globalThis.crypto.getRandomValues(arr);
+      } else {
+        for (let i = 0; i < bytes; i++) arr[i] = (Math.random() * 256) | 0;
+      }
+      return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function fallbackHashHex(text) {
+      let h1 = 0x811c9dc5;
+      let h2 = 0x9e3779b9;
+      for (let i = 0; i < text.length; i++) {
+        const c = text.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 0x01000193);
+        h2 = Math.imul(h2 ^ ((c + i) & 0xff), 0x85ebca6b);
+      }
+      return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+    }
+
+    async function hashPassword(password, salt) {
+      const input = salt + ':' + password;
+      try {
+        if (globalThis.crypto?.subtle && typeof TextEncoder !== 'undefined') {
+          const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+          return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch {}
+      return 'fb_' + fallbackHashHex(input);
+    }
+
+    let channel = null;
+    try {
+      if (typeof BroadcastChannel === 'function') channel = new BroadcastChannel(CHANNEL_NAME);
+    } catch {}
+
+    return {
+      async init() {
+        const store = await ensureHydrated();
+        const token = store.activeToken;
+        const sess = token ? store.sessions[token] : null;
+        const user = sess ? store.users[sess.uid] : null;
+        return user ? { uid: user.uid, displayName: user.username } : null;
+      },
+      async signUp(email, password, displayName) {
+        const store = await ensureHydrated();
+        const username = String(displayName || String(email).split('@')[0]).trim();
+        if (!USERNAME_RE.test(username)) {
+          const err = new Error('Username must be 3–20 characters (letters, numbers, _ or -).');
+          err.code = 'auth/invalid-username';
+          throw err;
+        }
+        if (String(password ?? '').length < 6) {
+          const err = new Error('Password must be at least 6 characters.');
+          err.code = 'auth/weak-password';
+          throw err;
+        }
+        const lower = username.toLowerCase();
+        if (store.usernames[lower]) {
+          const err = new Error('That username is already taken.');
+          err.code = 'auth/email-already-in-use';
+          throw err;
+        }
+        const uid = 'u_' + randomHex(12);
+        const salt = randomHex(16);
+        const hash = await hashPassword(String(password), salt);
+        store.users[uid] = { uid, username, usernameLower: lower, salt, hash, createdAt: Date.now() };
+        store.usernames[lower] = uid;
+        const token = randomHex(24);
+        store.sessions[token] = { uid, createdAt: Date.now() };
+        store.activeToken = token;
+        await saveStore(store);
+        return { uid, displayName: username };
+      },
+      async signIn(email, password) {
+        const store = await ensureHydrated();
+        const lower = String(email).split('@')[0].trim().toLowerCase();
+        const uid = store.usernames[lower];
+        const user = uid ? store.users[uid] : null;
+        const checkHash = user ? await hashPassword(String(password), user.salt) : '';
+        if (!user || checkHash !== user.hash) {
+          const err = new Error('Invalid username or password.');
+          err.code = 'auth/invalid-credential';
+          throw err;
+        }
+        const token = randomHex(24);
+        store.sessions[token] = { uid: user.uid, createdAt: Date.now() };
+        store.activeToken = token;
+        await saveStore(store);
+        return { uid: user.uid, displayName: user.username };
+      },
+      async signOut() {
+        const store = await ensureHydrated();
+        const token = store.activeToken;
+        if (token && store.sessions[token]) delete store.sessions[token];
+        store.activeToken = '';
+        await saveStore(store);
+      },
+      async readDoc(uid) {
+        const store = await ensureHydrated();
+        return store.players[uid] ? { ...store.players[uid] } : null;
+      },
+      async writeDoc(uid, payload) {
+        const store = await ensureHydrated();
+        const prev = store.players[uid] || {};
+        const doc = { ...prev, ...payload, updatedAt: Date.now() };
+        store.players[uid] = doc;
+        await saveStore(store);
+        try { channel?.postMessage({ type: 'doc', uid, doc }); } catch {}
+      },
+      subscribeDoc(uid, onDoc) {
+        const cleanups = [];
+        try {
+          if (typeof BroadcastChannel === 'function') {
+            const sub = new BroadcastChannel(CHANNEL_NAME);
+            sub.onmessage = ev => {
+              if (ev?.data?.type === 'doc' && ev.data.uid === uid && ev.data.doc) onDoc(ev.data.doc);
+            };
+            cleanups.push(() => sub.close());
+          }
+        } catch {}
+        if (typeof window?.addEventListener === 'function') {
+          const onStorage = ev => {
+            if (ev.key !== STORE_LS_KEY || !ev.newValue) return;
+            try {
+              const parsed = normalizeStore(JSON.parse(ev.newValue));
+              memStore = parsed;
+              if (parsed.players[uid]) onDoc(parsed.players[uid]);
+            } catch {}
+          };
+          window.addEventListener('storage', onStorage);
+          cleanups.push(() => window.removeEventListener('storage', onStorage));
+        }
+        return () => {
+          for (const fn of cleanups) {
+            try { fn(); } catch {}
+          }
+        };
+      }
+    };
+  }
+
+  function createCloudAuth(storage, options = {}) {
+    const providerFactory = options.provider
+      ? () => options.provider
+      : () => (AG.firebaseConfigured?.()
+        ? createFirebaseProvider()
+        : AG.CLOUD_API_BASE
+          ? createHttpApiProvider(AG.CLOUD_API_BASE)
+          : createBrowserStoreProvider());
+    const isConfigured = options.provider ? () => true : () => Boolean(AG.cloudConfigured?.());
+    let provider = null;
+    const listeners = new Set();
+    const remoteListeners = new Set();
+    let syncInFlight = null;
+    let stopAutoSyncFn = null;
+
+    const state = {
+      mode: 'guest',
+      uid: null,
+      username: '',
+      syncStatus: 'local',
+      lastSyncedAt: 0,
+      autoSync: true,
+      providerKind: options.provider ? 'custom' : (AG.cloudProviderKind?.() ?? 'none'),
+      configured: isConfigured(),
+      ready: false
+    };
+
+    function emit() {
+      const snapshot = {
+        ...state,
+        providerKind: options.provider ? 'custom' : (AG.cloudProviderKind?.() ?? 'none'),
+        configured: isConfigured()
+      };
+      for (const fn of listeners) {
+        try { fn(snapshot); } catch {}
+      }
+    }
+
+    function emitRemote(payload) {
+      for (const fn of remoteListeners) {
+        try { fn(payload); } catch {}
+      }
+    }
+
+    function setState(patch) {
+      Object.assign(state, patch);
+      emit();
+    }
+
+    function stopAutoSync() {
+      if (stopAutoSyncFn) {
+        try { stopAutoSyncFn(); } catch {}
+        stopAutoSyncFn = null;
+      }
+    }
+
+    function attachCloudWriter(uid, username) {
+      storage.setCloudSync(async (profileJson, saveTimestamp) => {
+        if (!provider || state.mode !== 'account' || state.uid !== uid) return false;
+        setState({ syncStatus: 'syncing' });
+        try {
+          await provider.writeDoc(uid, {
+            username,
+            usernameLower: username.toLowerCase(),
+            profileJson,
+            saveTimestamp
+          });
+          setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
+          return true;
+        } catch {
+          setState({ syncStatus: 'offline' });
+          return false;
+        }
+      });
+    }
+
+    async function applyRemoteDoc(cloudDoc) {
+      if (state.mode !== 'account' || !state.uid || !cloudDoc?.profileJson) return false;
+      const cloudTs = cloudDoc.saveTimestamp ?? 0;
+      const localTs = storage.getTimestamp();
+      if (cloudTs <= localTs || storage.hasPendingCloudSync?.()) return false;
+      await storage.switchNamespace(accountNamespace(state.uid), {
+        data: cloudDoc.profileJson,
+        timestamp: cloudTs
+      });
+      setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
+      emitRemote({ uid: state.uid, timestamp: cloudTs });
+      return true;
+    }
+
+    async function runSync(silent = false) {
+      if (state.mode !== 'account' || !state.uid || !provider) return { ok: false, pulled: false };
+      if (!silent) setState({ syncStatus: 'syncing' });
+      try {
+        const flushed = await storage.flush();
+        if (!flushed) {
+          setState({ syncStatus: 'offline' });
+          return { ok: false, pulled: false };
+        }
+        const cloudDoc = await provider.readDoc(state.uid);
+        const cloudTs = cloudDoc?.profileJson ? (cloudDoc.saveTimestamp ?? 0) : -1;
+        const localTs = storage.getTimestamp();
+        if (cloudDoc?.profileJson && cloudTs > localTs && !storage.hasPendingCloudSync?.()) {
+          await storage.switchNamespace(accountNamespace(state.uid), {
+            data: cloudDoc.profileJson,
+            timestamp: cloudTs
+          });
+          setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
+          emitRemote({ uid: state.uid, timestamp: cloudTs });
+          return { ok: true, pulled: true };
+        }
+        if (storage.getRawSave() && localTs > cloudTs) {
+          await provider.writeDoc(state.uid, {
+            username: state.username,
+            usernameLower: state.username.toLowerCase(),
+            profileJson: storage.getRawSave(),
+            saveTimestamp: localTs
+          });
+        }
+        setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
+        return { ok: true, pulled: false };
+      } catch {
+        setState({ syncStatus: 'offline' });
+        return { ok: false, pulled: false };
+      }
+    }
+
+    function syncNow(opts = {}) {
+      if (syncInFlight) return syncInFlight;
+      syncInFlight = runSync(Boolean(opts?.silent)).finally(() => {
+        syncInFlight = null;
+      });
+      return syncInFlight;
+    }
+
+    function startAutoSync(uid) {
+      stopAutoSync();
+      const cleanups = [];
+      if (typeof provider?.subscribeDoc === 'function') {
+        try {
+          const unsub = provider.subscribeDoc(uid, doc => {
+            applyRemoteDoc(doc).catch(() => {});
+          });
+          if (typeof unsub === 'function') cleanups.push(unsub);
+        } catch {}
+      }
+      const intervalMs = options.syncIntervalMs ?? 15000;
+      if (intervalMs > 0 && typeof setInterval === 'function') {
+        const timer = setInterval(() => {
+          syncNow({ silent: true });
+        }, intervalMs);
+        cleanups.push(() => clearInterval(timer));
+      }
+      if (typeof window?.addEventListener === 'function') {
+        const onWake = () => { syncNow({ silent: true }); };
+        window.addEventListener('online', onWake);
+        window.addEventListener('focus', onWake);
+        cleanups.push(() => {
+          window.removeEventListener('online', onWake);
+          window.removeEventListener('focus', onWake);
+        });
+      }
+      if (typeof document?.addEventListener === 'function') {
+        const onVis = () => {
+          if (document.visibilityState === 'hidden') storage.flush();
+          else syncNow({ silent: true });
+        };
+        document.addEventListener('visibilitychange', onVis);
+        cleanups.push(() => document.removeEventListener('visibilitychange', onVis));
+      }
+      stopAutoSyncFn = () => {
+        for (const fn of cleanups) {
+          try { fn(); } catch {}
+        }
+      };
+    }
+
+    async function reconcileAndAttach(user, fallbackUsername) {
+      const username = user.displayName || fallbackUsername || 'Pilot';
+      const nsKey = accountNamespace(user.uid);
+      let cloudDoc = null;
+      let offline = false;
+      try {
+        cloudDoc = await provider.readDoc(user.uid);
+      } catch {
+        offline = true;
+      }
+      const resolvedName = cloudDoc?.username || username;
+      const cloudSeed = cloudDoc?.profileJson
+        ? { data: cloudDoc.profileJson, timestamp: cloudDoc.saveTimestamp ?? 0 }
+        : null;
+      const prevTs = storage.getTimestamp();
+      const prevNs = storage.getNamespace();
+      const res = await storage.switchNamespace(nsKey, cloudSeed);
+      attachCloudWriter(user.uid, resolvedName);
+      if (res.localNewer && res.data && !offline) {
+        setState({ mode: 'account', uid: user.uid, username: resolvedName, syncStatus: 'syncing' });
+        try {
+          await provider.writeDoc(user.uid, {
+            username: resolvedName,
+            usernameLower: resolvedName.toLowerCase(),
+            profileJson: res.data,
+            saveTimestamp: res.timestamp
+          });
+          setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
+        } catch {
+          setState({ syncStatus: 'offline' });
+        }
+      } else {
+        setState({
+          mode: 'account',
+          uid: user.uid,
+          username: resolvedName,
+          syncStatus: offline ? 'offline' : 'synced',
+          lastSyncedAt: cloudDoc?.profileJson && !offline ? Date.now() : 0
+        });
+      }
+      startAutoSync(user.uid);
+      const loadedCloudProfile = Boolean(cloudSeed && (!res.localNewer || prevNs !== nsKey || res.timestamp !== prevTs));
+      return { loadedCloudProfile, username: resolvedName };
+    }
+
+    return {
+      isConfigured,
+      validateUsername,
+      validatePassword,
+      getState() {
+        return {
+          ...state,
+          providerKind: options.provider ? 'custom' : (AG.cloudProviderKind?.() ?? 'none'),
+          configured: isConfigured()
+        };
+      },
+      onChange(fn) {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+      onRemoteProfile(fn) {
+        remoteListeners.add(fn);
+        return () => remoteListeners.delete(fn);
+      },
+
+      async init() {
+        state.configured = isConfigured();
+        if (!state.configured) {
+          stopAutoSync();
+          setState({ mode: 'guest', syncStatus: 'local', ready: true });
+          return { loadedCloudProfile: false, state: this.getState() };
+        }
+        try {
+          provider ??= providerFactory();
+          const user = await provider.init();
+          if (user) {
+            const { loadedCloudProfile } = await reconcileAndAttach(user);
+            setState({ ready: true });
+            return { loadedCloudProfile, state: this.getState() };
+          }
+          stopAutoSync();
+          await storage.switchNamespace(GUEST_NAMESPACE);
+          setState({ mode: 'guest', uid: null, username: '', syncStatus: 'local', ready: true });
+          return { loadedCloudProfile: false, state: this.getState() };
+        } catch {
+          stopAutoSync();
+          setState({ mode: 'guest', syncStatus: 'offline', ready: true });
+          return { loadedCloudProfile: false, state: this.getState() };
+        }
+      },
+
+      async signUp(usernameInput, passwordInput, migrateGuest = true) {
+        if (!isConfigured()) {
+          return { ok: false, error: 'Cloud accounts are not configured yet. Add your Firebase config in js/cloud-config.js.' };
+        }
+        const uCheck = validateUsername(usernameInput);
+        if (!uCheck.ok) return uCheck;
+        const pCheck = validatePassword(passwordInput);
+        if (!pCheck.ok) return pCheck;
+        const cleanUsername = uCheck.value;
+        try {
+          provider ??= providerFactory();
+          await storage.flush();
+          const guestSeed = migrateGuest ? await storage.readNamespace(GUEST_NAMESPACE) : null;
+          const user = await provider.signUp(usernameToEmail(cleanUsername), pCheck.value, cleanUsername);
+          const seedPayload = guestSeed?.data
+            ? { data: guestSeed.data, timestamp: Math.max(guestSeed.timestamp || 0, Date.now()) }
+            : { data: JSON.stringify(AG.readProfile(null)), timestamp: Date.now() };
+          const nsKey = accountNamespace(user.uid);
+          await storage.switchNamespace(nsKey, seedPayload);
+          attachCloudWriter(user.uid, cleanUsername);
+          setState({ mode: 'account', uid: user.uid, username: cleanUsername, syncStatus: 'syncing' });
+          await provider.writeDoc(user.uid, {
+            username: cleanUsername,
+            usernameLower: cleanUsername.toLowerCase(),
+            profileJson: storage.getRawSave() || seedPayload.data,
+            saveTimestamp: storage.getTimestamp() || seedPayload.timestamp
+          });
+          setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
+          startAutoSync(user.uid);
+          return { ok: true, state: this.getState() };
+        } catch (err) {
+          setState({ syncStatus: state.mode === 'account' ? 'error' : 'local' });
+          return { ok: false, error: friendlyAuthError(err) };
+        }
+      },
+
+      async signIn(usernameInput, passwordInput) {
+        if (!isConfigured()) {
+          return { ok: false, error: 'Cloud accounts are not configured yet. Add your Firebase config in js/cloud-config.js.' };
+        }
+        const uCheck = validateUsername(usernameInput);
+        if (!uCheck.ok) return uCheck;
+        if (!String(passwordInput ?? '')) return { ok: false, error: 'Enter your password.' };
+        const cleanUsername = uCheck.value;
+        try {
+          provider ??= providerFactory();
+          await storage.flush();
+          const user = await provider.signIn(usernameToEmail(cleanUsername), String(passwordInput));
+          await reconcileAndAttach(user, cleanUsername);
+          return { ok: true, state: this.getState() };
+        } catch (err) {
+          return { ok: false, error: friendlyAuthError(err) };
+        }
+      },
+
+      syncNow,
+
+      async signOut() {
+        stopAutoSync();
+        try {
+          await storage.flush();
+        } catch {}
+        storage.setCloudSync(null);
+        try {
+          if (provider) await provider.signOut();
+        } catch {}
+        await storage.switchNamespace(GUEST_NAMESPACE);
+        setState({ mode: 'guest', uid: null, username: '', syncStatus: 'local', lastSyncedAt: 0 });
+        return { ok: true, state: this.getState() };
+      },
+
+      destroy() {
+        stopAutoSync();
+        storage.setCloudSync(null);
+        listeners.clear();
+        remoteListeners.clear();
+      }
+    };
+  }
+
+  Object.assign(AG, {
+    createCloudAuth,
+    createBrowserStoreProvider,
+    validateUsername,
+    validatePassword,
+    GUEST_NAMESPACE,
+    accountNamespace
+  });
+})();

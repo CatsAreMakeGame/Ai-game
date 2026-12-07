@@ -4,7 +4,7 @@
   const AG = window.AG;
   const UNLOCK_CODE = 'ADMIN99';
 
-  function renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting, refresh, shop, inventory }) {
+  function renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting, unlockPreviewUpdate, lockPreviewUpdate, refresh, shop, inventory }) {
     if (!game.testing) {
       const form = element('form', '', 'admin-group');
       const label = element('label', 'Access code');
@@ -20,6 +20,16 @@
       status.setAttribute('role', 'status');
       const actions = element('div', '', 'admin-actions');
       actions.append(submit);
+      if (AG.UPDATE_GATE_ENABLED && unlockPreviewUpdate) {
+        actions.append(button('Unlock update (live saves)', () => {
+          if (input.value.trim() !== UNLOCK_CODE) {
+            status.textContent = 'Incorrect access code.';
+            input.focus();
+            return;
+          }
+          unlockPreviewUpdate({ openAccount: true });
+        }));
+      }
       form.append(label, actions, status);
       form.addEventListener('submit', event => {
         event.preventDefault();
@@ -28,6 +38,7 @@
           input.focus();
           return;
         }
+        unlockPreviewUpdate?.();
         enterTesting();
       });
       body.append(form);
@@ -79,6 +90,15 @@
     }
 
     body.append(intro);
+    if (AG.UPDATE_GATE_ENABLED) {
+      const previewGroup = group('Preview update (' + UNLOCK_CODE + ')');
+      previewGroup.append(element('p', 'Unlocked — Sleigh homing, Crate reels, Accounts & Auto-sync active', 'admin-status'));
+      actions(
+        previewGroup,
+        button('Exit testing & keep update unlocked', () => exitTesting()),
+        button('Re-lock update (public view)', () => { lockPreviewUpdate?.(); })
+      );
+    }
     const qol = AG.qolActive(game.now());
     if (qol) {
       const testing = group('Testing options');

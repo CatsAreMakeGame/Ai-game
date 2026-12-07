@@ -75,7 +75,7 @@
     const barrage = AG.contentActive() && !item.alien && item.barrage;
     return item.description + ' · ' + AG.energyCapacity(item) + '% energy' +
       snowman + (item.ability ? ' · ' + item.ability.name + ' requires an empty Ultimate slot.' : '') +
-      (item.sleigh && !item.alien ? ' · ' + item.sleigh.name + ' activates at ' + item.sleigh.energy + '% energy for ' + item.sleigh.duration + 's. Requires an empty Ultimate slot.' : '') +
+      (item.sleigh && !item.alien ? ' · ' + item.sleigh.name + ' activates at ' + item.sleigh.energy + '% energy' + (AG.updateUnlocked?.() ? ', targets enemies for ' + (item.sleigh.targetDuration ?? 6) + 's across an ' + item.sleigh.duration + 's flight' : ' for 10s') + '. Requires an empty Ultimate slot.' : '') +
       (barrage ? ' · ' + barrage.name + ' fires ' + barrage.shots + ' shots at ' + barrage.energy + '% energy with at least half of the wave left. Requires an empty Ultimate slot.' : '');
   };
 
@@ -223,6 +223,77 @@
     }, { once: true });
   }
 
+  function buildCrateReel(crate, winningId, random = Math.random) {
+    const ranks = Object.keys(RARITIES);
+    const tierRank = tier => ranks.indexOf(tier.rarity ?? 'common');
+    const sortedRanks = [...new Set(crate.outcomes.map(tierRank))].sort((a, b) => b - a);
+    const bestRank = sortedRanks[0];
+    const secondRank = sortedRanks[1];
+    const bestItems = crate.outcomes.filter(t => tierRank(t) === bestRank).flatMap(t => t.items);
+    const godlyItems = crate.outcomes.filter(t => t.rarity === 'godly').flatMap(t => t.items);
+    const mythicalItems = crate.outcomes.filter(t => t.rarity === 'mythical').flatMap(t => t.items);
+    const chasePool = godlyItems.length || mythicalItems.length ? [...new Set([...godlyItems, ...mythicalItems])] : bestItems;
+    const lowerItems = crate.outcomes.filter(t => tierRank(t) < bestRank).flatMap(t => t.items);
+    const fallbackPool = lowerItems.length ? lowerItems : crate.outcomes.flatMap(t => t.items);
+    const pick = list => list[Math.floor(random() * list.length)];
+
+    const boosted = crate.outcomes.map(t => {
+      const r = tierRank(t);
+      const mult = r === bestRank ? 4 : secondRank !== undefined && r === secondRank ? 2 : 1;
+      return { ...t, weight: t.weight * mult };
+    });
+    const weightTotal = boosted.reduce((sum, t) => sum + t.weight, 0) || 1;
+    const visualCrate = { ...crate, outcomes: boosted.map(t => ({ ...t, weight: 100 * t.weight / weightTotal })) };
+
+    const stopAt = 24;
+    const total = stopAt + 5;
+    const slots = Array.from({ length: total }, (_, i) => i === stopAt ? winningId : AG.crateRoll(visualCrate, random).id);
+    const protectedSlots = new Set([stopAt]);
+
+    const buckets = [[5, 8], [10, 13], [15, 17], [19, 20]];
+    const appearances = 3 + (random() < .5 ? 1 : 0);
+    for (let b = 0; b < appearances; b++) {
+      const [lo, hi] = buckets[b];
+      const idx = lo + Math.floor(random() * (hi - lo + 1));
+      slots[idx] = pick(bestItems);
+      protectedSlots.add(idx);
+    }
+
+    if (!bestItems.includes(winningId)) {
+      const pickChase = () => {
+        if (godlyItems.length && mythicalItems.length) return pick(random() < .60 ? godlyItems : mythicalItems);
+        if (mythicalItems.length) return pick(mythicalItems);
+        return pick(bestItems);
+      };
+      const immediateChance = godlyItems.length ? .72 : mythicalItems.length ? .70 : .65;
+      if (random() < immediateChance) {
+        const primary = random() < .55 ? stopAt + 1 : stopAt - 1;
+        slots[primary] = pickChase();
+        protectedSlots.add(primary);
+        if (random() < .15) {
+          const secondary = primary === stopAt + 1 ? stopAt - 1 : stopAt + 1;
+          slots[secondary] = pickChase();
+          protectedSlots.add(secondary);
+        }
+      } else if (random() < .45) {
+        const offset = random() < .5 ? stopAt + 2 : stopAt - 2;
+        slots[offset] = pickChase();
+        protectedSlots.add(offset);
+      }
+    }
+
+    for (let i = 1; i < total; i++) {
+      if (slots[i] !== slots[i - 1]) continue;
+      if (!bestItems.includes(slots[i]) && !chasePool.includes(slots[i])) continue;
+      const target = !protectedSlots.has(i) ? i : !protectedSlots.has(i - 1) ? i - 1 : -1;
+      if (target < 0 || target === stopAt) continue;
+      const alt = fallbackPool.filter(id => id !== slots[target - 1] && id !== slots[target + 1]);
+      slots[target] = pick(alt.length ? alt : fallbackPool);
+    }
+
+    return { slots, stopAt, bestRank };
+  }
+
   function revealCrate(crateId, batch, element, button, game) {
     const { count, featured: result, rewards } = batch;
     const crate = AG.liveCrate(crateId, game.now());
@@ -237,13 +308,24 @@
     viewport.setAttribute('aria-hidden', 'true');
     const track = element('div', '', 'reel-track');
     const marker = element('div', '', 'reel-marker');
-    const stopAt = 16;
+    const enhancedReel = AG.updateUnlocked ? AG.updateUnlocked() : true;
+    const stopAt = enhancedReel ? 24 : 16;
+    const ranks = Object.keys(RARITIES);
+    const { slots, bestRank } = enhancedReel
+      ? buildCrateReel(crate, result.type)
+      : {
+          slots: Array.from({ length: stopAt + 4 }, (_, index) => index === stopAt ? result.type : AG.crateRoll(crate).id),
+          bestRank: -1
+        };
     let winner;
-    for (let index = 0; index < stopAt + 4; index++) {
+    slots.forEach((id, index) => {
       const winning = index === stopAt;
-      const id = winning ? result.type : AG.crateRoll(crate).id;
       const spec = ITEMS[id];
       const tile = element('div', '', 'reel-tile');
+      if (enhancedReel) {
+        const r = ranks.indexOf(spec.rarity ?? 'common');
+        if (spec.rarity === 'godly' || spec.rarity === 'mythical' || r === bestRank) tile.classList.add('reel-tile-chase');
+      }
       tile.style.setProperty('--rarity', RARITIES[spec.rarity ?? 'common']);
       tile.append(graphic(id), element('span', AG.itemName(id)));
       track.append(tile);
@@ -251,7 +333,7 @@
         winner = tile;
         tile.append(element('b', '×' + result.amount.toLocaleString(), 'reel-quantity'));
       }
-    }
+    });
     viewport.append(track, marker);
     const message = element('p', 'Opening crate…', 'reel-result');
     message.setAttribute('role', 'status');
@@ -308,7 +390,9 @@
       return;
     }
     animation = track.animate([{ transform: centered(track.children[3]) }, { transform: end }],
-      { duration: 4600, easing: 'cubic-bezier(.23,.66,.24,1)' });
+      enhancedReel
+        ? { duration: 4800, easing: 'cubic-bezier(.16,.82,.22,1)' }
+        : { duration: 4600, easing: 'cubic-bezier(.23,.66,.24,1)' });
     animation.addEventListener('finish', showReward, { once: true });
   }
 
@@ -1598,5 +1682,5 @@
       body.prepend(feedback);
     }
   }
-  Object.assign(AG, { renderArmory, shopAccessCard, closeInventoryContext, itemGraphic: graphic, specialAbilityLabel, menuIcon, hideItemTooltip: hideTooltip, showItemTooltip });
+  Object.assign(AG, { renderArmory, buildCrateReel, shopAccessCard, closeInventoryContext, itemGraphic: graphic, specialAbilityLabel, menuIcon, hideItemTooltip: hideTooltip, showItemTooltip });
 })();

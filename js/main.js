@@ -67,7 +67,10 @@
   const canvas = $('sky');
   const view = new AG.FlightView(canvas);
   const audio = new AG.FlightAudio(syncAudio);
-  const game = new AG.Game(await AG.openSaveStorage(), notify);
+  const storage = await AG.openSaveStorage();
+  const cloudAuth = AG.createCloudAuth(storage);
+  if (AG.updateUnlocked()) await cloudAuth.init();
+  const game = new AG.Game(storage, notify);
   setInterval(checkForRelease, 15000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
@@ -87,6 +90,11 @@
   let panelKind = '';
   let returnFocus = $('launch');
   let tutorialIndex = 0;
+  let accountTab = 'signin';
+  let accountNotice = '';
+  let accountError = '';
+  let accountBusy = false;
+  let pendingRemoteSync = false;
   const armory = { inventoryTab: 'ships', shopTab: 'flagship', result: '', part: '', ship: '', ingredient: '', grid: Array(9).fill('') };
   const armoryPanels = ['hangar', 'shop', 'inventory', 'outfit', 'craft', 'recipes', 'merchant', 'shipPicker', 'autoBoost'];
   const panelHistory = [];
@@ -388,6 +396,7 @@
 
   function renderHUD(now) {
     while (sideNotices.length && sideNotices[0].until <= now) sideNotices.shift().node.remove();
+    syncAccountButton();
     if (!$('home').hidden) {
       const credits = game.credits;
       const gems = game.profile.gems;
@@ -503,8 +512,9 @@
     }
     if (run.ship.sleigh && !run.ship.alien) {
       const spec = run.ship.sleigh;
+      const activeDuration = AG.updateUnlocked?.() ? spec.duration : 10;
       const state = !game.nativeUltimateEnabled() ? 'Disabled by fitted ultimate' :
-        run.sleigh ? Math.max(0, spec.duration - run.sleigh.elapsed).toFixed(1) + 's riding' :
+        run.sleigh ? Math.max(0, activeDuration - run.sleigh.elapsed).toFixed(1) + 's riding' :
         run.energy >= spec.energy ? 'Charged · waiting for enemies' : 'Charges at ' + spec.energy + '%';
       setText($('ship-ability'), spec.name + ' · ' + state);
     }
@@ -658,7 +668,12 @@
     panel.hidden = true;
     overlay.hidden = false;
     $('home').hidden = false;
-    refreshRecord();
+    if (pendingRemoteSync && !game.testing) {
+      pendingRemoteSync = false;
+      applyProfileSwitch();
+    } else {
+      refreshRecord();
+    }
     $('launch').focus();
     if (pendingRelease) applyPendingRelease();
     else checkForRelease();
@@ -730,7 +745,7 @@
       return;
     }
     if (kind === 'craft') { armory.grid.fill(''); armory.missing = []; armory.ingredient = ''; armory.ingredientScroll = 0; }
-    if ((armoryPanels.includes(kind) || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
+    if ((armoryPanels.includes(kind) || kind === 'account' || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
       const parent = panelHistory.pop();
       resetPanelDraft();
       Object.assign(armory, { inventoryTab: parent.inventoryTab, shopTab: parent.shopTab, part: parent.part, ship: parent.ship, copy: parent.copy, relayItem: parent.relayItem });
@@ -745,6 +760,16 @@
       return;
     }
     resetPanelDraft();
+    if (kind === 'account') {
+      accountError = accountNotice = '';
+      if (cloudAuth.getState().mode === 'guest') {
+        try { localStorage.setItem('alien-shooter.auth-choice', 'guest'); } catch {}
+      }
+      if (!game.profile.tutorialSeen) {
+        open('tutorial', false);
+        return;
+      }
+    }
     if (kind === 'tutorial') {
       game.profile.tutorialSeen = true;
       game.save();
@@ -1123,7 +1148,213 @@
         if (game.claimAllAlienQuests()) drawPanel(true);
       }));
     }
-    body.append(button('Back', dismiss));
+    const profileActions = element('div', '', 'home-actions');
+    if (AG.updateUnlocked()) {
+      profileActions.append(button('Account / Cloud Save', () => { accountError = accountNotice = ''; navigate('account'); }));
+    }
+    profileActions.append(button('Back', dismiss));
+    body.append(profileActions);
+  }
+
+  function syncAccountButton(state = cloudAuth.getState()) {
+    const btn = $('account-btn');
+    if (!btn) return;
+    const unlocked = AG.updateUnlocked();
+    btn.hidden = !unlocked;
+    if (!unlocked) return;
+    const inFlight = typeof game !== 'undefined' && isFlight(game.state);
+    btn.disabled = inFlight;
+    btn.dataset.status = state.mode === 'account' ? state.syncStatus : 'guest';
+    setText($('account-label'), state.mode === 'account' ? state.username : 'Guest · Sign in');
+    btn.title = inFlight
+      ? 'Finish or exit flight to switch accounts'
+      : state.mode === 'account'
+        ? 'Signed in as ' + state.username + ' · Auto-sync: ' + state.syncStatus
+        : 'Playing as Guest (local save) · Sign in or create an account';
+  }
+
+  function applyProfileSwitch() {
+    game.reloadProfile();
+    game.syncAlienCrafterPermits();
+    questPanelSignature = '';
+    Object.assign(armory, { inventoryTab: 'ships', shopTab: 'flagship', result: '', part: '', ship: '', copy: 1 });
+    syncAudio();
+    refreshRecord();
+  }
+
+  async function unlockPreviewUpdate({ openAccount = false } = {}) {
+    AG.unlockUpdateGate(AG.UPDATE_ACCESS_CODE);
+    const res = await cloudAuth.init();
+    if (res?.loadedCloudProfile && !game.testing) applyProfileSwitch();
+    syncAccountButton();
+    if (openAccount) {
+      if (game.testing) exitTesting();
+      accountError = '';
+      accountNotice = 'Preview update unlocked (' + AG.UPDATE_ACCESS_CODE + '). Auto-sync is active.';
+      open('account', false);
+    }
+  }
+
+  async function lockPreviewUpdate() {
+    await cloudAuth.signOut();
+    AG.lockUpdateGate();
+    if (game.testing) game.leaveTesting();
+    applyProfileSwitch();
+    syncAccountButton();
+    closePanel();
+  }
+
+  function renderAccountPanel(title) {
+    setText(title, 'Account & Cloud Save');
+    const state = cloudAuth.getState();
+    const card = element('section', '', 'account-card');
+    if (state.mode === 'account') {
+      const meta = element('div', '', 'account-meta');
+      meta.append(
+        element('strong', 'Signed in as ' + state.username),
+        element('span', 'Auto-sync: ' + state.syncStatus, 'account-badge')
+      );
+      card.append(meta);
+      if (state.lastSyncedAt) {
+        card.append(element('p', 'Last synced: ' + new Date(state.lastSyncedAt).toLocaleString(), 'panel-note'));
+      }
+      card.append(element('p', state.providerKind === 'browser-test'
+        ? 'Changes auto-sync continuously to the built-in browser store across reloads and tabs. Add Firebase keys in js/cloud-config.js for cross-device sync.'
+        : 'All ships, upgrades, currencies, quests, and checkpoints auto-sync continuously.', 'panel-note'));
+      if (accountNotice) card.append(element('p', accountNotice, 'account-status'));
+      if (accountError) card.append(element('p', accountError, 'account-status is-error'));
+      const actions = element('div', '', 'home-actions');
+      actions.append(
+        button(accountBusy ? 'Syncing…' : 'Sync now', async () => {
+          if (accountBusy) return;
+          accountBusy = true; accountError = ''; accountNotice = '';
+          drawPanel(true);
+          const res = await cloudAuth.syncNow();
+          accountBusy = false;
+          if (res.ok) {
+            if (res.pulled) {
+              applyProfileSwitch();
+              accountNotice = 'Loaded newer progress from cloud.';
+            } else {
+              accountNotice = 'Cloud save is up to date.';
+            }
+          } else {
+            accountError = 'Unable to reach cloud save server right now.';
+          }
+          drawPanel(true);
+        }, { primary: true, disabled: accountBusy }),
+        button('Sign out (Play as Guest)', async () => {
+          if (accountBusy) return;
+          accountBusy = true; accountError = ''; accountNotice = '';
+          drawPanel(true);
+          await cloudAuth.signOut();
+          accountBusy = false;
+          applyProfileSwitch();
+          accountNotice = 'Signed out. Playing as Guest.';
+          drawPanel(true);
+        }, { disabled: accountBusy })
+      );
+      card.append(actions);
+      body.append(card, button('Back', dismiss));
+      return;
+    }
+
+    const tabs = element('div', '', 'inventory-tabs');
+    for (const [id, label] of [['signin', 'Sign in'], ['signup', 'Create account']]) {
+      const tab = button(label, () => { accountTab = id; accountError = ''; accountNotice = ''; drawPanel(true); });
+      tab.setAttribute('aria-pressed', String(accountTab === id));
+      tabs.append(tab);
+    }
+    card.append(tabs);
+    if (!state.configured) {
+      card.append(element('p', 'Firebase is not configured yet in js/cloud-config.js, so saves stay local in Guest mode until connected.', 'panel-note'));
+    } else if (state.providerKind === 'browser-test') {
+      card.append(element('p', 'Test mode (ADMIN99): accounts sync continuously in this browser’s built-in data store across tabs & reloads. Add Firebase keys in js/cloud-config.js for cross-device sync.', 'panel-note'));
+    } else {
+      card.append(element('p', 'Sign in from any browser to load and continuously auto-sync your saved fleet, or play locally as a Guest.', 'panel-note'));
+    }
+
+    const form = element('form', '', 'account-form');
+    const userLabel = element('label', 'Username');
+    const userInput = element('input');
+    userInput.type = 'text';
+    userInput.autocomplete = 'username';
+    userInput.placeholder = '3–20 letters, numbers, _ or -';
+    userInput.maxLength = 20;
+    userLabel.append(userInput);
+
+    const passLabel = element('label', 'Password');
+    const passInput = element('input');
+    passInput.type = 'password';
+    passInput.autocomplete = accountTab === 'signup' ? 'new-password' : 'current-password';
+    passInput.placeholder = 'At least 6 characters';
+    passLabel.append(passInput);
+    form.append(userLabel, passLabel);
+
+    let confirmInput = null;
+    let migrateCheck = null;
+    if (accountTab === 'signup') {
+      const confirmLabel = element('label', 'Confirm password');
+      confirmInput = element('input');
+      confirmInput.type = 'password';
+      confirmInput.autocomplete = 'new-password';
+      confirmInput.placeholder = 'Re-enter password';
+      confirmLabel.append(confirmInput);
+      form.append(confirmLabel);
+
+      const hasGuestProgress = game.profile.credits > 0 || game.profile.gems > 0 ||
+        game.profile.bestScore > 0 || game.profile.unlocked.length > 1 || game.profile.bestPilotLevel > 1;
+      if (hasGuestProgress) {
+        const checkLabel = element('label', '', 'account-checkbox');
+        migrateCheck = element('input');
+        migrateCheck.type = 'checkbox';
+        migrateCheck.checked = true;
+        checkLabel.append(migrateCheck, element('span', 'Keep & upload my current Guest progress to this account'));
+        form.append(checkLabel);
+      }
+    }
+
+    if (accountNotice) card.append(element('p', accountNotice, 'account-status'));
+    if (accountError) card.append(element('p', accountError, 'account-status is-error'));
+
+    const submit = button(
+      accountBusy ? 'Working…' : (accountTab === 'signup' ? 'Create account & sync' : 'Sign in & load save'),
+      () => {},
+      { primary: true, disabled: accountBusy }
+    );
+    submit.type = 'submit';
+    form.append(submit);
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (accountBusy) return;
+      accountError = ''; accountNotice = '';
+      if (accountTab === 'signup' && confirmInput && passInput.value !== confirmInput.value) {
+        accountError = 'Passwords do not match.';
+        drawPanel(true);
+        return;
+      }
+      accountBusy = true;
+      submit.disabled = true;
+      submit.textContent = accountTab === 'signup' ? 'Creating account…' : 'Signing in…';
+      const res = accountTab === 'signup'
+        ? await cloudAuth.signUp(userInput.value, passInput.value, migrateCheck ? migrateCheck.checked : true)
+        : await cloudAuth.signIn(userInput.value, passInput.value);
+      accountBusy = false;
+      if (!res.ok) {
+        accountError = res.error;
+        drawPanel(true);
+        return;
+      }
+      try { localStorage.setItem('alien-shooter.auth-choice', 'account'); } catch {}
+      applyProfileSwitch();
+      accountNotice = accountTab === 'signup' ? 'Account created and synced.' : 'Signed in. Cloud save loaded.';
+      drawPanel(true);
+    });
+
+    const guestBtn = button('Continue as Guest', dismiss);
+    card.append(form, guestBtn);
+    body.append(card);
   }
 
   function renderShipIndex(title) {
@@ -1185,7 +1416,9 @@
         limits.push('Nova Aegis requires an empty Ultimate slot and is lost on alienation.');
       }
       if (ship.sleigh) {
-        abilities.push('Sleigh Ride activates at ' + ship.sleigh.energy + '% energy. For ' + ship.sleigh.duration + ' seconds it deals ' + ship.sleigh.damageScale + '× base shot damage (min ' + ship.sleigh.damage + ') on contact, up to once per second to each enemy.');
+        abilities.push(AG.updateUnlocked?.()
+          ? 'Sleigh Ride activates at ' + ship.sleigh.energy + '% energy, steers toward enemies for ' + (ship.sleigh.targetDuration ?? 6) + 's across an ' + ship.sleigh.duration + 's flight (340 speed), dealing ' + ship.sleigh.damageScale + '× base shot damage (min ' + ship.sleigh.damage + ') on contact, up to once per second per enemy.'
+          : 'Sleigh Ride activates at ' + ship.sleigh.energy + '% energy and flies across the screen over 10s, dealing ' + ship.sleigh.damageScale + '× base shot damage (min ' + ship.sleigh.damage + ') on contact, up to once per second per enemy.');
         limits.push('Sleigh Ride requires an empty Ultimate slot and is lost on alienation.');
       }
       if (ship.barrage) {
@@ -1232,7 +1465,9 @@
     panel.style.removeProperty('--craft-aura');
     body.replaceChildren();
     const title = $('panel-title');
-    if (panelKind === 'pilotProfile') {
+    if (panelKind === 'account') {
+      renderAccountPanel(title);
+    } else if (panelKind === 'pilotProfile') {
       renderPilotProfile(title);
     } else if (panelKind === 'shipIndex') {
       renderShipIndex(title);
@@ -1328,12 +1563,24 @@
       setText(title, 'Settings');
       const actions = element('div', '', 'home-actions');
       actions.append(AG.menuIcon(button('Keybinds', () => navigate('keybinds')), 'keybinds'),
-        button('UI Settings', () => navigate('uiSettings')), button('Changelog', () => navigate('changelog')), button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }), button('Back', dismiss));
+        button('UI Settings', () => navigate('uiSettings')));
+      if (AG.updateUnlocked()) {
+        actions.append(button('Account / Cloud Save', () => { accountError = accountNotice = ''; navigate('account'); }));
+      }
+      actions.append(
+        button('Changelog', () => navigate('changelog')),
+        button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
+        button('Back', dismiss));
       body.append(actions);
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {
-        const published = date.startsWith('release:') ? AG.releaseAt(date.slice('release:'.length)) : Date.parse(date);
+        if (date.startsWith('preview:') && !AG.updateUnlocked()) continue;
+        const published = date.startsWith('release:')
+          ? AG.releaseAt(date.slice('release:'.length))
+          : date.startsWith('preview:')
+            ? Date.parse(date.slice('preview:'.length))
+            : Date.parse(date);
         if (published === null || published > game.now()) continue;
         const entry = element('article', '', 'card');
         const copy = element('div');
@@ -1429,6 +1676,7 @@
     } else if (panelKind === 'admin') {
       setText(title, 'Admin testing');
       AG.renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting,
+        unlockPreviewUpdate, lockPreviewUpdate,
         refresh: () => drawPanel(true), shop: () => navigate('shop'),
         inventory: () => { if (game.canVisitBase()) navigate('inventory'); } });
     } else if (panelKind === 'supplies') {
@@ -1508,6 +1756,13 @@
     open('pause');
   }
 
+  $('account-btn').addEventListener('click', () => {
+    if (!AG.updateUnlocked() || isFlight(game.state)) return;
+    accountError = accountNotice = '';
+    if (panelKind === 'account') dismiss();
+    else if (panelKind) navigate('account');
+    else open('account');
+  });
   $('pilot-profile').addEventListener('click', () => { if (AG.economyLive(game.now())) open('pilotProfile'); });
   $('launch').addEventListener('click', () => open('launchMode'));
   $('continue').addEventListener('click', () => { if (!reloading && game.continueRun()) resumeFlight(); });
@@ -1750,9 +2005,9 @@
     stopAdminRepeat(key);
     if (key === game.profile.bindings.laser) game.laserInput('release');
   });
-  window.addEventListener('pagehide', () => game.save());
+  window.addEventListener('pagehide', () => { game.save(); game.storage.flush(); });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') game.save();
+    if (document.visibilityState === 'hidden') { game.save(); game.storage.flush(); }
   });
   window.addEventListener('blur', () => {
     for (const key of adminRepeats.keys()) stopAdminRepeat(key);
@@ -1866,12 +2121,33 @@
   }
 
   AG.game = game;
+  AG.cloudAuth = cloudAuth;
+  cloudAuth.onChange(state => {
+    syncAccountButton(state);
+    if (panelKind === 'account' && !accountBusy && state.mode === 'account') drawPanel(true);
+  });
+  cloudAuth.onRemoteProfile(() => {
+    if (game.testing || isFlight(game.state)) {
+      pendingRemoteSync = true;
+      return;
+    }
+    applyProfileSwitch();
+    if (panelKind && panelKind !== 'account') drawPanel(true);
+  });
+  syncAccountButton();
   game.syncAlienCrafterPermits();
   if (AG.contentActive(game.now())) game.updateGiftProgress();
   $('brand-ship').append(AG.shipGraphic('scout'));
   refreshRecord();
   syncAudio();
-  if (!game.profile.tutorialSeen) {
+  const guestBrandNew = cloudAuth.getState().mode === 'guest' &&
+    game.profile.bestScore === 0 && game.profile.credits === 0 && game.profile.unlocked.length === 1;
+  let authChoice = '';
+  try { authChoice = localStorage.getItem('alien-shooter.auth-choice') ?? ''; } catch {}
+  if (AG.updateUnlocked() && guestBrandNew && !authChoice) {
+    returnFocus = $('launch');
+    open('account', false);
+  } else if (!game.profile.tutorialSeen) {
     returnFocus = $('launch');
     open('tutorial', false);
   }
