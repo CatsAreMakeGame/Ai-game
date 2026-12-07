@@ -1,14 +1,35 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedInAs(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+    match /gameOwners/{userId} {
+      allow get: if signedInAs(userId);
+    }
+    match /playerSessions/{userId} {
+      allow get: if signedInAs(userId);
+      allow create, update: if signedInAs(userId)
+        && request.resource.data.keys().hasOnly(['token', 'changedAt'])
+        && request.resource.data.token is string
+        && request.resource.data.token.matches('^[a-f0-9]{48}$')
+        && request.resource.data.changedAt == request.time;
+    }
     match /players/{userId} {
       function isOwner() {
         return request.auth != null && request.auth.uid == userId;
       }
+      function activeSession(save) {
+        let path = /databases/$(database)/documents/playerSessions/$(userId);
+        return exists(path)
+          ? save.sessionToken is string && save.sessionToken == get(path).data.token
+          : !('sessionToken' in save);
+      }
       function validSave() {
         let save = request.resource.data;
         return save.keys().hasAll(['username', 'usernameLower', 'profileJson', 'saveTimestamp', 'updatedAt'])
-          && save.keys().hasOnly(['username', 'usernameLower', 'profileJson', 'saveTimestamp', 'updatedAt'])
+          && save.keys().hasOnly(['username', 'usernameLower', 'profileJson', 'saveTimestamp', 'updatedAt', 'sessionToken'])
+          && activeSession(save)
           && save.username is string && save.username.matches('^[a-zA-Z0-9_-]{3,20}$')
           && save.usernameLower is string && save.usernameLower == save.username.lower()
           && save.profileJson is string && save.profileJson.size() > 0 && save.profileJson.size() <= 750000

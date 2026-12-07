@@ -454,5 +454,80 @@
     }
   }
 
-  AG.renderAdmin = renderAdmin;
+  function renderOwner({ body, game, button, element, dismiss, canUse }) {
+    const group = element('section', '', 'admin-group');
+    const status = element('p', '', 'admin-status');
+    status.setAttribute('role', 'status');
+    const picker = element('select');
+    const items = Object.keys(AG.ITEMS).filter(id => id !== 'fieldChest' && AG.itemAvailable(id, game.now()));
+    for (const id of items.sort((a, b) => AG.itemName(a).localeCompare(AG.itemName(b)))) {
+      const option = element('option', AG.itemName(id));
+      option.value = id;
+      picker.append(option);
+    }
+    const type = element('label', 'Item');
+    type.append(picker);
+    const quantity = element('label', 'Quantity');
+    const amount = element('input');
+    amount.type = 'number';
+    amount.min = '0';
+    amount.max = String(Number.MAX_SAFE_INTEGER);
+    amount.step = '1';
+    quantity.append(amount);
+    const balance = element('p', '', 'panel-note');
+    function updateCount() {
+      balance.textContent = 'Owned · ' + game.itemCount(picker.value).toLocaleString();
+    }
+    function updateItem(replace) {
+      const id = picker.value;
+      const count = Number(amount.value);
+      if (!canUse() || !game.canVisitBase() || !amount.value || !Number.isSafeInteger(count) || count < 0) return;
+      const owned = game.itemCount(id);
+      const next = replace ? count : owned + count;
+      if (!Number.isSafeInteger(next)) return;
+      if (AG.SHIPS[id] && next < Math.max(1, owned)) {
+        status.textContent = 'Ship copies can be added. Lowering their count would affect linked loadouts.';
+        return;
+      }
+      game.addItem(id, next - owned);
+      if (next) game.discoverItem(id, false);
+      game.save();
+      updateCount();
+      status.textContent = 'Updated ' + AG.itemName(id) + '.';
+    }
+    const inFlight = ['playing', 'intermission'].includes(game.state === 'paused' ? game.resumeState : game.state);
+    const actions = element('div', '', 'admin-actions');
+    actions.append(button('Give items', () => updateItem(false), { disabled: inFlight }),
+      button('Set owned quantity', () => updateItem(true), { disabled: inFlight }),
+      button('Spawn pickup', () => {
+        const count = Number(amount.value);
+        if (!canUse() || !game.run || !Number.isInteger(count) || count < 1 || count > 512) {
+          status.textContent = 'Enter 1–512 for a pickup.';
+          return;
+        }
+        const { x, y } = game.run.player;
+        const id = picker.value === 'alienChest' ? 'fieldChest' : picker.value;
+        game.dropItem(id, x, y - 90, count);
+        status.textContent = 'Pickup spawned. Collect it to add it to your account.';
+      }, { disabled: !inFlight }));
+    const level = element('p', '', 'panel-note');
+    const levelActions = element('div', '', 'admin-actions');
+    function changeLevel(step) {
+      if (!canUse() || !game.canVisitBase()) return;
+      game.profile.bestPilotLevel = Math.min(50, Math.max(1, game.profile.bestPilotLevel + step));
+      game.profile.pilotXp = 0;
+      game.save();
+      level.textContent = 'Pilot level ' + game.profile.bestPilotLevel;
+    }
+    level.textContent = 'Pilot level ' + game.profile.bestPilotLevel;
+    levelActions.append(button('Level down', () => changeLevel(-1), { disabled: inFlight }),
+      button('Level up', () => changeLevel(1), { disabled: inFlight }));
+    picker.addEventListener('change', updateCount);
+    updateCount();
+    group.append(element('p', 'Changes save to your signed-in account.', 'panel-note'),
+      type, quantity, balance, actions, level, levelActions, status);
+    body.append(group, button('Back', dismiss));
+  }
+
+  Object.assign(AG, { renderAdmin, renderOwner });
 })();

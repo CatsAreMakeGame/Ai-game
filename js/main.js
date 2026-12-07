@@ -709,7 +709,7 @@
   }
 
   function start() {
-    if (reloading) return;
+    if (reloading || game.state === 'switching') return;
     if (game.profile.mode === 'alienSiege' && !AG.siegeModeAvailable(game.now())) {
       open('launchMode');
       return;
@@ -774,7 +774,7 @@
       return;
     }
     if (kind === 'craft') { armory.grid.fill(''); armory.missing = []; armory.ingredient = ''; armory.ingredientScroll = 0; }
-    if ((armoryPanels.includes(kind) || kind === 'account' || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
+    if ((armoryPanels.includes(kind) || kind === 'account' || kind === 'owner' || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
       const parent = panelHistory.pop();
       resetPanelDraft();
       Object.assign(armory, { inventoryTab: parent.inventoryTab, shopTab: parent.shopTab, part: parent.part, ship: parent.ship, copy: parent.copy, relayItem: parent.relayItem });
@@ -1203,6 +1203,8 @@
   }
 
   function applyProfileSwitch() {
+    if (game.testing) game.leaveTesting();
+    game.testProfile = null;
     game.reloadProfile();
     game.syncAlienCrafterPermits();
     questPanelSignature = '';
@@ -1228,6 +1230,11 @@
     await cloudAuth.signOut();
     AG.lockUpdateGate();
     location.reload();
+  }
+
+  function canUseOwnerPanel() {
+    const { mode, owner } = cloudAuth.getState();
+    return mode === 'account' && owner && !game.testing && !game.run?.practice;
   }
 
   function renderAccountPanel(title) {
@@ -1286,6 +1293,7 @@
       return;
     }
 
+    if (state.syncStatus === 'replaced') card.append(element('p', 'A newer instance signed in to this account. This instance was signed out.', 'account-status'));
     const tabs = element('div', '', 'inventory-tabs');
     for (const [id, label] of [['signin', 'Sign in'], ['signup', 'Create account']]) {
       const tab = button(label, () => { accountTab = id; accountError = ''; accountNotice = ''; drawPanel(true); });
@@ -1599,7 +1607,8 @@
         button('Changelog', () => navigate('changelog')),
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
-      body.append(actions, element('p', 'Build 111 · ' + builtRevision, 'panel-note'));
+      if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
+      body.append(actions, element('p', 'Build 112 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {
@@ -1701,6 +1710,9 @@
         body.append(section);
       }
       body.append(status, button('Back', dismiss));
+    } else if (panelKind === 'owner' && canUseOwnerPanel()) {
+      setText(title, 'Owner Panel');
+      AG.renderOwner({ body, game, button, element, dismiss, canUse: canUseOwnerPanel });
     } else if (panelKind === 'admin') {
       setText(title, 'Admin testing');
       AG.renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting,
@@ -2152,9 +2164,25 @@
   AG.cloudAuth = cloudAuth;
   cloudAuth.onChange(state => {
     syncAccountButton(state);
+    if (state.syncStatus === 'replaced' && game.state !== 'switching') {
+      if (game.testing) game.leaveTesting();
+      game.releaseInput();
+      game.run = null;
+      game.state = 'switching';
+    }
     if (panelKind === 'account' && !accountBusy && state.mode === 'account') drawPanel(true);
   });
-  cloudAuth.onRemoteProfile(() => {
+  cloudAuth.onRemoteProfile(({ replaced } = {}) => {
+    if (replaced) {
+      pendingRemoteSync = false;
+      accountBusy = false;
+      accountError = accountNotice = '';
+      accountTab = 'signin';
+      applyProfileSwitch();
+      showHome();
+      open('account', false);
+      return;
+    }
     if (game.testing || isFlight(game.state)) {
       pendingRemoteSync = true;
       return;

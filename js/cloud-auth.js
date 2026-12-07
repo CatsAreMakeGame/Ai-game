@@ -28,6 +28,8 @@
     if (code === 'auth/invalid-credential' || code === 'auth/user-not-found' || code === 'auth/wrong-password') {
       return 'Invalid username or password.';
     }
+    if (code === 'game/session-replaced') return 'A newer instance took over. Sign in again to play here.';
+    if (code === 'auth/password-does-not-meet-requirements') return 'The password does not meet the game’s password policy.';
     if (code === 'auth/weak-password') return 'Password must be at least 6 characters.';
     if (code === 'auth/too-many-requests') return 'Too many attempts. Please wait a moment and try again.';
     if (code === 'auth/network-request-failed' || code === 'unavailable') {
@@ -40,6 +42,10 @@
   function createFirebaseProvider() {
     let app, auth, db, authApi, fsApi;
     const CDN = 'https://www.gstatic.com/firebasejs/11.6.1';
+    const sessionKey = 'alien-shooter.active-session.v1';
+    const sessionRef = uid => fsApi.doc(db, 'playerSessions', uid);
+    const replaced = () => Object.assign(new Error('Another instance took over.'), { code: 'game/session-replaced' });
+    let active = null;
 
     async function ensureLoaded() {
       if (auth && db) return;
@@ -49,13 +55,41 @@
         import(CDN + '/firebase-firestore.js')
       ]);
       app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(AG.FIREBASE_CONFIG);
-      auth = authMod.getAuth(app);
+      auth = authMod.initializeAuth(app, { persistence: authMod.browserSessionPersistence });
       db = fsMod.getFirestore(app);
       authApi = authMod;
       fsApi = fsMod;
     }
 
     return {
+      async connect(user, explicit) {
+        await ensureLoaded();
+        let previous;
+        try { previous = JSON.parse(sessionStorage.getItem(sessionKey)); } catch {}
+        if (!explicit && previous?.uid === user.uid && previous.revoked) throw replaced();
+        const token = Array.from(crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2, '0')).join('');
+        const ref = sessionRef(user.uid);
+        const resumedToken = await fsApi.runTransaction(db, async tx => {
+          const current = (await tx.get(ref)).data()?.token;
+          if (!explicit && previous?.uid === user.uid && previous.token && previous.token !== current) throw replaced();
+          tx.set(ref, { token, changedAt: fsApi.serverTimestamp() });
+          return !explicit && previous?.uid === user.uid && previous.token === current ? current : null;
+        });
+        active = { uid: user.uid, token };
+        try { sessionStorage.setItem(sessionKey, JSON.stringify(active)); } catch {}
+        const owner = Boolean((await fsApi.getDocFromServer(fsApi.doc(db, 'gameOwners', user.uid)).catch(() => null))?.exists());
+        return { owner, namespace: accountNamespace(user.uid) + '.' + token,
+          prior: resumedToken ? accountNamespace(user.uid) + '.' + resumedToken : null };
+      },
+      watchSession(uid, onReplaced) {
+        const token = active?.token;
+        return fsApi.onSnapshot(sessionRef(uid), { includeMetadataChanges: true }, snap => {
+          if (snap.metadata.fromCache || snap.metadata.hasPendingWrites || active?.token !== token || snap.data()?.token === token) return;
+          active = null;
+          try { sessionStorage.setItem(sessionKey, JSON.stringify({ uid, revoked: true })); } catch {}
+          onReplaced();
+        });
+      },
       async init() {
         await ensureLoaded();
         const user = await new Promise(resolve => {
@@ -90,21 +124,26 @@
       },
       async signOut() {
         await ensureLoaded();
+        active = null;
+        try { sessionStorage.removeItem(sessionKey); } catch {}
         await authApi.signOut(auth);
       },
       async readDoc(uid) {
         await ensureLoaded();
-        const snap = await fsApi.getDoc(fsApi.doc(db, 'players', uid));
+        const snap = await fsApi.getDocFromServer(fsApi.doc(db, 'players', uid));
         return snap.exists() ? snap.data() : null;
       },
       async writeDoc(uid, payload) {
         await ensureLoaded();
         const ref = fsApi.doc(db, 'players', uid);
+        const token = active?.uid === uid ? active.token : null;
+        if (!token) throw replaced();
         return fsApi.runTransaction(db, async tx => {
+          if ((await tx.get(sessionRef(uid))).data()?.token !== token) throw replaced();
           const existing = (await tx.get(ref)).data();
           const previous = existing?.saveTimestamp ?? -1;
           if (previous >= payload.saveTimestamp) return existing?.profileJson === payload.profileJson;
-          tx.set(ref, { ...payload, updatedAt: fsApi.serverTimestamp() });
+          tx.set(ref, { ...payload, sessionToken: token, updatedAt: fsApi.serverTimestamp() });
           return true;
         });
       },
@@ -114,7 +153,7 @@
         ensureLoaded().then(() => {
           if (closed) return;
           unsub = fsApi.onSnapshot(fsApi.doc(db, 'players', uid), snap => {
-            if (!closed && snap.exists() && !snap.metadata.hasPendingWrites) onDoc(snap.data());
+            if (!closed && snap.exists() && !snap.metadata.hasPendingWrites && snap.data().sessionToken === active?.token) onDoc(snap.data());
           }, () => {});
         }).catch(() => {});
         return () => {
@@ -482,9 +521,13 @@
     const remoteListeners = new Set();
     let syncInFlight = null;
     let stopAutoSyncFn = null;
+    let connection = null;
+    let evicting = false;
+    const namespaceFor = uid => connection?.namespace ?? accountNamespace(uid);
 
     const state = {
       mode: 'guest',
+      owner: false,
       uid: null,
       username: '',
       syncStatus: 'local',
@@ -524,6 +567,16 @@
       }
     }
 
+    function evictSession() {
+      if (evicting || state.mode !== 'account') return;
+      evicting = true;
+      stopAutoSync();
+      storage.setCloudSync(null);
+      connection = null;
+      setState({ mode: 'guest', uid: null, owner: false, username: '', syncStatus: 'replaced', lastSyncedAt: 0 });
+      storage.switchNamespace(GUEST_NAMESPACE).then(() => emitRemote({ replaced: true })).finally(() => { evicting = false; });
+    }
+
     function attachCloudWriter(uid, username) {
       storage.setCloudSync(async (profileJson, saveTimestamp) => {
         if (!provider || state.mode !== 'account' || state.uid !== uid) return false;
@@ -542,8 +595,9 @@
           }
           setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
           return true;
-        } catch {
-          setState({ syncStatus: 'offline' });
+        } catch (error) {
+          if (error.code === 'game/session-replaced') evictSession();
+          else if (state.uid === uid) setState({ syncStatus: 'offline' });
           return false;
         }
       });
@@ -554,7 +608,7 @@
       const cloudTs = cloudDoc.saveTimestamp ?? 0;
       const localTs = storage.getTimestamp();
       if (cloudTs <= localTs || storage.hasPendingCloudSync?.()) return false;
-      await storage.switchNamespace(accountNamespace(state.uid), {
+      await storage.switchNamespace(namespaceFor(state.uid), {
         data: cloudDoc.profileJson,
         timestamp: cloudTs
       });
@@ -569,14 +623,17 @@
       try {
         const flushed = await storage.flush();
         if (!flushed) {
-          if (state.syncStatus !== 'conflict') setState({ syncStatus: 'offline' });
+          if (state.mode === 'account' && state.syncStatus !== 'conflict') setState({ syncStatus: 'offline' });
           return { ok: false, pulled: false };
         }
-        const cloudDoc = await provider.readDoc(state.uid);
+        if (state.mode !== 'account') return { ok: false, pulled: false };
+        const uid = state.uid;
+        const cloudDoc = await provider.readDoc(uid);
+        if (state.uid !== uid) return { ok: false, pulled: false };
         const cloudTs = cloudDoc?.profileJson ? (cloudDoc.saveTimestamp ?? 0) : -1;
         const localTs = storage.getTimestamp();
         if (cloudDoc?.profileJson && cloudTs > localTs && !storage.hasPendingCloudSync?.()) {
-          await storage.switchNamespace(accountNamespace(state.uid), {
+          await storage.switchNamespace(namespaceFor(state.uid), {
             data: cloudDoc.profileJson,
             timestamp: cloudTs
           });
@@ -598,8 +655,9 @@
         }
         setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
         return { ok: true, pulled: false };
-      } catch {
-        setState({ syncStatus: 'offline' });
+      } catch (error) {
+        if (error.code === 'game/session-replaced') evictSession();
+        else if (state.mode === 'account') setState({ syncStatus: 'offline' });
         return { ok: false, pulled: false };
       }
     }
@@ -615,6 +673,7 @@
     function startAutoSync(uid) {
       stopAutoSync();
       const cleanups = [];
+      if (provider.watchSession) cleanups.push(provider.watchSession(uid, evictSession));
       if (typeof provider?.subscribeDoc === 'function') {
         try {
           const unsub = provider.subscribeDoc(uid, doc => {
@@ -654,9 +713,10 @@
       };
     }
 
-    async function reconcileAndAttach(user, fallbackUsername) {
+    async function reconcileAndAttach(user, fallbackUsername, explicit = false) {
+      connection = await provider.connect?.(user, explicit) ?? null;
       const username = user.displayName || fallbackUsername || 'Pilot';
-      const nsKey = accountNamespace(user.uid);
+      const nsKey = namespaceFor(user.uid);
       let cloudDoc = null;
       let offline = false;
       try {
@@ -664,16 +724,20 @@
       } catch {
         offline = true;
       }
+      if (offline && provider.connect) throw Object.assign(new Error('Could not load cloud save.'), { code: 'unavailable' });
       const resolvedName = cloudDoc?.username || username;
-      const cloudSeed = cloudDoc?.profileJson
+      let cloudSeed = cloudDoc?.profileJson
         ? { data: cloudDoc.profileJson, timestamp: cloudDoc.saveTimestamp ?? 0 }
         : null;
+      const resume = connection?.prior ? await storage.readNamespace(connection.prior) : null;
+      const pending = resume && resume.timestamp > (cloudSeed?.timestamp ?? -1) ? resume : null;
+      if (pending) cloudSeed = pending;
       const prevTs = storage.getTimestamp();
       const prevNs = storage.getNamespace();
       const res = await storage.switchNamespace(nsKey, cloudSeed);
       attachCloudWriter(user.uid, resolvedName);
-      if (res.localNewer && res.data && !offline) {
-        setState({ mode: 'account', uid: user.uid, username: resolvedName, syncStatus: 'syncing' });
+      if ((res.localNewer || pending) && res.data && !offline) {
+        setState({ mode: 'account', uid: user.uid, owner: Boolean(connection?.owner), username: resolvedName, syncStatus: 'syncing' });
         try {
           const written = await provider.writeDoc(user.uid, {
             username: resolvedName,
@@ -690,6 +754,7 @@
         setState({
           mode: 'account',
           uid: user.uid,
+          owner: Boolean(connection?.owner),
           username: resolvedName,
           syncStatus: offline ? 'offline' : 'synced',
           lastSyncedAt: cloudDoc?.profileJson && !offline ? Date.now() : 0
@@ -739,9 +804,9 @@
           await storage.switchNamespace(GUEST_NAMESPACE);
           setState({ mode: 'guest', uid: null, username: '', syncStatus: 'local', ready: true });
           return { loadedCloudProfile: false, state: this.getState() };
-        } catch {
+        } catch (error) {
           stopAutoSync();
-          setState({ mode: 'guest', syncStatus: 'offline', ready: true });
+          setState({ mode: 'guest', uid: null, owner: false, syncStatus: error.code === 'game/session-replaced' ? 'replaced' : 'offline', ready: true });
           return { loadedCloudProfile: false, state: this.getState() };
         }
       },
@@ -770,13 +835,14 @@
             }
           }
           const user = await provider.signUp(usernameToEmail(cleanUsername), pCheck.value, cleanUsername);
+          connection = await provider.connect?.(user, true) ?? null;
           const seedPayload = localSeed?.data
             ? { data: localSeed.data, timestamp: Math.max(localSeed.timestamp || 0, Date.now()) }
             : { data: JSON.stringify(AG.readProfile(null)), timestamp: Date.now() };
-          const nsKey = accountNamespace(user.uid);
+          const nsKey = namespaceFor(user.uid);
           await storage.switchNamespace(nsKey, seedPayload);
           attachCloudWriter(user.uid, cleanUsername);
-          setState({ mode: 'account', uid: user.uid, username: cleanUsername, syncStatus: 'syncing' });
+          setState({ mode: 'account', uid: user.uid, owner: Boolean(connection?.owner), username: cleanUsername, syncStatus: 'syncing' });
           const seedData = storage.getRawSave() || seedPayload.data;
           storage.setItem(GUEST_NAMESPACE, seedData);
           const saved = await storage.flush();
@@ -801,7 +867,7 @@
           provider ??= providerFactory();
           await storage.flush();
           const user = await provider.signIn(usernameToEmail(cleanUsername), String(passwordInput));
-          await reconcileAndAttach(user, cleanUsername);
+          await reconcileAndAttach(user, cleanUsername, true);
           return { ok: true, state: this.getState() };
         } catch (err) {
           return { ok: false, error: friendlyAuthError(err) };
@@ -820,7 +886,8 @@
           if (provider) await provider.signOut();
         } catch {}
         await storage.switchNamespace(GUEST_NAMESPACE);
-        setState({ mode: 'guest', uid: null, username: '', syncStatus: 'local', lastSyncedAt: 0 });
+        connection = null;
+        setState({ mode: 'guest', uid: null, owner: false, username: '', syncStatus: 'local', lastSyncedAt: 0 });
         return { ok: true, state: this.getState() };
       },
 

@@ -66,7 +66,7 @@
     }
 
     save() {
-      if (this.testing || this.run?.practice) return;
+      if (this.testing || this.run?.practice || this.state === 'switching') return;
       if (this.state === 'intermission' || (this.state === 'paused' && this.resumeState === 'intermission')) this.checkpoint();
       try {
         const key = 'alien-shooter.profile.v1';
