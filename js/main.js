@@ -1247,6 +1247,7 @@
       card.append(element('p', state.providerKind === 'browser-test'
         ? 'Changes auto-sync continuously to the built-in browser store across reloads and tabs. Add Firebase keys in js/cloud-config.js for cross-device sync.'
         : 'All ships, upgrades, currencies, quests, and checkpoints auto-sync continuously.', 'panel-note'));
+      if (state.syncStatus === 'conflict') card.append(element('p', 'A newer cloud save exists. Your progress is still saved in this browser.', 'panel-note'));
       if (accountNotice) card.append(element('p', accountNotice, 'account-status'));
       if (accountError) card.append(element('p', accountError, 'account-status is-error'));
       const actions = element('div', '', 'home-actions');
@@ -1265,7 +1266,7 @@
               accountNotice = 'Cloud save is up to date.';
             }
           } else {
-            accountError = 'Unable to reach cloud save server right now.';
+            accountError = cloudAuth.getState().syncStatus === 'conflict' ? 'Cloud save is newer. Local progress was kept.' : 'Unable to reach the save server right now.';
           }
           drawPanel(true);
         }, { primary: true, disabled: accountBusy }),
@@ -1330,12 +1331,12 @@
 
       const hasGuestProgress = game.profile.credits > 0 || game.profile.gems > 0 ||
         game.profile.bestScore > 0 || game.profile.unlocked.length > 1 || game.profile.bestPilotLevel > 1;
-      if (hasGuestProgress) {
+      if (hasGuestProgress || state.providerKind === 'firebase') {
         const checkLabel = element('label', '', 'account-checkbox');
         migrateCheck = element('input');
         migrateCheck.type = 'checkbox';
         migrateCheck.checked = true;
-        checkLabel.append(migrateCheck, element('span', 'Keep & upload my current Guest progress to this account'));
+        checkLabel.append(migrateCheck, element('span', state.providerKind === 'firebase' ? 'Keep matching preview-account progress or my Guest progress' : 'Keep & upload my current Guest progress to this account'));
         form.append(checkLabel);
       }
     }
@@ -1374,7 +1375,8 @@
       }
       try { localStorage.setItem('alien-shooter.auth-choice', 'account'); } catch {}
       applyProfileSwitch();
-      accountNotice = accountTab === 'signup' ? 'Account created and synced.' : 'Signed in. Cloud save loaded.';
+      const synced = res.state.syncStatus === 'synced';
+      accountNotice = synced ? 'Signed in. Save synced.' : 'Signed in. Progress is saved locally while syncing retries.';
       drawPanel(true);
     });
 

@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /players/{userId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      function validSave() {
+        let save = request.resource.data;
+        return save.keys().hasAll(['username', 'usernameLower', 'profileJson', 'saveTimestamp', 'updatedAt'])
+          && save.keys().hasOnly(['username', 'usernameLower', 'profileJson', 'saveTimestamp', 'updatedAt'])
+          && save.username is string && save.username.matches('^[a-zA-Z0-9_-]{3,20}$')
+          && save.usernameLower is string && save.usernameLower == save.username.lower()
+          && save.profileJson is string && save.profileJson.size() > 0 && save.profileJson.size() <= 750000
+          && save.saveTimestamp is int && save.saveTimestamp >= 0
+          && save.updatedAt == request.time;
+      }
+      allow get: if isOwner();
+      allow create: if isOwner() && validSave();
+      allow update: if isOwner() && validSave() && request.resource.data.saveTimestamp > resource.data.saveTimestamp;
+    }
+  }
+}

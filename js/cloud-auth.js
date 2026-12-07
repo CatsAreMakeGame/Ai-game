@@ -33,7 +33,8 @@
     if (code === 'auth/network-request-failed' || code === 'unavailable') {
       return 'Network error. Check your internet connection.';
     }
-    return err?.message || 'Unable to complete request.';
+    if (code === 'permission-denied') return 'Firebase denied access to this save. Check the Firestore rules.';
+    return 'Unable to complete the account request.';
   }
 
   function createFirebaseProvider() {
@@ -77,7 +78,9 @@
       async signUp(email, password, displayName) {
         await ensureLoaded();
         const cred = await authApi.createUserWithEmailAndPassword(auth, email, password);
-        if (displayName) await authApi.updateProfile(cred.user, { displayName });
+        if (displayName) {
+          try { await authApi.updateProfile(cred.user, { displayName }); } catch {}
+        }
         return { uid: cred.user.uid, displayName: displayName || cred.user.email?.split('@')[0] || 'Pilot' };
       },
       async signIn(email, password) {
@@ -96,10 +99,14 @@
       },
       async writeDoc(uid, payload) {
         await ensureLoaded();
-        await fsApi.setDoc(fsApi.doc(db, 'players', uid), {
-          ...payload,
-          updatedAt: Date.now()
-        }, { merge: true });
+        const ref = fsApi.doc(db, 'players', uid);
+        return fsApi.runTransaction(db, async tx => {
+          const existing = (await tx.get(ref)).data();
+          const previous = existing?.saveTimestamp ?? -1;
+          if (previous >= payload.saveTimestamp) return existing?.profileJson === payload.profileJson;
+          tx.set(ref, { ...payload, updatedAt: fsApi.serverTimestamp() });
+          return true;
+        });
       },
       subscribeDoc(uid, onDoc) {
         let closed = false;
@@ -107,7 +114,7 @@
         ensureLoaded().then(() => {
           if (closed) return;
           unsub = fsApi.onSnapshot(fsApi.doc(db, 'players', uid), snap => {
-            if (!closed && snap.exists()) onDoc(snap.data());
+            if (!closed && snap.exists() && !snap.metadata.hasPendingWrites) onDoc(snap.data());
           }, () => {});
         }).catch(() => {});
         return () => {
@@ -215,7 +222,7 @@
     };
   }
 
-  function createBrowserStoreProvider() {
+  function createBrowserStoreProvider(migrationOnly = false) {
     const STORE_LS_KEY = 'alien-shooter.preview-cloud-store.v1';
     const STORE_DB_NAME = 'alien-shooter.preview-cloud-db';
     const STORE_OBJ_STORE = 'kv';
@@ -345,10 +352,17 @@
 
     let channel = null;
     try {
-      if (typeof BroadcastChannel === 'function') channel = new BroadcastChannel(CHANNEL_NAME);
+      if (!migrationOnly && typeof BroadcastChannel === 'function') channel = new BroadcastChannel(CHANNEL_NAME);
     } catch {}
 
     return {
+      async readPreviewSave(username, password) {
+        const store = await ensureHydrated();
+        const uid = store.usernames[username.toLowerCase()];
+        const user = uid ? store.users[uid] : null;
+        if (!user || await hashPassword(password, user.salt) !== user.hash) return null;
+        return { uid, doc: store.players[uid] ?? null };
+      },
       async init() {
         const store = await ensureHydrated();
         const token = store.activeToken;
@@ -515,12 +529,17 @@
         if (!provider || state.mode !== 'account' || state.uid !== uid) return false;
         setState({ syncStatus: 'syncing' });
         try {
-          await provider.writeDoc(uid, {
+          const written = await provider.writeDoc(uid, {
             username,
             usernameLower: username.toLowerCase(),
             profileJson,
             saveTimestamp
           });
+          if (state.uid !== uid) return false;
+          if (written === false) {
+            setState({ syncStatus: 'conflict' });
+            return false;
+          }
           setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
           return true;
         } catch {
@@ -550,7 +569,7 @@
       try {
         const flushed = await storage.flush();
         if (!flushed) {
-          setState({ syncStatus: 'offline' });
+          if (state.syncStatus !== 'conflict') setState({ syncStatus: 'offline' });
           return { ok: false, pulled: false };
         }
         const cloudDoc = await provider.readDoc(state.uid);
@@ -566,12 +585,16 @@
           return { ok: true, pulled: true };
         }
         if (storage.getRawSave() && localTs > cloudTs) {
-          await provider.writeDoc(state.uid, {
+          const written = await provider.writeDoc(state.uid, {
             username: state.username,
             usernameLower: state.username.toLowerCase(),
             profileJson: storage.getRawSave(),
             saveTimestamp: localTs
           });
+          if (written === false) {
+            setState({ syncStatus: 'conflict' });
+            return { ok: false, pulled: false };
+          }
         }
         setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
         return { ok: true, pulled: false };
@@ -600,7 +623,7 @@
           if (typeof unsub === 'function') cleanups.push(unsub);
         } catch {}
       }
-      const intervalMs = options.syncIntervalMs ?? 15000;
+      const intervalMs = options.syncIntervalMs ?? (AG.firebaseConfigured?.() ? 0 : 15000);
       if (intervalMs > 0 && typeof setInterval === 'function') {
         const timer = setInterval(() => {
           syncNow({ silent: true });
@@ -652,13 +675,14 @@
       if (res.localNewer && res.data && !offline) {
         setState({ mode: 'account', uid: user.uid, username: resolvedName, syncStatus: 'syncing' });
         try {
-          await provider.writeDoc(user.uid, {
+          const written = await provider.writeDoc(user.uid, {
             username: resolvedName,
             usernameLower: resolvedName.toLowerCase(),
             profileJson: res.data,
             saveTimestamp: res.timestamp
           });
-          setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
+          if (written === false) setState({ syncStatus: 'conflict' });
+          else setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
         } catch {
           setState({ syncStatus: 'offline' });
         }
@@ -734,22 +758,29 @@
         try {
           provider ??= providerFactory();
           await storage.flush();
-          const guestSeed = migrateGuest ? await storage.readNamespace(GUEST_NAMESPACE) : null;
+          let localSeed = migrateGuest ? await storage.readNamespace(GUEST_NAMESPACE) : null;
+          if (migrateGuest && !options.provider && AG.firebaseConfigured?.()) {
+            const preview = await createBrowserStoreProvider(true).readPreviewSave(cleanUsername, pCheck.value);
+            if (preview) {
+              const saved = await storage.readNamespace(accountNamespace(preview.uid));
+              const doc = preview.doc;
+              localSeed = doc?.profileJson && (!saved || (doc.saveTimestamp ?? 0) > saved.timestamp)
+                ? { data: doc.profileJson, timestamp: doc.saveTimestamp ?? 0 }
+                : saved ?? localSeed;
+            }
+          }
           const user = await provider.signUp(usernameToEmail(cleanUsername), pCheck.value, cleanUsername);
-          const seedPayload = guestSeed?.data
-            ? { data: guestSeed.data, timestamp: Math.max(guestSeed.timestamp || 0, Date.now()) }
+          const seedPayload = localSeed?.data
+            ? { data: localSeed.data, timestamp: Math.max(localSeed.timestamp || 0, Date.now()) }
             : { data: JSON.stringify(AG.readProfile(null)), timestamp: Date.now() };
           const nsKey = accountNamespace(user.uid);
           await storage.switchNamespace(nsKey, seedPayload);
           attachCloudWriter(user.uid, cleanUsername);
           setState({ mode: 'account', uid: user.uid, username: cleanUsername, syncStatus: 'syncing' });
-          await provider.writeDoc(user.uid, {
-            username: cleanUsername,
-            usernameLower: cleanUsername.toLowerCase(),
-            profileJson: storage.getRawSave() || seedPayload.data,
-            saveTimestamp: storage.getTimestamp() || seedPayload.timestamp
-          });
-          setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
+          const seedData = storage.getRawSave() || seedPayload.data;
+          storage.setItem(GUEST_NAMESPACE, seedData);
+          const saved = await storage.flush();
+          if (!saved && state.syncStatus !== 'conflict') setState({ syncStatus: 'offline' });
           startAutoSync(user.uid);
           return { ok: true, state: this.getState() };
         } catch (err) {

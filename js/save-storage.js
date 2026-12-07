@@ -121,6 +121,7 @@
     let cloudPendingTs = 0;
     let cloudInFlight = null;
     let cloudRetryDelay = 0;
+    let cloudGeneration = 0;
 
     function queueDatabase(nsKey, data, version) {
       queued = { nsKey, data, version };
@@ -139,8 +140,11 @@
 
     function triggerCloudSync(immediate = false) {
       if (!cloudSync || !cloudPendingData) return cloudInFlight ?? Promise.resolve(true);
+      if (cloudTimer && !immediate) return Promise.resolve(true);
       if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; }
+      const generation = cloudGeneration;
       const run = async () => {
+        if (generation !== cloudGeneration) return true;
         const data = cloudPendingData;
         const ts = cloudPendingTs;
         cloudPendingData = null;
@@ -151,6 +155,7 @@
         } catch {
           ok = false;
         }
+        if (generation !== cloudGeneration) return true;
         if (ok) {
           cloudRetryDelay = 0;
           if (cloudPendingData && cloudSync && !cloudTimer) {
@@ -171,16 +176,18 @@
         }
         return ok;
       };
-      if (immediate) {
-        const prev = cloudInFlight ?? Promise.resolve(true);
-        cloudInFlight = prev.then(() => run()).finally(() => { cloudInFlight = null; });
-        return cloudInFlight;
-      }
+      const enqueue = () => {
+        const pending = (cloudInFlight ?? Promise.resolve(true)).then(run).finally(() => {
+          if (cloudInFlight === pending) cloudInFlight = null;
+        });
+        cloudInFlight = pending;
+        return pending;
+      };
+      if (immediate) return enqueue();
       cloudTimer = setTimeout(() => {
         cloudTimer = null;
-        const prev = cloudInFlight ?? Promise.resolve(true);
-        cloudInFlight = prev.then(() => run()).finally(() => { cloudInFlight = null; });
-      }, 400);
+        enqueue();
+      }, 1000);
       return Promise.resolve(true);
     }
 
@@ -238,8 +245,9 @@
 
     async function flush() {
       const dbOk = writing ? await limitWait(writing) : true;
+      const localOk = dbOk || (saved !== null && readLocal(activeKey) === saved);
       const cloudOk = await limitWait(triggerCloudSync(true), 4000);
-      return dbOk && cloudOk;
+      return localOk && cloudOk;
     }
 
     return {
@@ -257,12 +265,15 @@
       async switchNamespace(nsKey, cloudSeed = null) {
         if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; }
         await flush();
+        cloudGeneration++;
+        if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; }
         cloudPendingData = null;
         cloudPendingTs = 0;
         cloudRetryDelay = 0;
         return loadIntoActive(nsKey, cloudSeed);
       },
       setCloudSync(fn) {
+        cloudGeneration++;
         if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; }
         cloudPendingData = null;
         cloudPendingTs = 0;
