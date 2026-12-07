@@ -14,27 +14,27 @@ window.AG = (() => {
   const RARITIES = { common: '#d5d9df', rare: '#75df95', epic: '#bc80d6', legendary: '#ffbf51', mythical: '#ff626b', godly: '#8872ff', exclusive: '#58eee2' };
   // Hull, speed, shot interval, damage, engine mounts, silhouette, accent, rarity, price.
   const shipRows = {
-    scout: ['Scout', 100, 445, .28, 1, 1, 'dart', '#d5fa74', 'common', 0],
-    falcon: ['Falcon', 85, 520, .23, 1, 2, 'swept', '#7ed6fb', 'rare', 400],
-    bastion: ['Bastion', 155, 350, .32, 2, 2, 'block', '#ffd080', 'rare', 650],
-    wraith: ['Wraith', 90, 575, .21, 1, 1, 'split', '#bb8cff', 'rare', 850],
-    tempest: ['Tempest', 110, 480, .24, 2, 2, 'crescent', '#73f2b0', 'epic', 1250],
-    solaris: ['Solaris', 125, 470, .25, 3, 3, 'delta', '#ff9474', 'epic', 1750],
-    leviathan: ['Leviathan', 180, 370, .3, 4, 3, 'hex', '#ffbe68', 'legendary', 2600],
-    aurora: ['Aurora', 160, 575, .19, 4, 3, 'arrow', '#83fff3', 'legendary', 3300],
-    comet: ['Comet', 100, 605, .21, 1, 2, 'needle', '#6edaff', 'rare', null],
-    eclipse: ['Eclipse', 138, 525, .22, 3, 2, 'fang', '#e0a1ff', 'epic', null],
-    singularity: ['Singularity', 165, 560, .19, 4, 3, 'star', '#ff81bf', 'mythical', null],
-    zenith: ['Zenith', 153, 590, .195, 4, 3, 'zenith', '#f9c383', 'legendary', null],
-    enemyGrunt: ['Grunt', 105, 430, .27, 1, 1, 'enemyGrunt', '#a4e991', 'common', null],
-    enemyShooter: ['Shooter', 117, 455, .22, 2, 2, 'enemyShooter', '#c99dff', 'rare', null],
-    enemyDiver: ['Diver', 112, 615, .21, 2, 2, 'enemyDiver', '#ff927c', 'epic', null],
-    enemyTank: ['Tank', 195, 390, .27, 4, 3, 'enemyTank', '#fbd575', 'epic', null],
-    enemySmokeNinja: ['Smoke Ninja', 166, 570, .19, 4, 3, 'enemySmokeNinja', '#cbb4e5', 'legendary', null],
-    santa: ['Santa', 172, 590, .205, 4, 3, 'santa', '#e95f61', 'mythical', null],
-    snowman: ['Snowman', 145, 600, .22, 4, 3, 'snowman', '#d9f7ff', 'godly', null],
-    ufo: ['UFO', 100, 400, .27, 2, 2, 'ufo', '#a9fb80', 'legendary', null],
-    supernova: ['Supernova', 205, 630, .17, 5, 3, 'supernova', '#b99aff', 'godly', null]
+    scout: ['Scout', 100, 450, .28, 1, 1, 'dart', '#d5fa74', 'common', 0],
+    falcon: ['Falcon', 105, 530, .22, 1.5, 2, 'swept', '#7ed6fb', 'rare', 450],
+    bastion: ['Bastion', 175, 380, .30, 2.5, 2, 'block', '#ffd080', 'rare', 750],
+    wraith: ['Wraith', 115, 585, .20, 2, 2, 'split', '#bb8cff', 'rare', 1050],
+    tempest: ['Tempest', 140, 515, .22, 3, 2, 'crescent', '#73f2b0', 'epic', 1800],
+    solaris: ['Solaris', 160, 490, .23, 3.5, 3, 'delta', '#ff9474', 'epic', 2600],
+    leviathan: ['Leviathan', 250, 420, .26, 5.5, 3, 'hex', '#ffbe68', 'legendary', 4200],
+    aurora: ['Aurora', 185, 585, .19, 4.5, 3, 'arrow', '#83fff3', 'legendary', 5500],
+    comet: ['Comet', 120, 615, .20, 2, 2, 'needle', '#6edaff', 'rare', null],
+    eclipse: ['Eclipse', 155, 555, .20, 3.5, 3, 'fang', '#e0a1ff', 'epic', null],
+    singularity: ['Singularity', 210, 595, .18, 5, 3, 'star', '#ff81bf', 'mythical', null],
+    zenith: ['Zenith', 190, 605, .18, 4.5, 3, 'zenith', '#f9c383', 'legendary', null],
+    enemyGrunt: ['Grunt', 110, 440, .26, 1, 1, 'enemyGrunt', '#a4e991', 'common', null],
+    enemyShooter: ['Shooter', 130, 475, .21, 2, 2, 'enemyShooter', '#c99dff', 'rare', null],
+    enemyDiver: ['Diver', 135, 625, .19, 3, 2, 'enemyDiver', '#ff927c', 'epic', null],
+    enemyTank: ['Tank', 220, 410, .26, 4.5, 3, 'enemyTank', '#fbd575', 'epic', null],
+    enemySmokeNinja: ['Smoke Ninja', 195, 590, .185, 4.5, 3, 'enemySmokeNinja', '#cbb4e5', 'legendary', null],
+    santa: ['Santa', 215, 605, .185, 5, 3, 'santa', '#e95f61', 'mythical', null],
+    snowman: ['Snowman', 220, 610, .185, 5.5, 3, 'snowman', '#d9f7ff', 'godly', null],
+    ufo: ['UFO', 185, 550, .20, 4.5, 3, 'ufo', '#a9fb80', 'legendary', null],
+    supernova: ['Supernova', 245, 635, .165, 6, 3, 'supernova', '#b99aff', 'godly', null]
   };
   const SHIPS = Object.fromEntries(Object.entries(shipRows).map(([id, row]) => {
     const [name, hull, originalSpeed, delay, damage, engines, frame, color, rarity, price] = row;
@@ -44,20 +44,20 @@ window.AG = (() => {
   }));
   SHIPS.ufo.specialAbilityCount = 4;
   Object.assign(SHIPS.supernova, {
-    gemPrice: 100,
-    ability: { name: 'Nova Aegis', interval: 24, capacity: 50 }
+    gemPrice: 200,
+    ability: { name: 'Nova Aegis', interval: 20, startInterval: 12, capacity: 50 }
   });
-  SHIPS.santa.sleigh = { name: 'Sleigh Ride', energy: 50, duration: 10, damage: 80 };
-  SHIPS.singularity.barrage = { name: 'Singularity Barrage', energy: 115, shots: 960, duration: 8, sweepPasses: 6, arcDegrees: 120, damageScale: 1.25 };
+  SHIPS.santa.sleigh = { name: 'Sleigh Ride', energy: 50, duration: 10, damage: 80, damageScale: 12 };
+  SHIPS.singularity.barrage = { name: 'Singularity Barrage', energy: 100, shots: 960, duration: 8, sweepPasses: 6, arcDegrees: 120, damageScale: 1.35 };
   const aegisCapacity = ship => contentActive() ? ship.hull * 1.5 : ship.ability?.capacity ?? 0;
   for (const id of ['enemyGrunt', 'enemyShooter', 'enemyDiver', 'enemyTank', 'enemySmokeNinja']) SHIPS[id].enemyFrame = true;
   const BOSSES = {
-    boss: { name: 'Mothership', hp: 95, size: 49, color: '#ff7894', score: 600, tier: 0, shots: 5, spread: .18, cadence: 2.2 },
-    prism: { name: 'Prism Carrier', hp: 145, size: 44, color: '#bf8cff', score: 850, tier: 1, shots: 3, spread: .15, cadence: 1.8 },
-    dread: { name: 'Iron Dreadnought', hp: 205, size: 53, color: '#ffc26e', score: 1150, tier: 2, shots: 8, spread: .22, cadence: 2.7 },
-    phantom: { name: 'Phantom Ark', hp: 255, size: 46, color: '#6ef6d9', score: 1500, tier: 3, shots: 4, spread: .1, cadence: 1.6 },
-    nexus: { name: 'Nexus Overlord', hp: 350, size: 57, color: '#fa83d9', score: 2100, tier: 4, shots: 9, spread: .27, cadence: 2.45 },
-    alienKing: { name: 'The Alien King', hp: 5000, size: 61, color: '#a7f964', score: 2800, tier: 5, shots: 5, spread: .19, cadence: 2.9 }
+    boss: { name: 'Mothership', hp: 110, size: 49, color: '#ff7894', score: 600, tier: 0, shots: 5, spread: .18, cadence: 2.2 },
+    prism: { name: 'Prism Carrier', hp: 190, size: 44, color: '#bf8cff', score: 850, tier: 1, shots: 3, spread: .15, cadence: 1.8 },
+    dread: { name: 'Iron Dreadnought', hp: 280, size: 53, color: '#ffc26e', score: 1150, tier: 2, shots: 8, spread: .22, cadence: 2.7 },
+    phantom: { name: 'Phantom Ark', hp: 360, size: 46, color: '#6ef6d9', score: 1500, tier: 3, shots: 4, spread: .1, cadence: 1.6 },
+    nexus: { name: 'Nexus Overlord', hp: 500, size: 57, color: '#fa83d9', score: 2100, tier: 4, shots: 9, spread: .27, cadence: 2.45 },
+    alienKing: { name: 'The Alien King', hp: 4200, size: 61, color: '#a7f964', score: 2800, tier: 5, shots: 5, spread: .19, cadence: 2.9 }
   };
   function bossLineup(wave, mode) {
     if (wave % 10) return [];
@@ -73,10 +73,10 @@ window.AG = (() => {
     shooter: { hp: 3, size: 21, unlock: 3, speed: 0.72, color: '#c99dff', score: 28 },
     diver: { hp: 2, size: 17, unlock: 5, speed: 1.55, color: '#ff927c', score: 18 },
     tank: { hp: 7, size: 27, unlock: 8, speed: 0.52, color: '#fbd575', score: 55 },
-    smokeNinja: { name: 'Smoke Ninja', hp: 28, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
+    smokeNinja: { name: 'Smoke Ninja', hp: 24, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-11-30-snowman-claim-all-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-12-07-full-rebalance-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -90,12 +90,6 @@ window.AG = (() => {
   const economyLive = now => updateLive('pilotEconomy', now);
   const hangarLive = now => updateLive('hangarRefresh', now);
   const siegeLive = now => updateLive('alienSiege', now);
-  const originalUfoDescription = SHIPS.ufo.description;
-  Object.defineProperties(SHIPS.ufo, {
-    engines: { enumerable: true, get: () => combatLive(window.AG?.game?.now()) ? 3 : 2 },
-    description: { enumerable: true, get: () => combatLive(window.AG?.game?.now()) ?
-      originalUfoDescription.replace('2 engines', '3 engines') : originalUfoDescription }
-  });
   function hullText(text, profile = window.AG?.game?.profile) {
     const label = profile?.hullLabel === 'health' ? 'health' : 'hull';
     return String(text).replace(/\b(?:hull|health)\b/gi, match =>
@@ -110,42 +104,42 @@ window.AG = (() => {
   const alienTokenActive = (now = Date.now()) => now >= ALIEN_TOKEN_START;
   const alienChestEvent = (now = Date.now()) => alienTokenActive(now);
   const ALIEN_TOKEN_DURATION = 72 * 3600000;
-  const ALIEN_TOKEN_ODDS = 1 / 9975;
-  const ALIEN_EGG_DROP_ODDS = .01;
-  const WISP_TRAIL_ODDS = .005;
+  const ALIEN_TOKEN_ODDS = 1 / 2500;
+  const ALIEN_EGG_DROP_ODDS = .015;
+  const WISP_TRAIL_ODDS = .006;
   const snowSeason = (now = Date.now()) => now >= SNOW_START && now < SNOW_END;
   const QUESTS_START = Date.parse('2026-11-28T15:00:00+11:00');
   const questsActive = (now = Date.now()) => now >= QUESTS_START;
   const CHRISTMAS_DROPS = {
-    gingerbread: { snowfall: .12, enemy: .006, milestone: .20 },
-    candyCane: { snowfall: .08, enemy: .004, milestone: .15 },
-    jollyGiftBag: { snowfall: .10, enemy: .001, milestone: .10 },
-    stocking: { enemy: .004 }
+    gingerbread: { snowfall: .16, enemy: .008, milestone: .25 },
+    candyCane: { snowfall: .12, enemy: .006, milestone: .20 },
+    jollyGiftBag: { snowfall: .15, enemy: .0015, milestone: .15 },
+    stocking: { enemy: .006 }
   };
   const BOOSTS = {
-    gingerbread: { name: 'Gingerbread', rarity: 'rare', glyph: '✦', duration: 30, storePickup: true,
-      description: 'Increases the chance of random enemy loot drops by 15% for 30 seconds.' },
-    candyCane: { name: 'Candy Cane', rarity: 'rare', glyph: '✦', duration: 30, storePickup: true,
-      description: 'Increases the speed of your projectiles by 20% for 30 seconds.' },
+    gingerbread: { name: 'Gingerbread', rarity: 'rare', glyph: '✦', duration: 35, storePickup: true,
+      description: 'Increases the chance of random enemy loot drops by 25% for 35 seconds.' },
+    candyCane: { name: 'Candy Cane', rarity: 'rare', glyph: '✦', duration: 35, storePickup: true,
+      description: 'Increases the speed of your projectiles by 30% for 35 seconds.' },
     goldenTrident: { name: 'Golden Trident', rarity: 'legendary', duration: 0, coreWeapon: true, glyph: '♆',
-      description: 'Halves current enemy health. On wave 50, use once to destroy the other enemies, halve the lead Nexus Overlord’s health, and expose its Energy Core.' },
+      description: 'Halves current enemy health (90-second cooldown). On wave 50, use once to destroy the other enemies and expose the lead Nexus Overlord’s Energy Core, empowering it into a 5×-health raid boss.' },
     snowCrystal: { name: 'Snow Crystal', rarity: 'rare', duration: 0, snowfall: true,
-      glyph: '❄', description: 'Summons snowfall from a boost slot. 90-second cooldown.' },
-    quickload: { name: 'Quickload Cache', rarity: 'epic', duration: 8, barrels: 2, pickupChance: .0025,
-      glyph: 'Ⅱ', description: 'Fires two shots per volley for 8 seconds. Also used to craft Twin Cannon.' },
-    salvoAmmo: { name: 'Salvo Cache', rarity: 'legendary', duration: 10, barrels: 3, pickupChance: .0008,
-      glyph: 'Ⅲ', description: 'Fires three shots per volley for 10 seconds. Also used to craft Triple Cannon.' },
-    heal: { name: 'Hull repair', description: 'Restores up to 25 hull.', file: 'heal', color: '#71efad', glyph: '+', duration: 0 },
-    rapidFire: { name: 'Rapid fire', description: 'Fires faster for 9 seconds.', file: 'rapid-fire', color: '#ffe177', glyph: '»', duration: 9 },
-    doubleDamage: { name: 'Double damage', description: 'Doubles shot damage for 9 seconds.', file: 'double-damage', color: '#ffab83', glyph: '×', duration: 9 },
-    shield: { name: 'Shield', description: 'Absorbs up to 100 damage for 10 seconds. Can be activated every 3 seconds.', shieldHp: 100, cooldown: 3, file: 'shield', color: '#87def9', glyph: '◇', duration: 10 }
+      glyph: '❄', description: 'Summons snowfall from a boost slot. 60-second cooldown.' },
+    quickload: { name: 'Quickload Cache', rarity: 'epic', duration: 10, barrels: 1, pickupChance: .0045,
+      glyph: 'Ⅱ', description: 'Adds one extra projectile per volley (up to 5) for 10 seconds. Also used to craft Twin Cannon.' },
+    salvoAmmo: { name: 'Salvo Cache', rarity: 'legendary', duration: 12, barrels: 2, pickupChance: .0018,
+      glyph: 'Ⅲ', description: 'Adds two extra projectiles per volley (up to 5) for 12 seconds. Also used to craft Triple Cannon.' },
+    heal: { name: 'Hull repair', description: 'Restores up to 35 hull.', file: 'heal', color: '#71efad', glyph: '+', duration: 0 },
+    rapidFire: { name: 'Rapid fire', description: 'Fires faster for 10 seconds.', file: 'rapid-fire', color: '#ffe177', glyph: '»', duration: 10 },
+    doubleDamage: { name: 'Double damage', description: 'Doubles shot damage for 10 seconds.', file: 'double-damage', color: '#ffab83', glyph: '×', duration: 10 },
+    shield: { name: 'Shield', description: 'Absorbs up to 120 damage for 12 seconds. Can be activated every 3 seconds.', shieldHp: 120, cooldown: 3, file: 'shield', color: '#87def9', glyph: '◇', duration: 12 }
   };
   Object.assign(BOOSTS, {
-    overdrive: { name: 'Overdrive', description: 'Boosts speed by 40% and firing rate for 12 seconds.', color: '#c597ff', glyph: '⚡', duration: 12, rarity: 'epic' },
-    fortress: { name: 'Fortress Shield', description: 'Absorbs up to 200 damage for 18 seconds. Can be activated every 5 seconds.', shieldHp: 200, cooldown: 5, color: '#ffce70', glyph: '⬡', duration: 18, rarity: 'legendary' },
-    nanites: { name: 'Nanite Repair', description: 'Restores up to 60 hull.', color: '#c597ff', glyph: '✚', duration: 0, repair: 60, rarity: 'epic' }
+    overdrive: { name: 'Overdrive', description: 'Boosts speed by 40% and firing rate for 14 seconds.', color: '#c597ff', glyph: '⚡', duration: 14, rarity: 'epic' },
+    fortress: { name: 'Fortress Shield', description: 'Absorbs up to 260 damage for 20 seconds. Can be activated every 5 seconds.', shieldHp: 260, cooldown: 5, color: '#ffce70', glyph: '⬡', duration: 20, rarity: 'legendary' },
+    nanites: { name: 'Nanite Repair', description: 'Restores up to 90 hull.', color: '#c597ff', glyph: '✚', duration: 0, repair: 90, rarity: 'epic' }
   });
-  BOOSTS.heal.repair = 25;
+  BOOSTS.heal.repair = 35;
   const REPAIR_DROP_MULTIPLIER = 1.5;
   BOOSTS.rapidFire.rarity = BOOSTS.doubleDamage.rarity = BOOSTS.shield.rarity = 'rare';
 
@@ -153,80 +147,80 @@ window.AG = (() => {
     vector: { name: 'Vector Engine', description: 'Unlocks vertical and horizontal steering.',
       slot: 'Engine', rarity: 'legendary', color: '#87def9', glyph: '↕', vertical: true },
     wings: { name: 'Swift Wings', description: 'Increases movement speed by 20%.',
-      slot: 'Wings', rarity: 'rare', chance: 0.025, color: '#d5fa74', glyph: '»', speed: .2 },
-    cannon: { name: 'Pulse Cannon', description: 'Adds 1 damage to every shot.',
-      slot: 'Weapon', rarity: 'rare', chance: 0.03, killDropChance: .02, color: '#ffad83', glyph: '✦', damage: 1 },
-    booster: { name: 'Auxiliary Booster', slot: 'Engine', rarity: 'rare', chance: .018, color: '#70c9ff', glyph: '▲', speed: .12, description: 'Adds 12% movement speed.' },
-    carbon: { name: 'Carbon Wing', slot: 'Wings', rarity: 'epic', chance: .009, color: '#c597ff', glyph: '◀', speed: .32, description: 'Adds 32% movement speed.' },
-    rail: { name: 'Rail Lance', slot: 'Weapon', rarity: 'epic', chance: .008, color: '#c597ff', glyph: '↑', damage: 2, description: 'Adds 2 damage to every shot.' },
-    fusion: { name: 'Fusion Drive', slot: 'Engine', rarity: 'epic', chance: .007, color: '#c597ff', glyph: '☼', speed: .26, description: 'Adds 26% movement speed.' },
-    nova: { name: 'Nova Emitter', slot: 'Weapon', rarity: 'mythical', chance: .002, color: '#ff7ba7', glyph: '✹', damage: 4, description: 'Adds 4 damage to every shot.' },
-    rocket: { name: 'Blast Missile', slot: 'Weapon', rarity: 'rare', chance: .015, glyph: '◆', missile: 'blast',
-      description: 'Launches toward a target’s current position. Its blast can hit several enemies.' },
+      slot: 'Wings', rarity: 'rare', chance: 0.035, color: '#d5fa74', glyph: '»', speed: .2 },
+    cannon: { name: 'Pulse Cannon', description: 'Adds 1.5 damage to every shot.',
+      slot: 'Weapon', rarity: 'rare', chance: 0.03, killDropChance: .02, color: '#ffad83', glyph: '✦', damage: 1.5 },
+    booster: { name: 'Auxiliary Booster', slot: 'Engine', rarity: 'rare', chance: .03, color: '#70c9ff', glyph: '▲', speed: .14, description: 'Adds 14% movement speed.' },
+    carbon: { name: 'Carbon Wing', slot: 'Wings', rarity: 'epic', chance: .015, color: '#c597ff', glyph: '◀', speed: .32, description: 'Adds 32% movement speed.' },
+    rail: { name: 'Rail Lance', slot: 'Weapon', rarity: 'epic', chance: .02, color: '#c597ff', glyph: '↑', damage: 3, description: 'Adds 3 damage to every shot.' },
+    fusion: { name: 'Fusion Drive', slot: 'Engine', rarity: 'epic', chance: .012, color: '#c597ff', glyph: '☼', speed: .26, description: 'Adds 26% movement speed.' },
+    nova: { name: 'Nova Emitter', slot: 'Weapon', rarity: 'mythical', chance: .005, color: '#ff7ba7', glyph: '✹', damage: 5.5, description: 'Adds 5.5 damage to every shot.' },
+    rocket: { name: 'Blast Missile', slot: 'Weapon', rarity: 'rare', chance: .025, glyph: '◆', missile: 'blast',
+      description: 'Launches toward a target’s current position every 1.5s for 2.5× shot damage in an area blast.' },
     seeker: { name: 'Heat-Seeking Missile', slot: 'Weapon', rarity: 'legendary', glyph: '➶', missile: 'homing',
-      description: 'Steers after its target and can retarget if the original enemy is destroyed.' },
+      description: 'Steers after its target every 1.05s for 4× shot damage with a small blast, retargeting if destroyed.' },
     smokeBomb: { name: 'Smoke Bomb', slot: 'Engine', rarity: 'rare', glyph: '☁', smoke: 8,
-      description: 'Leaves a five-second smoke trail with range 8. Deals 3 damage every half second.' },
-    radioactiveSmoke: { name: 'Radioactive Smoke Bomb', slot: 'Engine', rarity: 'mythical', glyph: '☢', smoke: 6, radioactive: true,
-      description: 'Leaves radioactive smoke with range 6. Poisons enemies for four seconds after exposure and deals 4 damage every half second.' },
+      description: 'Leaves a five-second smoke trail with range 8. Deals 6 damage every half second.' },
+    radioactiveSmoke: { name: 'Radioactive Smoke Bomb', slot: 'Engine', rarity: 'mythical', glyph: '☢', smoke: 7, radioactive: true,
+      description: 'Leaves radioactive smoke with range 7. Poisons enemies for five seconds after exposure and deals 12 damage every half second.' },
     slimeCannon: { name: 'Slime Cannon', slot: 'Wings', rarity: 'epic', glyph: '●', slime: true,
-      description: 'Fires straight slime shots that splash and slow enemies by 50% for six seconds. Deals 75% of unmodified base shot damage on ships with at least 4 base damage.' },
-    twinCannon: { name: 'Twin Cannon', slot: 'Weapon', rarity: 'mythical', glyph: 'Ⅱ', barrels: 2,
-      description: 'Fires two parallel projectiles per shot.' },
-    tripleCannon: { name: 'Triple Cannon', slot: 'Weapon', rarity: 'godly', glyph: 'Ⅲ', barrels: 3,
-      description: 'Fires three parallel projectiles per shot.' },
+      description: 'Fires straight slime shots every 1.6s that splash, slow enemies by 50% for six seconds, and deal 100% of unmodified base shot damage (minimum 2).' },
+    twinCannon: { name: 'Twin Cannon', slot: 'Weapon', rarity: 'mythical', glyph: 'Ⅱ', barrels: 2, damage: 1.5, barrelDelay: 1.1,
+      description: 'Fires two parallel projectiles per shot with +1.5 damage per projectile (1.1× shot interval).' },
+    tripleCannon: { name: 'Triple Cannon', slot: 'Weapon', rarity: 'godly', glyph: 'Ⅲ', barrels: 3, damage: 2, barrelDelay: 1.2,
+      description: 'Fires three parallel projectiles per shot with +2 damage per projectile (1.2× shot interval).' },
     beacon: { name: 'Lightning Beacon', slot: 'Special', rarity: 'godly', glyph: '⚡', laser: true,
-      description: 'Giant energy beam. Aim with the pointer. Right-click to toggle, or hold the Lightning Beacon key. Each 0.1-second pulse uses 1% energy and deals shot damage divided by 2.75 to enemies and enemy projectiles. Charged Nexus projectiles are tougher.' },
-    salvageScanner: { name: 'Salvage Scanner', slot: 'Ability', rarity: 'epic', glyph: '⌖', pickupReach: 8,
-      description: 'Adds 8 pixels of pickup reach for ordinary loot. Additional copies do not stack.' },
+      description: 'Giant piercing energy beam. Aim with the pointer. Right-click to toggle, or hold the Lightning Beacon key. Moves at 45% speed while firing. Each 0.1-second pulse uses 1% energy and deals 80% of shot damage to enemies and enemy projectiles. Charged Nexus projectiles are tougher.' },
+    salvageScanner: { name: 'Salvage Scanner', slot: 'Ability', rarity: 'epic', glyph: '⌖', pickupReach: 60,
+      description: 'Adds 60 pixels of pickup reach for ordinary loot. Additional copies do not stack.' },
     magnet: { name: 'Loot Magnet', slot: 'Ability', rarity: 'legendary', glyph: '∪', magnet: true,
-      description: 'Makes drops accelerate toward your ship much faster after their one-second pause.' },
-    boostRelay: { name: 'Boost Cycle', slot: 'Ability', rarity: 'epic', glyph: '▣', boostRelay: { types: 3, capacity: 15, interval: 2 },
-      description: 'Holds up to 15 each of three boost types, with two seconds between activations. Right-click its equipped slot in Ship Loadout to configure it. Switch it on manually during flight.' },
+      description: 'Reduces loot pause to 0.6s and rapidly pulls ordinary drops toward your ship.' },
+    boostRelay: { name: 'Boost Cycle', slot: 'Ability', rarity: 'epic', glyph: '▣', boostRelay: { types: 3, capacity: 20, interval: 1.5 },
+      description: 'Holds up to 20 each of three boost types, with 1.5 seconds between activations. Right-click its equipped slot in Ship Loadout to configure it. Switch it on manually during flight.' },
     boostCascade: { name: 'Boost Cascade', slot: 'Ability', rarity: 'legendary', glyph: '▣',
-      boostRelay: { types: 5, capacity: 30, interval: .5 },
-      description: 'Holds up to 30 each of five boost types, with half a second between activations.' },
-    boostOverdrive: { name: 'Boost Overdrive', slot: 'Ability', rarity: 'mythical', glyph: '▣', premium: 75,
-      boostRelay: { types: 3, capacity: 150, interval: 0 },
-      description: 'Holds up to 150 each of three boost types and activates eligible boosts without a delay.' }
+      boostRelay: { types: 5, capacity: 40, interval: .4 },
+      description: 'Holds up to 40 each of five boost types, with 0.4 seconds between activations.' },
+    boostOverdrive: { name: 'Boost Overdrive', slot: 'Ability', rarity: 'mythical', glyph: '▣', premium: 120,
+      boostRelay: { types: 5, capacity: 150, interval: 0 },
+      description: 'Holds up to 150 each of five boost types and activates eligible boosts without a delay.' }
   };
   const TRAILS = {
     wispTrail: { name: 'Wisp Trail', rarity: 'rare', glyph: '〰', description: 'Wisps of wind drift behind your ship.' },
     rocketTrail: { name: 'Rocket Trail', rarity: 'epic', glyph: '🔥', creditPrice: 1500, description: 'Red, orange and yellow rocket exhaust with grey smoke.' },
-    bubbleTrail: { name: 'Bubble Trail', rarity: 'exclusive', glyph: '🫧', gemPrice: 20, description: 'Translucent bubbles float behind your ship.' },
-    rainbowTrail: { name: 'Rainbow Trail', rarity: 'exclusive', glyph: '🌈', gemPrice: 35, description: 'A six-colour ribbon follows your ship.' },
+    bubbleTrail: { name: 'Bubble Trail', rarity: 'exclusive', glyph: '🫧', gemPrice: 45, description: 'Translucent bubbles float behind your ship.' },
+    rainbowTrail: { name: 'Rainbow Trail', rarity: 'exclusive', glyph: '🌈', gemPrice: 80, description: 'A six-colour ribbon follows your ship.' },
     christmasTrail: { name: 'Christmas Trail', rarity: 'legendary', glyph: '🎄', description: 'Red and green sparks celebrate Christmas.' }
   };
   const CRATES = {
     alienChest: { name: 'Alien Chest', rarity: 'rare', glyph: '▣', sealedChest: true,
-      description: 'Open in Inventory for 5–25 Credits, with chances for Star Gems, seasonal loot and an Alien Token.' },
+      description: 'Open in Inventory for 25–75 Credits, with chances for Star Gems, seasonal loot and an Alien Token.' },
     alienEgg: { name: 'Alien Egg', rarity: 'epic', glyph: '🥚',
-      egg: { mindChance: .35, serumChance: .05, fallbackXp: 10 },
-      description: 'Contains 2–4 Alien Cells. Independent rolls: 35% for an Alien Mind and 5% for Alien Mind Serum. Each missed roll grants 10 Pilot XP.' },
+      egg: { mindChance: .40, serumChance: .10, fallbackXp: 60 },
+      description: 'Contains 3–5 Alien Cells. Independent rolls: 40% for an Alien Mind and 10% for Alien Mind Serum. Each missed roll grants 60 Pilot XP.' },
     jollyGiftBag: { name: 'Jolly Gift Bag', rarity: 'legendary', glyph: '◆', gift: true,
       description: 'Contains three random items, including possible Credits, Star Gems, gear, or ships.' },
     stocking: { name: 'Christmas Stocking', rarity: 'legendary', glyph: '◆', stocking: true,
-      description: 'Contains a Jolly Gift Bag, 5–15 Snowflakes, 1–3 Snowballs, or Santa (0.5%).' },
-    shipCrate: { name: 'Spaceship Crate', rarity: 'epic', glyph: '▣', price: 4, outcomes: [
-      { rarity: 'rare', weight: 68, items: ['comet'] }, { rarity: 'epic', weight: 23, items: ['eclipse'] },
-      { rarity: 'legendary', weight: 8, items: ['zenith'] },
-      { rarity: 'mythical', weight: 1, items: ['singularity'] }
+      description: 'Contains a Jolly Gift Bag (20%), 8–18 Snowflakes (48%), 1–3 Snowballs (30.5%), or Santa (1.5%).' },
+    shipCrate: { name: 'Spaceship Crate', rarity: 'epic', glyph: '▣', price: 10, outcomes: [
+      { rarity: 'rare', weight: 58, items: ['comet'] }, { rarity: 'epic', weight: 27, items: ['eclipse'] },
+      { rarity: 'legendary', weight: 12, items: ['zenith'] },
+      { rarity: 'mythical', weight: 3, items: ['singularity'] }
     ] },
-    enemyCrate: { name: 'Enemy Crate', rarity: 'epic', glyph: '▣', price: 4, outcomes: [
-      { rarity: 'common', weight: 34, items: ['enemyGrunt'] },
-      { rarity: 'rare', weight: 25, items: ['enemyShooter'] },
-      { rarity: 'epic', weight: 19, items: ['enemyDiver'] },
-      { rarity: 'epic', weight: 14, items: ['enemyTank'] },
-      { rarity: 'legendary', weight: 8, items: ['enemySmokeNinja'] }
+    enemyCrate: { name: 'Enemy Crate', rarity: 'epic', glyph: '▣', price: 8, outcomes: [
+      { rarity: 'common', weight: 36, items: ['enemyGrunt'] },
+      { rarity: 'rare', weight: 26, items: ['enemyShooter'] },
+      { rarity: 'epic', weight: 18, items: ['enemyDiver'] },
+      { rarity: 'epic', weight: 13, items: ['enemyTank'] },
+      { rarity: 'legendary', weight: 7, items: ['enemySmokeNinja'] }
     ] },
-    upgradeCrate: { name: 'Upgrade Crate', rarity: 'rare', glyph: '▧', price: 2, outcomes: [
-      { rarity: 'rare', weight: 56, items: ['booster', 'wings', 'cannon', 'rocket'] },
-      { rarity: 'epic', weight: 42, items: ['rail', 'fusion', 'carbon', 'boostRelay'] },
-      { rarity: 'mythical', weight: 1.5, items: ['nova'] },
-      { rarity: 'godly', weight: .5, items: ['beacon'] }
+    upgradeCrate: { name: 'Upgrade Crate', rarity: 'rare', glyph: '▧', price: 8, outcomes: [
+      { rarity: 'rare', weight: 52, items: ['booster', 'wings', 'cannon', 'rocket'] },
+      { rarity: 'epic', weight: 43, items: ['rail', 'fusion', 'carbon', 'boostRelay'] },
+      { rarity: 'mythical', weight: 3.5, items: ['nova'] },
+      { rarity: 'godly', weight: 1.5, items: ['beacon'] }
     ] },
-    boostBundle: { name: 'Boost Bundle', rarity: 'rare', glyph: '▣', bundle: [5, 20],
-      pool: ['heal', 'rapidFire', 'doubleDamage', 'shield', 'overdrive', 'nanites'], description: 'Contains 5–20 boosts across several types.' },
+    boostBundle: { name: 'Boost Bundle', rarity: 'rare', glyph: '▣', bundle: [5, 16],
+      pool: ['heal', 'rapidFire', 'doubleDamage', 'shield', 'overdrive', 'nanites'], description: 'Contains 5–16 boosts across several types.' },
     upgradeBundle: { name: 'Upgrade Bundle', rarity: 'epic', glyph: '▣', bundle: [2, 4],
       pool: ['booster', 'wings', 'cannon', 'rocket', 'nova', 'rail', 'fusion', 'carbon'], description: 'Contains 2–4 upgrades across several types.' }
   };
@@ -235,10 +229,10 @@ window.AG = (() => {
     gem: { name: 'Star Gems', rarity: 'legendary', glyph: '◆', file: 'icons/game-icons/vector-icons/currencies/star-gems.png' }
   };
   const ITEMS = { ...SHIPS, ...UPGRADES, ...BOOSTS, ...CRATES, ...CURRENCIES, ...TRAILS,
-    fieldChest: { name: 'Chest', rarity: 'rare', icon: 'icons/game-icons/vector-icons/crates/alien-chest.png', glyph: '▣', description: 'Spills 3–8 Credits, with a 1% chance for a Star Gem and a rare chance for an Alien Token.' },
-    coreRegen: { name: 'Core Regeneration', rarity: 'mythical', glyph: '+', description: 'Restores 4 hull per second for 15 seconds.' },
+    fieldChest: { name: 'Chest', rarity: 'rare', icon: 'icons/game-icons/vector-icons/crates/alien-chest.png', glyph: '▣', description: 'Spills 12–28 Credits, with a 3% chance for a Star Gem and a 1 in 2,500 chance for an Alien Token.' },
+    coreRegen: { name: 'Core Regeneration', rarity: 'mythical', glyph: '+', description: 'Restores 6 hull per second for 15 seconds.' },
     energyOverdrive: { name: 'Energy Overdrive', rarity: 'epic', glyph: '⚡',
-      description: 'At full energy, grants 40% more movement speed and a faster fire rate until 25% energy remains.' }
+      description: 'At full energy, grants 40% more movement speed and a faster fire rate until 25% of energy capacity remains.' }
   };
   const SLOTS = {
     leftWing: ['Wings', 'Left wing'], rightWing: ['Wings', 'Right wing'],
@@ -284,29 +278,29 @@ window.AG = (() => {
   });
   const updateGiftDay = now => giftCalendar.format(now);
   const SHOP_ACCESS = {
-    premiumShopAccess: { name: 'Premium Shop Access', level: 5, cost: 5000 },
-    vipShopAccess: { name: 'VIP Shopper', level: 10, cost: 12500 }
+    premiumShopAccess: { name: 'Premium Shop Access', level: 5, cost: 2500 },
+    vipShopAccess: { name: 'VIP Shopper', level: 10, cost: 10000 }
   };
-  const newGemPrices = { shipCrate: 16, upgradeCrate: 12, enemyCrate: 12, supernova: 400,
-    boostOverdrive: 300, bubbleTrail: 80, rainbowTrail: 140 };
-  const newCreditPrices = { tempest: 1600, solaris: 2250, leviathan: 3900, aurora: 4950 };
+  const newGemPrices = { shipCrate: 10, upgradeCrate: 8, enemyCrate: 8, supernova: 200,
+    boostOverdrive: 120, bubbleTrail: 45, rainbowTrail: 80 };
+  const newCreditPrices = { tempest: 1800, solaris: 2600, leviathan: 4200, aurora: 5500 };
   const gemBasePrice = (id, previous, now) => economyLive(now) ? newGemPrices[id] ?? previous : previous;
   const creditShipPrice = (id, now) => (economyLive(now) ? newCreditPrices[id] : undefined) ?? SHIPS[id]?.price;
   const UPDATE_GIFTS = [
-    { wait: 180000, rewards: { credit: 50, gem: 1 } },
-    { wait: 300000, rewards: { credit: 100, gem: 2, upgradeBundle: 1, boostBundle: 1 } },
-    { wait: 720000, rewards: { credit: 150, gem: 3, shipCrate: 1, upgradeCrate: 1, enemyCrate: 1, upgradeBundle: 3, boostBundle: 3 } }
+    { wait: 180000, rewards: { credit: 100, gem: 1 } },
+    { wait: 300000, rewards: { credit: 200, gem: 2, upgradeBundle: 1, boostBundle: 1 } },
+    { wait: 720000, rewards: { credit: 350, gem: 4, upgradeBundle: 2, boostBundle: 2, upgradeCrate: 1, fortress: 1 } }
   ];
   const crateUnitPrice = (id, now = Date.now()) => gemBasePrice(id,
     id === 'shipCrate' && !contentActive(now) ? 3 : CRATES[id]?.price ?? 0, now);
-  function liveCrate(id) {
+  function liveCrate(id, now = Date.now()) {
     const crate = CRATES[id];
-    if (id === 'enemyCrate' && balanceActive()) {
-      const weights = [42, 23, 17, 13, 5];
+    if (id === 'enemyCrate' && balanceActive(now)) {
+      const weights = [36, 26, 18, 13, 7];
       return { ...crate, outcomes: crate.outcomes.map((tier, i) => ({ ...tier, weight: weights[i] })) };
     }
-    if (contentActive() || !crate) return crate;
-    if (id === 'shipCrate') return { ...crate, price: crateUnitPrice(id), outcomes: crate.outcomes.filter(tier => tier.rarity !== 'legendary')
+    if (contentActive(now) || !crate) return crate;
+    if (id === 'shipCrate') return { ...crate, price: crateUnitPrice(id, now), outcomes: crate.outcomes.filter(tier => tier.rarity !== 'legendary')
       .map(tier => tier.rarity === 'rare' ? { ...tier, weight: 76 } : tier) };
     if (id !== 'upgradeCrate') return crate;
     return { ...crate, outcomes: crate.outcomes.map(tier =>
@@ -323,29 +317,31 @@ window.AG = (() => {
     if (id === 'alienToken' || id === 'alienChest') return alienTokenActive(now);
     return contentActive(now) || !newContent.has(id);
   }
-  const MERCHANT = { boostCascade: 3200, seeker: 2200, vector: 2400, magnet: 2000, salvageScanner: 1600 };
+  const MERCHANT = { boostCascade: 3000, seeker: 2200, vector: 2200, magnet: 2000, salvageScanner: 1400 };
   const merchantCatalog = (now = Date.now()) => ({
-    ...(contentActive(now) ? MERCHANT : { boostRelay: 1600, seeker: 2200, vector: 2400, magnet: 2000 })
+    ...(contentActive(now) ? MERCHANT : { boostRelay: 1600, seeker: 2200, vector: 2200, magnet: 2000 })
   });
   const TARGET_MODES = { nearest: 'Closest to ship', bottom: 'Closest to bottom', strongest: 'Strongest', weakest: 'Weakest' };
   const SUPPLIES = {
-    heal: { name: 'Hull repair', description: 'Restores up to 25 hull.', price: 150 },
-    rapidFire: { name: 'Rapid Fire+', description: 'Fires faster for 9 seconds of flight.', price: 350 }
+    heal: { name: 'Hull repair', description: 'Restores up to 35 hull.', price: 60 },
+    rapidFire: { name: 'Rapid Fire+', description: 'Fires faster for 10 seconds of flight.', price: 150 }
   };
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-  const xpForLevel = (level, now) => Math.round((combatLive(now) ? 90 : 30) * 1.3 ** (level - 1));
+  const xpForLevel = (level, now) => combatLive(now)
+    ? Math.round(75 + 35 * (level - 1) + 8 * (level - 1) ** 2)
+    : Math.round(30 * 1.3 ** (level - 1));
   function siegeDifficulty(wave) {
-    const pressure = 1.2 ** (clamp(wave, 1, 30) - 1);
-    const base = difficultyFor(11);
+    const pressure = 1.14 ** (clamp(wave, 1, 30) - 1);
+    const base = difficultyFor(8);
     return {
       ...base,
       boss: wave % 10 === 0,
       pack: 2,
-      count: Math.ceil(base.count * pressure ** .23),
-      health: base.health * pressure ** .50,
-      bossHealth: base.bossHealth * 1.2 * pressure ** .50,
-      damage: base.damage * pressure ** .17,
+      count: Math.ceil(base.count * pressure ** .24),
+      health: base.health * pressure ** .42,
+      bossHealth: base.bossHealth * 1.15 * pressure ** .36,
+      damage: base.damage * pressure ** .14,
       spawn: base.spawn / pressure ** .10
     };
   }
@@ -354,17 +350,17 @@ window.AG = (() => {
     const step = Math.min(wave, 50) - 1;
     const extra = Math.max(0, Math.log10(wave / 50));
     return {
-      count: Math.ceil(6 * 1.05 ** step * (1 + extra * 3.8)),
-      damage: 1 + .012 * step + .58 * extra,
-      bossHealth: 1 + 1.25 * extra,
+      count: Math.ceil(6 * 1.046 ** step * (1 + extra * 3.2)),
+      damage: 1 + .014 * step + .75 * extra,
+      bossHealth: 1 + .025 * step + 1.8 * extra + .6 * extra ** 2,
       pack: Math.min(12, 1 + Math.floor(3 * extra)),
       bossPack: Math.min(5, 1 + Math.floor(extra)),
       bossCap: Math.min(12, 5 + Math.floor(2 * extra)),
       bossSpawn: Math.max(.35, 1.35 / (1 + extra)),
-      health: 1.045 ** step * (1 + 1.45 * extra),
-      speed: Math.min(175, 48 * 1.027 ** step),
-      spawn: Math.max(.12, .9 * .963 ** step / (1 + .65 * extra)),
-      fire: Math.max(.36, 3.5 * .955 ** step / (1 + .42 * extra)),
+      health: 1.042 ** step * (1 + 2.2 * extra + .8 * extra ** 2),
+      speed: Math.min(175, 48 * 1.026 ** step),
+      spawn: Math.max(.14, .9 * .965 ** step / (1 + .55 * extra)),
+      fire: Math.max(.42, 3.5 * .958 ** step / (1 + .4 * extra)),
       boss: wave % 10 === 0
     };
   }
@@ -373,7 +369,7 @@ window.AG = (() => {
     let saved;
     for (const key of ['alien-shooter.profile.v1', 'alien-shooter.profile.v1.backup']) {
       try {
-        const value = JSON.parse(storage.getItem(key));
+        const value = JSON.parse(storage?.getItem(key));
         if (value && typeof value === 'object' && !Array.isArray(value)) { saved = value; break; }
       } catch {}
     }
@@ -384,13 +380,10 @@ window.AG = (() => {
     for (const ship of Object.values(alienShips)) {
       delete ship.barrage;
       delete ship.ability;
+      delete ship.sleigh;
       const original = Object.values(SHIPS).find(base => !base.alien && base.name === ship.donor?.replace(/^(Alien )+/, ''));
-      if (original && ship.donor !== original.name) {
-        Object.assign(ship, window.AG.createAlien(original), { mindControl: ship.mindControl });
-      }
       if (original) {
-        ship.speed = original.speed * 1.1;
-        ship.description = window.AG.createAlien(original).description;
+        Object.assign(ship, window.AG.createAlien(original), { mindControl: ship.mindControl });
       }
       ship.rarity = original?.rarity ?? (Object.hasOwn(RARITIES, ship.donorRarity) ? ship.donorRarity : ship.rarity);
       ship.mindControl = ship.mindControl === true || (saved?.serumUsed === true && saved?.mindControlPerShip !== true);
@@ -451,20 +444,13 @@ window.AG = (() => {
     }
     if (saved?.credits > 0) discoveries.add('credit');
     if (saved?.gems > 0) discoveries.add('gem');
-    const reserve = {};
     const boostStock = counts('boosts', BOOSTS);
-    for (const [id, count] of Object.entries(saved?.boostReserves?.boostRelay ?? counts('boostReserve', BOOSTS))) {
-      if (!Object.hasOwn(BOOSTS, id) || !Number.isSafeInteger(count) || count <= 0) continue;
-      discoveries.add(id);
-      const loaded = Object.keys(reserve).length < 3 ? Math.min(count, 15) : 0;
-      if (loaded) reserve[id] = loaded;
-      if (count > loaded) boostStock[id] = Math.min(Number.MAX_SAFE_INTEGER, (boostStock[id] ?? 0) + count - loaded);
-    }
-    const boostReserves = { boostRelay: reserve };
-    for (const id of ['boostCascade', 'boostOverdrive']) {
+    const boostReserves = {};
+    for (const id of ['boostRelay', 'boostCascade', 'boostOverdrive']) {
       const { types, capacity } = UPGRADES[id].boostRelay;
       const target = boostReserves[id] = {};
-      for (const [type, count] of Object.entries(saved?.boostReserves?.[id] ?? {})) {
+      const entries = id === 'boostRelay' ? (saved?.boostReserves?.boostRelay ?? counts('boostReserve', BOOSTS)) : (saved?.boostReserves?.[id] ?? {});
+      for (const [type, count] of Object.entries(entries)) {
         if (!Object.hasOwn(BOOSTS, type) || !Number.isSafeInteger(count) || count <= 0) continue;
         const loaded = Object.keys(target).length < types ? Math.min(count, capacity) : 0;
         if (loaded) target[type] = loaded;
@@ -564,12 +550,12 @@ window.AG = (() => {
 
   function energyCapacity(ship) {
     if (ship.alien) return energyCapacity(
-      Object.values(SHIPS).find(base => !base.alien && base.name === ship.donor?.replace(/^Alien /, '')) ??
+      Object.values(SHIPS).find(base => !base.alien && base.name === ship.donor?.replace(/^(Alien )+/, '')) ??
       { rarity: ship.donorRarity ?? 'mythical' });
     if (ship.name === 'UFO') return 300;
-    if (ship.name === 'Snowman') return 105;
-    if (ship.name === 'Supernova') return 110;
-    return { common: 40, rare: 60, epic: 80, legendary: 100, mythical: 115, godly: 110 }[ship.rarity] ?? 40;
+    if (ship.name === 'Snowman') return 115;
+    if (ship.name === 'Supernova') return 120;
+    return { common: 40, rare: 60, epic: 80, legendary: 100, mythical: 115, godly: 120 }[ship.rarity] ?? 40;
   }
 
   const statNames = { booster: ['Speed', 1], wings: ['Speed', 2], fusion: ['Speed', 3], carbon: ['Speed', 4],

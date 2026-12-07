@@ -68,14 +68,15 @@
   const tooltipText = id => {
     const item = ITEMS[id];
     const snowman = item.frame === 'snowman' ?
-      ' · Homing snowballs freeze the strongest enemy for 8 seconds every 25th shot. Hull, speed, damage and fire rate are 1.5× during snowfall. Both passives work with a fitted Ultimate.' : '';
+      ' · Homing snowballs freeze the strongest enemy for 8 seconds (2× damage) every 20th shot. Hull, speed, damage and fire rate are 1.4× during snowfall. Both passives work with a fitted Ultimate.' : '';
     if (item.alien) return item.hull + ' hull · ' + Math.round(item.speed) + ' speed · ' + item.damage +
       ' damage · ' + item.engines + (item.engines === 1 ? ' engine' : ' engines') + ' · ' + AG.energyCapacity(item) + '% energy' + snowman;
     if (!SHIPS[id]) return item.description ?? '';
     const barrage = AG.contentActive() && !item.alien && item.barrage;
     return item.description + ' · ' + AG.energyCapacity(item) + '% energy' +
       snowman + (item.ability ? ' · ' + item.ability.name + ' requires an empty Ultimate slot.' : '') +
-      (barrage ? ' · ' + barrage.name + ' fires ' + barrage.shots + ' shots at 115% energy with at least two-thirds of the wave left. Requires an empty Ultimate slot.' : '');
+      (item.sleigh && !item.alien ? ' · ' + item.sleigh.name + ' activates at ' + item.sleigh.energy + '% energy for ' + item.sleigh.duration + 's. Requires an empty Ultimate slot.' : '') +
+      (barrage ? ' · ' + barrage.name + ' fires ' + barrage.shots + ' shots at ' + barrage.energy + '% energy with at least half of the wave left. Requires an empty Ultimate slot.' : '');
   };
 
   function specialAbilityLabel(count) {
@@ -111,7 +112,7 @@
       tooltipId = id;
       const item = ITEMS[id];
       const tier = item.rarity ?? 'common';
-      const crate = AG.liveCrate(id);
+      const crate = AG.liveCrate(id, AG.game?.now?.());
       const label = document.createElement('strong');
       label.textContent = AG.itemName(id) + (item.alien ? ' · Alienated' : '');
       const rarity = document.createElement('small');
@@ -224,7 +225,7 @@
 
   function revealCrate(crateId, batch, element, button, game) {
     const { count, featured: result, rewards } = batch;
-    const crate = AG.liveCrate(crateId);
+    const crate = AG.liveCrate(crateId, game.now());
     const item = ITEMS[result.type];
     const protectedReveal = !game.profile.allowRareCrateSkip && ['mythical', 'godly'].includes(item.rarity);
     const dialog = element('dialog', '', 'crate-reveal');
@@ -337,7 +338,7 @@
       state.ingredient = '';
       state.craftScope = scope;
     }
-    const category = state.ingredientTab ?? 'ships';
+    const category = state.ingredientTab ?? (choices.some(id => SHIPS[id]) ? 'ships' : choices.some(id => UPGRADES[id]) ? 'upgrades' : 'items');
     const categoryFor = id => SHIPS[id] ? 'ships' : UPGRADES[id] ? 'upgrades' : 'items';
     const grid = element('div', '', 'craft-grid');
     const ingredients = element('div', '', 'ingredient-bank');
@@ -357,10 +358,10 @@
       if (id && ITEMS[id]) tile.append(graphic(id));
       else if (wanted) {
         tile.classList.add('missing-ingredient');
-        tile.append(graphic(wanted === 'alienShip' ? game.profile.ship : wanted));
+        tile.append(graphic(wanted === 'alienShip' || wanted === 'donor' ? game.profile.ship : wanted));
       }
       tile.setAttribute('aria-label', 'Slot ' + (index + 1) + ' · ' +
-        (id ? AG.itemName(id) : wanted ? 'Missing ' + (wanted === 'alienShip' ? 'an Alien spaceship' : AG.itemName(wanted)) : 'empty'));
+        (id ? AG.itemName(id) : wanted ? 'Missing ' + (wanted === 'alienShip' ? 'an Alien spaceship' : wanted === 'donor' ? 'an eligible spaceship' : AG.itemName(wanted)) : 'empty'));
       tile.addEventListener('dragover', event => event.preventDefault());
       tile.addEventListener('drop', event => { event.preventDefault(); place(index, event.dataTransfer.getData('text/plain')); });
       grid.append(tile);
@@ -425,7 +426,7 @@
         state.ingredient = '';
         pattern.forEach((part, index) => {
           if (!part) return;
-          const id = part === 'donor' || part === 'alienShip' ? ships.value || 'alienShip' : part;
+          const id = part === 'donor' || part === 'alienShip' ? ships.value || part : part;
           allocated[id] = (allocated[id] ?? 0) + 1;
           if (allocated[id] <= available(id)) state.grid[index] = id;
           else state.missing[index] = id;
@@ -482,6 +483,7 @@
 
   function recipeCostLabel(id) {
     const { gems, credits } = AG.recipeCost(id);
+    if (!gems && !credits) return 'Free';
     return gems + ' Star Gems + ' + credits.toLocaleString() + ' Credits';
   }
 
@@ -502,7 +504,7 @@
     }
     const list = element('div', '', 'recipe-list');
     body.append(list);
-    const ships = Object.keys(AG.BASE_SHIPS).filter(id => AG.itemAvailable(id) && AG.canAlienateShip(SHIPS[id]));
+    const ships = Object.keys(AG.BASE_SHIPS).filter(id => AG.itemAvailable(id, game.now()) && AG.canAlienateShip(SHIPS[id]));
     const example = ships.includes(game.profile.ship) ? game.profile.ship : ships[0];
     const alienExample = game.profile.unlocked.find(id => SHIPS[id].alien) ?? example;
     const ingredients = {
@@ -524,7 +526,7 @@
       card.append(element('h3', recipe.name));
       if (key === 'ship') {
         card.classList.add('alien-recipe');
-        card.append(element('p', 'Enhanced ship · 1.1× donor stats', 'alien-recipe-label'));
+        card.append(element('p', 'Enhanced ship · 1.15× donor stats', 'alien-recipe-label'));
       }
       card.append(element('p', recipeCostLabel(key), 'panel-note'));
       if (recipe.pattern) {
@@ -595,7 +597,7 @@
     const flash = state.crateFlash;
     state.crateFlash = '';
     for (const id of ['enemyCrate', 'shipCrate', 'upgradeCrate']) {
-      if (!AG.itemAvailable(id)) continue;
+      if (!AG.itemAvailable(id, game.now())) continue;
       const crate = CRATES[id];
       const limit = game.cratePurchaseLimit(id);
       const card = element('article', '', 'shop-crate');
@@ -766,7 +768,7 @@
     section.append(header);
     if (vip) {
       const perks = element('ul', '', 'shop-access-perks');
-      perks.append(element('li', '75% off all items in the Premium Shop'),
+      perks.append(element('li', '30% off all items in the Premium Shop'),
         element('li', 'Free gift daily'));
       section.append(element('strong', 'Perks'), perks);
     } else section.append(element('p', 'Unlock the Premium Shop and its daily gifts.'));
@@ -1012,6 +1014,7 @@
       const types = Object.keys(stock).length;
       if (state.relayTab !== 'queue') reserve.append(button('Load all', () => { game.loadAllBoosts(relay); refresh(); }));
       reserve.append(element('p', types + '/' + maxTypes + ' boost types · up to ' + capacity + ' copies per type', 'panel-note'));
+      let rows = 0;
       for (const [id, boost] of Object.entries(BOOSTS)) {
         const available = profile.boosts[id] ?? 0;
         const stored = stock[id] ?? 0;
@@ -1028,8 +1031,9 @@
         });
         row.append(graphic(id), element('span', boost.name + ' · ' + stored + '/' + capacity + ' loaded'), action);
         reserve.append(row);
+        rows++;
       }
-      if (reserve.children.length === 1) reserve.append(element('p', 'No boosts here yet.'));
+      if (!rows) reserve.append(element('p', 'No boosts here yet.'));
       body.append(headings, reserve);
       footer();
     } else if (kind === 'shop') {
@@ -1150,12 +1154,12 @@
           body.append(trailShop);
         }
         if (AG.contentActive(game.now())) body.append(renderUpdateGifts(game, state, element, button, refresh));
-      } else if (AG.contentActive()) {
+      } else if (AG.contentActive(game.now())) {
         body.append(renderCrateShop(game, state, element, button, refresh));
       } else {
         for (const id of Object.keys(CRATES)) {
-          const crate = AG.liveCrate(id);
-          if (!crate.price || !AG.itemAvailable(id)) continue;
+          const crate = AG.liveCrate(id, game.now());
+          if (!crate.price || !AG.itemAvailable(id, game.now())) continue;
           const limit = game.cratePurchaseLimit(id);
           const controls = element('div', '', 'crate-batch-controls');
           const quantity = element('input');
@@ -1370,7 +1374,7 @@
           if (id.startsWith('alien')) eventTiles.append(tileChoices.get(id).tile);
         }
       } else {
-        for (const id of sortItems(CRATES, crate => crate.price)) {
+        for (const id of sortItems(CRATES, crate => crate.price ?? 0)) {
           if (!AG.itemAvailable(id, game.now()) || !profile.crates[id]) continue;
           const count = profile.crates[id];
           const isBundle = Boolean(CRATES[id].bundle || CRATES[id].gift || CRATES[id].stocking || CRATES[id].egg || CRATES[id].sealedChest);
@@ -1383,7 +1387,7 @@
                 CRATES[id].name + ' could not be opened.';
               refresh();
               if (rewards && (quantity > 1 || CRATES[id].egg || CRATES[id].gift || CRATES[id].stocking || CRATES[id].sealedChest)) revealBundleRewards(id, rewards, element, button);
-              if (CRATES[id].sealedChest && rewards?.alienToken) game.notify('token-reveal', rewards.alienToken);
+              if ((CRATES[id].sealedChest || CRATES[id].gift) && rewards?.alienToken) game.notify('token-reveal', rewards.alienToken);
               return;
             }
             const batch = game.openCrates(id, quantity);
@@ -1482,10 +1486,14 @@
         const vertical = Math.round(spec.speed * effects.speed * (1 + (effects.vectors - 1) * .2));
         return speed + ' speed · ' + (effects.vertical ? vertical + ' vertical speed' : 'Horizontal steering') +
           ' · ' + Number((spec.damage + effects.damage).toFixed(3)) + ' damage' +
+          (effects.barrels > 1 ? ' · ' + effects.barrels + ' projectiles per volley' : '') +
+          (effects.barrelDelay > 1 ? ' · ' + effects.barrelDelay + '× fire interval' : '') +
           (effects.missile ? ' · ' + (effects.missile === 'homing' ? 'Heat-Seeking Missile' : 'Blast Missile') : '') +
+          (effects.slimeMounts.length ? ' · Slime Cannon' + (effects.slimeMounts.length > 1 ? ' ×' + effects.slimeMounts.length : '') : '') +
+          (effects.smoke ? ' · ' + (effects.radioactive ? 'Radioactive Smoke' : 'Smoke') + (effects.smoke > 1 ? ' ×' + effects.smoke : '') : '') +
           (effects.laser ? ' · Lightning Beacon' : '') + (effects.magnet ? ' · Loot Magnet' : '') +
-          (effects.boostRelay ? ' · ' + AG.itemName(effects.boostRelay) : '') +
-          (effects.barrels > 1 ? ' · ' + effects.barrels + ' projectiles per volley' : '');
+          (effects.pickupReach ? ' · +' + effects.pickupReach + 'px pickup reach' : '') +
+          (effects.boostRelay ? ' · ' + AG.itemName(effects.boostRelay) : '');
       };
       preview.textContent = describe(current);
       const indicators = [];
@@ -1554,7 +1562,7 @@
       }
       if (!parts.children.length) parts.append(element('p', 'Collect upgrades in flight or open an Upgrade Crate.', 'panel-note'));
       body.append(element('h3', AG.itemName(ship)));
-      const nativeUltimate = spec.ability ?? spec.barrage;
+      const nativeUltimate = spec.ability ?? spec.barrage ?? spec.sleigh;
       if (nativeUltimate && !spec.alien) body.append(element('p', nativeUltimate.name +
         (game.nativeUltimateEnabled(spec, crafts) ? ' · Active' : ' · Disabled by fitted Ultimate'), 'panel-note'));
       for (const id of new Set(Object.values(crafts))) {

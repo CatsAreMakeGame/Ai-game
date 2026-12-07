@@ -70,6 +70,7 @@
       }));
       for (const id of Object.keys(AG.BASE_SHIPS)) loadSprite(shipPath(id));
       for (const type of Object.keys(ENEMIES)) {
+        if (type === 'alienKing') continue;
         this.images['enemies/' + type] = loadSprite(shipDirectory + 'enemies/' + assetName(type) + '.svg');
       }
       for (const [id, item] of Object.entries(AG.ITEMS)) {
@@ -717,8 +718,9 @@
         }
         if (enemy.energyBlastCharge) {
           const charge = enemy.energyBlastCharge;
-          const strength = Math.max(0, 1 - charge.remaining / 1.25);
+          const strength = Math.max(0, 1 - charge.remaining / 1.35);
           const y = enemy.y + enemy.size * .36;
+          const blastColor = ENEMIES[enemy.type]?.color;
           ctx.save();
           ctx.strokeStyle = '#ffd4a37a';
           ctx.setLineDash([8, 10]);
@@ -727,13 +729,13 @@
           ctx.lineTo(charge.x, charge.y);
           ctx.stroke();
           ctx.restore();
-          disc(ctx, enemy.x, y, 9 + 22 * strength, enemy.color ? enemy.color + '66' : '#ffa25a66');
+          disc(ctx, enemy.x, y, 9 + 22 * strength, blastColor ? blastColor + '66' : '#ffa25a66');
           disc(ctx, enemy.x, y, 4 + 13 * strength, '#fff4d8');
         }
         if (enemy.coreShield > 0) {
           ctx.save();
           ctx.strokeStyle = '#79eaff';
-          ctx.lineWidth = 2 + 3 * enemy.coreShield / 500;
+          ctx.lineWidth = 2 + 3 * enemy.coreShield / (enemy.coreShieldMax || 350);
           ctx.beginPath();
           ctx.arc(enemy.x, enemy.y, enemy.size + 10, 0, Math.PI * 2);
           ctx.stroke();

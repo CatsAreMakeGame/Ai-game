@@ -7,11 +7,11 @@
   const EVENT_END = Date.parse('2026-12-01T00:00:00+11:00');
   const MATERIALS = {
     alienToken: { name: 'Alien Token', rarity: 'godly', glyph: '◈', description: 'Redeem one of each eligible Star Gem shop option free per Melbourne calendar day for 72 hours. Skips daily gift timers and bypasses each eligible shop cooldown once per day. Supernova retirement still applies.' },
-    energyCore: { name: 'Energy Core', rarity: 'mythical', glyph: '◉', description: 'Redeem it for Supernova in Quests, or use it to fill your energy and regenerate 4 hull per second for 15 seconds.' },
+    energyCore: { name: 'Energy Core', rarity: 'mythical', glyph: '◉', description: 'Redeem it for Supernova in Quests, or use it to fill your energy and regenerate 6 hull per second for 15 seconds.' },
     alienCore: { name: 'Alien Energy Core', rarity: 'mythical', icon: 'icons/game-icons/items/alien_energy_core.svg', glyph: '◆', description: 'A 50% reward on every Alien Siege Defense victory. Quest 15 consumes one each time you complete the Alien Battle Pass.' },
     alienPermit: { name: 'Alien Crafter', rarity: 'exclusive', icon: 'icons/game-icons/items/xeno_crafter_permit.svg', glyph: '◆', description: 'Use once to permanently unlock Alien Recipes in the Crafter.' },
     snowball: { name: 'Snowball', rarity: 'common', icon: 'icons/game-icons/items/snowball.svg', glyph: '❄', description: 'Crafted from nine Snowflakes. Spend it to build the giant Christmas snowman.' },
-    snowflake: { name: 'Snowflake', rarity: 'common', glyph: '❄', description: 'Craft five into a Snow Crystal, or use one in flight for a 5% combat stat boost for 5 seconds. Energy is unaffected.' },
+    snowflake: { name: 'Snowflake', rarity: 'common', glyph: '❄', description: 'Craft five into a Snow Crystal, or use one in flight for a 10% combat stat boost for 8 seconds. Energy is unaffected.' },
     slime: { name: 'Slime', rarity: 'common', glyph: '●', description: 'Dropped by green Grunts. Used to craft a Slime Cannon.' },
     uranium: { name: 'Uranium Ore', rarity: 'epic', glyph: '◆', description: 'Found in green asteroids. Used to craft a Radioactive Smoke Bomb.' },
     alienCell: { name: 'Alien Cell', rarity: 'rare', description: 'Used in both Alien recipes.' },
@@ -21,14 +21,14 @@
   const RECIPES = {
     snowball: { name: 'Snowball', event: true, available: game => AG.snowSeason(game.now()), output: 'snowball', pattern: Array(9).fill('snowflake') },
     snowCrystal: { name: 'Snow Crystal', event: true, available: game => game.now() >= AG.SNOW_START, output: 'snowCrystal', pattern: ['', 'snowflake', '', 'snowflake', 'snowflake', 'snowflake', '', 'snowflake', ''] },
-    twinCannon: { name: 'Twin Cannon', output: 'twinCannon', gems: 15, pattern: ['nova', 'rocket', 'nova', '', 'quickload', '', '', '', ''], shift: true },
-    tripleCannon: { name: 'Triple Cannon', output: 'tripleCannon', gems: 35, pattern: ['nova', 'nova', 'nova', '', 'salvoAmmo', '', '', '', ''], shift: true },
-    slimeCannon: { name: 'Slime Cannon', output: 'slimeCannon', gems: 3, ingredients: ['cannon', 'rocket', 'slime'] },
-    radioactiveSmoke: { name: 'Radioactive Smoke Bomb', output: 'radioactiveSmoke', gems: 15, pattern: ['', 'nova', '', 'uranium', 'smokeBomb', 'uranium', '', '', ''] },
-    ship: { name: 'Alien Ship', event: true, alien: true, gems: 60, pattern: ['alienCell', 'alienSerum', 'alienCell', 'alienCell', 'donor', 'alienCell', 'alienCell', 'alienMind', 'alienCell'] },
-    mind: { name: 'Alien Mind', event: true, alien: true, gems: 5, pattern: Array(9).fill('alienCell') },
-    serum: { name: 'Alien Mind Serum', event: true, alien: true, gems: 12, pattern: ['alienCell', 'alienCell', 'alienCell', 'alienCell', 'alienMind', 'alienCell', 'alienCell', 'alienCell', 'alienCell'] },
-    control: { name: 'Mind Control', event: true, alien: true, gems: 10, ingredients: ['alienShip', 'alienSerum', 'alienMind'] }
+    twinCannon: { name: 'Twin Cannon', output: 'twinCannon', gems: 10, pattern: ['nova', 'rocket', 'nova', '', 'quickload', '', '', '', ''], shift: true },
+    tripleCannon: { name: 'Triple Cannon', output: 'tripleCannon', gems: 22, pattern: ['nova', 'nova', 'nova', '', 'salvoAmmo', '', '', '', ''], shift: true },
+    slimeCannon: { name: 'Slime Cannon', output: 'slimeCannon', gems: 2, ingredients: ['cannon', 'rocket', 'slime'] },
+    radioactiveSmoke: { name: 'Radioactive Smoke Bomb', output: 'radioactiveSmoke', gems: 10, pattern: ['', 'nova', '', 'uranium', 'smokeBomb', 'uranium', '', '', ''] },
+    ship: { name: 'Alien Ship', event: true, alien: true, gems: 25, pattern: ['alienCell', 'alienSerum', 'alienCell', 'alienCell', 'donor', 'alienCell', 'alienCell', 'alienMind', 'alienCell'] },
+    mind: { name: 'Alien Mind', event: true, alien: true, gems: 4, pattern: Array(9).fill('alienCell') },
+    serum: { name: 'Alien Mind Serum', event: true, alien: true, gems: 8, pattern: ['alienCell', 'alienCell', 'alienCell', 'alienCell', 'alienMind', 'alienCell', 'alienCell', 'alienCell', 'alienCell'] },
+    control: { name: 'Mind Control', event: true, alien: true, gems: 8, ingredients: ['alienShip', 'alienSerum', 'alienMind'] }
   };
   function craftRecipeAvailable(spec, game, scope = 'normal') {
     if (!spec || (spec.available && !spec.available(game))) return false;
@@ -103,7 +103,7 @@
   ITEMS.alienToken.icon = 'icons/game-icons/items/alien_token.svg';
   ITEMS.alienEgg.icon = 'icons/game-icons/items/alien_egg.svg?v=classic-restored';
   const clone = value => JSON.parse(JSON.stringify(value));
-  const checkpointKeys = ['level', 'xp', 'score', 'energy', 'shieldHp', 'shieldCooldowns', 'escaped', 'deployed', 'serumCooldown', 'total', 'spawned', 'resolved', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'sleigh', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
+  const checkpointKeys = ['level', 'xp', 'score', 'energy', 'shieldHp', 'shieldCooldowns', 'escaped', 'deployed', 'serumCooldown', 'total', 'spawned', 'resolved', 'killed', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'sleigh', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
   const eventActive = (time = Date.now()) => time < EVENT_END;
   const siegeModeAvailable = (time = Date.now()) => eventActive(time) && AG.siegeLive(time);
   const mainBoss = (wave, mode) => wave >= 10 && wave % 10 === 0 ?
@@ -245,7 +245,7 @@
   }
 
   function alienEggTotals(spec, count, random) {
-    const cells = crateTotals({ outcomes: [{ weight: 100, items: [2, 3, 4] }] }, count, random);
+    const cells = crateTotals({ outcomes: [{ weight: 100, items: [3, 4, 5] }] }, count, random);
     const mind = binomial(count, spec.mindChance, random);
     const serum = binomial(count, spec.serumChance, random);
     const pilotXp = (count * 2 - mind - serum) * spec.fallbackXp;
@@ -261,8 +261,8 @@
   }
 
   function fieldChestRewards(random) {
-    const rewards = { credit: 3 + Math.floor(random() * 6) };
-    if (random() < .01) rewards.gem = 1;
+    const rewards = { credit: 12 + Math.floor(random() * 17) };
+    if (random() < .03) rewards.gem = 1;
     if (random() < AG.ALIEN_TOKEN_ODDS) rewards.alienToken = 1;
     return rewards;
   }
@@ -275,27 +275,27 @@
 
   function stockingTotals(count, random) {
     const outcomes = [
-      { weight: 19.5, items: ['jollyGiftBag'] }, { weight: 50, items: ['snowflake'] },
-      { weight: 30, items: ['snowball'] }, { weight: .5, items: ['santa'] }
+      { weight: 20, items: ['jollyGiftBag'] }, { weight: 48, items: ['snowflake'] },
+      { weight: 30.5, items: ['snowball'] }, { weight: 1.5, items: ['santa'] }
     ];
     const rewards = {};
     for (const [id, amount] of crateTotals({ outcomes }, count, random)) {
-      rewards[id] = id === 'snowflake' ? uniformLootTotal(5, 15, amount, random) :
+      rewards[id] = id === 'snowflake' ? uniformLootTotal(8, 18, amount, random) :
         id === 'snowball' ? uniformLootTotal(1, 3, amount, random) : amount;
     }
     return rewards;
   }
 
   function sealedAlienChestTotals(count, random, now) {
-    const rewards = { credit: uniformLootTotal(5, 25, count, random) };
-    const gemRolls = binomial(count, .05, random);
+    const rewards = { credit: uniformLootTotal(25, 75, count, random) };
+    const gemRolls = binomial(count, .12, random);
     if (gemRolls) rewards.gem = uniformLootTotal(1, 3, gemRolls, random);
     const tokens = binomial(count, AG.ALIEN_TOKEN_ODDS, random);
     if (tokens) rewards.alienToken = tokens;
     const seasonal = alienChestSeasonalPool(now);
     if (seasonal.length) {
       const seasons = crateTotals({ outcomes: seasonal.map((id, index) => ({ weight: [60, 30, 10][index], items: [id] })) },
-        binomial(count, .25, random), random);
+        binomial(count, .30, random), random);
       for (const [id, amount] of seasons) if (amount) rewards[id] = amount;
     }
     return rewards;
@@ -303,13 +303,13 @@
 
   function jollyGiftTotals(count, random, profile, now = Date.now()) {
     const totals = {};
-    const rates = { common: 1, rare: .6, epic: .3, legendary: .12, mythical: .05, godly: .015, exclusive: .012 };
+    const rates = { common: 1, rare: .65, epic: .35, legendary: .16, mythical: .07, godly: .025, exclusive: .02 };
     const newAliens = Object.entries(BASE_SHIPS).filter(([, ship]) =>
       ship.frame !== 'santa' && canAlienateShip(ship) && ['mythical', 'godly'].includes(ship.rarity) &&
       !Object.values(profile?.alienShips ?? {}).some(alien => alien.donor === ship.name));
     const tiers = Object.entries(rates).flatMap(([rarity, rate]) => {
       const items = Object.entries(ITEMS)
-        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'fieldChest', 'alienPermit', 'stocking'].includes(id) &&
+        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'fieldChest', 'alienPermit', 'stocking', 'jollyGiftBag'].includes(id) &&
           AG.itemAvailable(id, now) && (item.rarity ?? 'common') === rarity)
         .map(([id]) => id);
       for (const [id, ship] of newAliens) if (ship.rarity === rarity) items.push('giftAlien:' + id);
@@ -322,15 +322,16 @@
     const total = weights.reduce((sum, [, weight]) => sum + weight, 0);
     const outcomes = weights.filter(([, weight]) => weight > 0).map(([id, weight]) => ({ items: [id], weight: 100 * weight / total }));
     for (const [id, quantity] of crateTotals({ outcomes }, count * 3, random)) {
-      totals[id] = (totals[id] ?? 0) + quantity;
+      const amount = id === 'credit' ? uniformLootTotal(150, 350, quantity, random) :
+        id === 'gem' ? uniformLootTotal(2, 4, quantity, random) : quantity;
+      totals[id] = (totals[id] ?? 0) + amount;
     }
     return totals;
   }
 
   function recipeCost(id) {
     const gems = RECIPES[id]?.gems ?? 0;
-    const step = gems >= 20 ? 5000 : gems >= 10 ? 500 : 250;
-    return { gems, credits: Math.round(4000 * gems / (7 * step)) * step };
+    return { gems, credits: gems * 500 };
   }
 
   function syncShips(profile) {
@@ -347,12 +348,12 @@
 
   function createAlien(donor) {
     const name = 'Alien ' + donor.name;
-    const hull = Number((donor.hull * 1.1).toFixed(2));
-    const damage = Number((donor.damage * 1.1).toFixed(3));
-    return { name, hull, damage, speed: donor.speed * 1.1, delay: donor.delay / 1.1,
+    const hull = Number((donor.hull * 1.15).toFixed(2));
+    const damage = Number((donor.damage * 1.15).toFixed(3));
+    return { name, hull, damage, speed: donor.speed * 1.15, delay: donor.delay / 1.15,
       energyCapacity: AG.energyCapacity(donor), engines: donor.engines, frame: donor.frame, color: '#8ae86c', rarity: donor.rarity, alien: true, mindControl: false,
       donor: donor.name, donorRarity: donor.donorRarity ?? donor.rarity, donorDamage: donor.donorDamage ?? donor.damage,
-      description: hull + ' hull · ' + Math.round(donor.speed * 1.1) + ' speed · ' + damage + ' damage · ' + donor.engines + (donor.engines === 1 ? ' engine' : ' engines') };
+      description: hull + ' hull · ' + Math.round(donor.speed * 1.15) + ' speed · ' + damage + ' damage · ' + donor.engines + (donor.engines === 1 ? ' engine' : ' engines') };
   }
 
   Object.assign(Game.prototype, {
@@ -365,7 +366,7 @@
         player: { x: run.player.x, y: run.player.y, hp: run.player.hp, regenDelay: run.player.regenDelay },
         anchors: run.tendrils.map(({ anchorX, anchorY }) => ({ anchorX, anchorY })),
         allies: run.enemies.filter(enemy => enemy.allied).map(({ grips, freed, ...enemy }) => enemy),
-        ...Object.fromEntries(checkpointKeys.map(key => [key, run[key]]))
+        ...Object.fromEntries(checkpointKeys.map(key => [key, key === 'enemySmoke' ? run.enemySmoke.map(({ owner, ...puff }) => puff) : run[key]]))
       });
     },
 
@@ -380,9 +381,10 @@
     continueRun() {
       if (!this.canContinue()) return false;
       const saved = clone(this.profile.checkpoint);
-      this.start(saved.mode, saved.shipId);
+      this.start(saved.mode, saved.shipId, false);
       for (const key of checkpointKeys) if (key !== 'level' && key !== 'xp' && Object.hasOwn(saved, key)) this.run[key] = saved[key];
       if (!Object.hasOwn(saved, 'asteroidDelay')) this.run.asteroidDelay = null;
+      this.run.killed = saved.killed ?? saved.resolved ?? 0;
       Object.assign(this.run.player, saved.player);
       this.run.player.hp = Math.min(this.run.player.hp, this.maxHull());
       this.run.enemies = saved.allies;
@@ -413,6 +415,7 @@
         this.run.total = saved.total ?? 0;
         this.run.spawned = saved.spawned ?? this.run.total;
         this.run.resolved = saved.resolved ?? this.run.total;
+        this.run.killed = saved.killed ?? saved.resolved ?? 0;
         this.run.breakTime = Math.min(saved.breakTime, this.waveBreakTime);
         this.state = 'intermission';
       }
@@ -498,6 +501,14 @@
         for (const [id, mounts] of Object.entries(profile.loadouts)) {
           profile.loadouts[id] = AG.fitLoadout(SHIPS[id], mounts, profile.upgrades);
         }
+        for (const [id, copies] of Object.entries(profile.copyLoadouts)) {
+          for (const [copy, mounts] of Object.entries(copies)) {
+            const fitted = AG.fitLoadout(SHIPS[id], mounts, profile.upgrades);
+            if (Object.keys(fitted).length) copies[copy] = fitted;
+            else delete copies[copy];
+          }
+          if (!Object.keys(copies).length) delete profile.copyLoadouts[id];
+        }
         this.grantItem(output);
         return output;
       }
@@ -533,6 +544,7 @@
         if (profile.ship === donor && profile.shipCopy >= copies) profile.shipCopy = copies - 1;
       } else {
         profile.unlocked = profile.unlocked.filter(ship => ship !== donor);
+        profile.favoriteShips = profile.favoriteShips.filter(ship => ship !== donor);
         delete profile.alienShips[donor];
         delete profile.loadouts[donor];
         delete profile.copyLoadouts[donor];
@@ -651,21 +663,21 @@
 
     extendTendril() {
       const run = this.run;
-      if (this.state !== 'playing' || !run?.ship.alien || run.energy + 1e-8 < 30 || run.enemies.some(enemy => enemy.allied)) return false;
+      if (this.state !== 'playing' || !run?.ship.alien || run.energy + 1e-8 < 25 || run.enemies.some(enemy => enemy.allied)) return false;
       const { player, tendrils } = run;
-      run.energy = Math.max(0, run.energy - 30);
+      run.energy = Math.max(0, run.energy - 25);
       tendrils.push({ anchorX: player.x <= WIDTH / 2 ? 0 : WIDTH, anchorY: player.y, captures: new Map() });
       return true;
     },
 
     canEnergyOverdrive() {
       return !!this.run && this.run.energy <= this.run.energyCap + 1e-8 &&
-        !this.run.ship.alien && !this.hasSingularityBarrage() && !this.upgradeEffects().laser;
+        !this.run.ship.alien && !this.hasSingularityBarrage() && !(this.run.ship.sleigh && this.nativeUltimateEnabled()) && !this.upgradeEffects().laser;
     },
 
     hasEnergyOverdriveBoost() {
       const run = this.run;
-      return run.energyOverdrive && this.canEnergyOverdrive() && (!AG.balanceActive() || run.energy > run.energyCap / 4 + 1e-8);
+      return run.energyOverdrive && this.canEnergyOverdrive() && (!AG.balanceActive(this.now()) || run.energy > run.energyCap / 4 + 1e-8);
     },
 
     overdriveStacks() {
@@ -704,10 +716,12 @@
 
     updateEnergy(dt) {
       const run = this.run;
+      const now = this.now();
       if (!this.canEnergyOverdrive()) run.energyOverdrive = false;
-      if (run.energyOverdrive && AG.balanceActive()) {
-        run.energy = Math.max(0, run.energy - 6 * dt);
-        if (run.energy <= 1e-8) { run.energy = 0; run.energyOverdrive = false; run.overdriveTick = 0; }
+      if (run.energyOverdrive && AG.balanceActive(now)) {
+        const floor = run.energyCap / 4;
+        run.energy = Math.max(floor, run.energy - 5 * dt);
+        if (run.energy <= floor + 1e-8) { run.energy = floor; run.energyOverdrive = false; run.overdriveTick = 0; }
       } else if (run.energyOverdrive) {
         run.overdriveTick += dt;
         const intervals = Math.floor((run.overdriveTick + 1e-9) / .25);
@@ -722,10 +736,10 @@
         }
       } else {
         if (run.energy < run.energyCap) run.overdriveSuppressed = false;
-        if (run.tendrils.length) run.energy = Math.max(0, run.energy + (.5 - run.tendrils.length) * dt);
-        else if (AG.combatLive(this.now()) && run.ship.frame === 'ufo') this.gainEnergy(1.5 * dt, run.energyCap);
-      else if (AG.combatLive(this.now()) && run.ship.alien) this.gainEnergy(3 * dt, Math.min(100, run.energyCap));
-      else this.gainEnergy(.5 * dt, Math.min(100, run.energyCap));
+        if (run.tendrils.length) run.energy = Math.max(0, run.energy - .5 * run.tendrils.length * dt);
+        else if (AG.combatLive(now) && run.ship.frame === 'ufo') this.gainEnergy(2.5 * dt, run.energyCap);
+        else if (AG.combatLive(now) && run.ship.alien) this.gainEnergy(3 * dt, run.energyCap);
+        else this.gainEnergy(.75 * dt, run.energyCap);
       }
       if (run.energy <= 1e-8 && run.tendrils.length) while (this.retractTendril()) {}
       run.serumCooldown = Math.max(0, (run.serumCooldown ?? 0) - dt);
@@ -738,7 +752,7 @@
     releaseCapture(tendril, enemy) {
       const capture = tendril.captures.get(enemy);
       enemy.grips = Math.max(0, (enemy.grips ?? 1) - 1);
-      this.repair(capture.drained / 3, false);
+      this.repair(capture.drained * .35, false);
       tendril.captures.delete(enemy);
     },
 
@@ -764,8 +778,10 @@
           if (capture.ticks < 8 && capture.time + 1e-8 >= (capture.ticks + 1) * .5) {
             capture.ticks++;
             if (capture.ticks === 4) this.gainEnergy(1);
-            capture.drained += Math.min(enemy.hp, 1);
-            this.hitEnemy(run.enemies.indexOf(enemy), 1, 'tendril');
+            const tickDamage = Math.max(2, Number((this.shotDamage(false) * .6).toFixed(2)));
+            capture.drained += Math.min(enemy.hp, tickDamage);
+            const index = run.enemies.indexOf(enemy);
+            if (index >= 0) this.hitEnemy(index, tickDamage, 'tendril');
             if (enemy.hp <= 0) live.delete(enemy);
           }
           if (capture.ticks === 8 || enemy.hp <= 0) {
@@ -830,7 +846,7 @@
         this.profile.materials.alienSerum--;
         this.recordQuest('boosts');
         this.save();
-      } else run.mindCooldown = 30;
+      } else run.mindCooldown = 25;
       this.notify('upgrade', 'Mind control active');
       return true;
     },
@@ -843,7 +859,7 @@
     },
 
     releaseMindControl() {
-      if (!['playing', 'intermission'].includes(this.state)) return false;
+      if (this.state !== 'playing') return false;
       const enemy = this.run.enemies.filter(entry => entry.allied)
         .reduce((latest, entry) => (entry.controlOrder ?? 0) >= (latest?.controlOrder ?? 0) ? entry : latest, null);
       if (!enemy) return false;
@@ -875,7 +891,6 @@
 
       if (followingOnly) return true;
       const boss = BOSSES[enemy.type];
-      if (!boss && !['shooter', 'tank'].includes(enemy.type)) return;
       enemy.fireIn -= dt;
       if (enemy.fireIn > 0) return;
       let target;
@@ -897,7 +912,7 @@
         run.allyShots.push({ x: enemy.x, y: enemy.y, size: 5, vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed, damage: this.shotDamage(false), color: run.ship.color });
       }
-      enemy.fireIn = boss?.cadence ?? 1.35;
+      enemy.fireIn = boss?.cadence ?? (['shooter', 'tank'].includes(enemy.type) ? 1.35 : 1.1);
     },
 
     fillPractice(kind) {

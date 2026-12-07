@@ -1,4 +1,5 @@
 window.AG.CHANGELOG = [
+  ["2026-12-07T08:00:00Z","Full Combat, Economy, and Progression Balance Pass\nRebalanced all ships, upgrades, boosts, crates, recipes, daily quests, XP scaling, bosses, Trident Nexus Overlord, Alien King, Snowman, Santa, and Christmas drops, and fixed shield, overdrive, crafting, checkpoint, rendering, and UI bugs.",null],
   ["2026-11-30T13:00:00Z","Christmas · Build the Snowman\nCraft snowballs and build a giant snowman to earn milestones and the Snowman spaceship. The Alien Event is archived and quest 10 earns a Alien Crafter.",null],
   ["2026-11-29T14:28:07.078Z","Admin loadouts and Siege rewards\nAdded six Admin presets, rebalanced Hard and Siege rewards, and made the Alien Energy Core a repeatable victory reward.",null],
   ["2026-11-29T14:03:14.333Z","Alien Siege Defense challenge\nRaised siege difficulty, added the Alien King's rotating laser, tripled Alien Chest odds and fixed sound activation.",null],

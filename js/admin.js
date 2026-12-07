@@ -312,13 +312,13 @@
       });
       god.setAttribute('aria-pressed', String(Boolean(run.godMode)));
       actions(pilot, ...(qol ? [] : [god]), button('Restore hull', () => {
-        game.repair(run.ship.hull);
+        game.repair(game.maxHull());
         status.textContent = 'Hull restored.';
       }), button('Set hull to 25%', () => {
-        run.player.hp = Math.ceil(run.ship.hull / 4);
+        run.player.hp = Math.ceil(game.maxHull() / 4);
         status.textContent = 'Hull reduced to 25%.';
       }), button('Level up', () => {
-        if (run.level < 50) game.gainXp(AG.xpForLevel(run.level) - run.xp);
+        if (run.level < 50) game.gainXp(AG.xpForLevel(run.level, game.now()) - run.xp);
         status.textContent = 'Pilot level ' + run.level + '.';
       }), button('+1,000 Credits', () => {
         game.grantItem('credit', 1000);
@@ -359,7 +359,7 @@
       energyInput.value = String(run.energy);
       energyLabel.append(energyInput);
       energy.append(energyLabel);
-      if (game.hasSingularityBarrage()) energy.append(element('p', 'Barrage needs 115% energy and at least two-thirds of the wave remaining.', 'panel-note'));
+      if (game.hasSingularityBarrage()) energy.append(element('p', 'Barrage needs 100% energy and at least half of the wave remaining.', 'panel-note'));
       actions(energy, button('Set custom energy', () => {
         const value = energyInput.valueAsNumber;
         if (!game.setTestEnergy(value)) {

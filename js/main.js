@@ -273,7 +273,7 @@
     }
     for (const [index, id] of ids.entries()) {
       const timers = run.boosts[id] ?? [];
-      const seconds = id === 'energyOverdrive' ? (run.energy - run.energyCap / 4) / 6 :
+      const seconds = id === 'energyOverdrive' ? (run.energy - run.energyCap / 4) / 5 :
         timers.reduce((sum, time) => sum + time, 0);
       setText(display.children[index].lastElementChild, Math.ceil(Math.max(0, seconds)) + 's');
     }
@@ -513,7 +513,7 @@
     if (boss) {
       setText($('boss-name'), AG.BOSSES[boss.type].name);
       setText($('boss-hp'), boss.hp.toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' / ' + boss.maxHp.toLocaleString() + ' HP' +
-        (boss.coreShield > 0 ? ' · Shield ' + Math.ceil(boss.coreShield) + '/500' : ''));
+        (boss.coreShield > 0 ? ' · Shield ' + Math.ceil(boss.coreShield) + '/' + (boss.coreShieldMax ?? 350) : ''));
       const health = $('boss-health');
       health.max = boss.maxHp;
       health.value = boss.hp;
@@ -579,7 +579,7 @@
     rim.classList.toggle('nova-rim', run.aegisShield > 0);
     rim.classList.toggle('fortress-rim', Boolean(run.boosts.fortress));
     rim.classList.toggle('critical-health', health < .1);
-    setText($('hull-value'), Number(run.player.hp.toFixed(1)) + '/' + maxHull);
+    setText($('hull-value'), Number(run.player.hp.toFixed(1)) + '/' + Number(maxHull.toFixed(1)));
     const boostShieldHp = ['shield', 'fortress'].reduce((total, id) =>
       total + (run.boosts[id] ? (run.shieldHp[id] ?? AG.BOOSTS[id].shieldHp) : 0), 0);
     const aegisHp = game.nativeUltimateEnabled() ? run.aegisShield : 0;
@@ -642,7 +642,8 @@
       const saved = game.profile.checkpoint;
       setText($('continue'), 'Continue saved run');
       const step = saved.wave === AG.MODES[saved.mode] ? 'Final wave cleared' : 'Next wave ' + (saved.wave + 1).toLocaleString();
-      $('continue').title = saved.mode[0].toUpperCase() + saved.mode.slice(1) + ' · ' + step;
+      const modeName = flightModes.find(mode => mode.id === saved.mode)?.name ?? saved.mode;
+      $('continue').title = modeName + ' · ' + step;
     }
     setText($('record'), 'BEST WAVE ' + wave.toLocaleString() + '  ·  HIGH SCORE ' + game.profile.bestScore.toLocaleString());
   }
@@ -699,9 +700,10 @@
     armory.part = '';
   }
 
-  function open(kind, rememberFocus = true) {
+  function open(kind, rememberFocus = true, values = null) {
     if (kind === 'merchant' || kind === 'shop') shopSeen = true;
     if (panelKind !== kind) resetPanelDraft();
+    if (values) Object.assign(armory, values);
     if (rememberFocus) returnFocus = document.activeElement;
     game.releaseInput();
     pointerId = null;
@@ -713,13 +715,9 @@
   function navigate(kind, values = {}) {
     if (kind !== panelKind) panelHistory.push({
       kind: panelKind, inventoryTab: armory.inventoryTab, shopTab: armory.shopTab,
-      part: armory.part, ship: armory.ship, copy: armory.copy, focus: document.activeElement?.textContent
+      part: armory.part, ship: armory.ship, copy: armory.copy, relayItem: armory.relayItem, focus: document.activeElement?.textContent
     });
-    open(kind, false);
-    if (Object.keys(values).length) {
-      Object.assign(armory, values);
-      drawPanel();
-    }
+    open(kind, false, values);
   }
 
   function dismiss() {
@@ -735,7 +733,7 @@
     if ((armoryPanels.includes(kind) || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
       const parent = panelHistory.pop();
       resetPanelDraft();
-      Object.assign(armory, { inventoryTab: parent.inventoryTab, shopTab: parent.shopTab, part: parent.part, ship: parent.ship, copy: parent.copy });
+      Object.assign(armory, { inventoryTab: parent.inventoryTab, shopTab: parent.shopTab, part: parent.part, ship: parent.ship, copy: parent.copy, relayItem: parent.relayItem });
       if (!parent.kind) closePanel();
       else {
         panelKind = parent.kind;
@@ -990,8 +988,9 @@
           drawPanel(true);
         }
       }, { disabled: !game.canReplayAlienPass() }));
+      const replayPrice = AG.ALIEN_PASS_REPLAY_PRICE.toLocaleString();
       if (!game.canReplayAlienPass()) summary.append(element('p', AG.rewardsLive(game.now()) ?
-        'You need 50,000 Credits to replay.' : 'Claim every tier and have 50,000 Credits to replay.'));
+        'You need ' + replayPrice + ' Credits to replay.' : 'Claim every tier and have ' + replayPrice + ' Credits to replay.'));
     }
     body.append(list, arrows);
     rotateQuestCrateIcon(list, alienPassCrateIcons);
@@ -1169,12 +1168,12 @@
       const stats = element('dl', '', 'index-stats');
       const slots = Object.keys(AG.SLOTS).filter(slot => AG.slotAvailable(ship, slot));
       for (const [name, value] of [['Hull', ship.hull], ['Speed', Math.round(ship.speed)], ['Damage', ship.damage],
-        ['Fire interval', ship.delay.toFixed(2) + ' s'], ['Energy', AG.energyCapacity(ship) + '%'], ['Upgrade slots', slots.length]]) {
+        ['Fire interval', Number(ship.delay.toFixed(3)) + ' s'], ['Energy', AG.energyCapacity(ship) + '%'], ['Upgrade slots', slots.length]]) {
         stats.append(element('dt', name), element('dd', String(value)));
       }
       detail.append(close, art, element('h3', ship.name), rarity, stats);
       if (ship.specialAbilityCount) detail.append(AG.specialAbilityLabel(ship.specialAbilityCount));
-      detail.append(element('p', ship.engines + ' engine · 2 wing · 1 weapon · 2 ability · 1 Ultimate', 'panel-note'));
+      detail.append(element('p', ship.engines + (ship.engines === 1 ? ' engine' : ' engines') + ' · 2 wing · 1 weapon · 2 ability · 1 Ultimate', 'panel-note'));
       const abilities = [];
       const limits = [];
       if (ship.alien) {
@@ -1185,14 +1184,20 @@
         abilities.push(ship.ability.name + ' absorbs ' + AG.aegisCapacity(ship) + ' damage.');
         limits.push('Nova Aegis requires an empty Ultimate slot and is lost on alienation.');
       }
-      if (ship.sleigh) abilities.push('Sleigh Ride activates at 50% energy. For 10 seconds it deals 80 damage on contact, up to once per second to each enemy.');
+      if (ship.sleigh) {
+        abilities.push('Sleigh Ride activates at ' + ship.sleigh.energy + '% energy. For ' + ship.sleigh.duration + ' seconds it deals ' + ship.sleigh.damageScale + '× base shot damage (min ' + ship.sleigh.damage + ') on contact, up to once per second to each enemy.');
+        limits.push('Sleigh Ride requires an empty Ultimate slot and is lost on alienation.');
+      }
       if (ship.barrage) {
         abilities.push(ship.barrage.name + ' costs ' + ship.barrage.energy + '% energy.');
-        limits.push('Requires an empty Ultimate slot and at least two-thirds of the wave remaining. Lost on alienation.');
+        limits.push('Requires an empty Ultimate slot and at least half of the wave remaining. Lost on alienation.');
       }
-      if (ship.frame === 'snowman') abilities.push('Homing and freezing snowballs. Snowfall improves combat stats.');
-      if (ship.enemyFrame) abilities.push('Enemy-style rounds and reduced enemy detection range.');
-      if (id === 'ufo') limits.push('The UFO cannot be alienated.');
+      if (ship.frame === 'snowman') abilities.push('Homing snowballs; every 20th shot fires a freezing Snow Crystal (8s freeze, 2× damage). Snowfall boosts combat stats by 1.4×.');
+      if (ship.enemyFrame) abilities.push('Enemy-style rounds (460 speed) and reduced enemy detection range.' + (ship.frame === 'enemySmokeNinja' ? ' Leaves passive smoke.' : ''));
+      if (id === 'ufo') {
+        abilities.push('Regenerates 2.5% energy per second up to 300%.');
+        limits.push('The UFO cannot be alienated.');
+      }
       for (const [heading, lines] of [['Abilities', abilities], ['Weaknesses and limits', limits]]) {
         detail.append(element('h4', heading));
         if (!lines.length) detail.append(element('p', heading === 'Abilities' && ship.specialAbilityCount ?
@@ -1591,10 +1596,10 @@
   for (let i = 0; i < 3; i++) {
     const slot = $('flight-boost-' + i);
     let repeated = false;
-    function use() {
+    const use = () => {
       const id = game.profile.boostSlots[i];
       if (!panelKind && id && game.boostSlotOpen(i)) game.useBoost(id);
-    }
+    };
     slot.addEventListener('click', event => {
       if (!repeated || event.detail === 0) use();
       repeated = false;
@@ -1652,7 +1657,7 @@
     return point;
   }
   canvas.addEventListener('contextmenu', event => {
-    if (!panelKind && game.state === 'playing' && game.upgradeEffects().laser) event.preventDefault();
+    if (!panelKind && ['playing', 'intermission'].includes(game.state) && game.upgradeEffects().laser) event.preventDefault();
   });
   canvas.addEventListener('pointerdown', event => {
     if (event.button !== 0 || pointerId !== null || panelKind || !['playing', 'intermission'].includes(game.state)) return;
@@ -1674,7 +1679,7 @@
   });
   function hoverFlightDrop(event, aim) {
     const drop = aim && event.pointerType !== 'touch' && !panelKind && game.run?.drops.find(item => {
-      const rare = item.type === 'alienChest' || AG.CRATES[item.type] || ['legendary', 'mythical', 'godly'].includes(AG.ITEMS[item.type]?.rarity);
+      const rare = item.type === 'alienChest' || item.type === 'fieldChest' || AG.CRATES[item.type] || ['legendary', 'mythical', 'godly'].includes(AG.ITEMS[item.type]?.rarity);
       return (!(event.buttons & 1) || rare || !game.isDiscovered(item.type)) &&
         Math.hypot(aim.x - item.x, aim.y - item.y) <= item.size;
     });
@@ -1846,7 +1851,6 @@
       hoveredDrop = null;
     }
     renderHUD(now);
-    if (hoveredDrop && !game.run?.drops.includes(hoveredDrop)) { hoveredDrop = null; AG.hideItemTooltip(); }
     requestAnimationFrame(frame);
   }
 

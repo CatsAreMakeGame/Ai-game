@@ -6,7 +6,7 @@
     ENEMIES, SUPPLIES, clamp, difficultyFor, xpForLevel } = AG;
   const MOVE = { arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0],
     arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] };
-  const MODE_PAYOUT_SCALE = { hard: .75, alienSiege: 1.4 };
+  const MODE_PAYOUT_SCALE = { hard: 1, alienSiege: 1.4 };
   const FLIGHT_LANE = HEIGHT - 58;
   const touches = (a, b, extraReach = 0) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < (a.size + b.size + extraReach) ** 2;
 
@@ -122,19 +122,18 @@
       this.laserInput('off');
     }
 
-    start(mode = this.profile.mode, shipId = this.profile.ship) {
+    start(mode = this.profile.mode, shipId = this.profile.ship, beginFirst = true) {
       const ship = SHIPS[shipId];
       this.releaseInput();
       this.run = {
-        wave: 0, level: this.profile.bestPilotLevel, xp: this.profile.pilotXp, score: 0, cleared: 0, activeSeconds: 0, loadout: { ...this.shipLoadout(shipId) }, boosts: {}, boostCycleOn: false, boostCycleDelay: 0, ship, shipId, mode, mindCooldown: 30, controlSequence: 0, tendrils: [], shieldHp: {}, shieldCooldowns: {}, escaped: 0, deployed: 0,
-        stats: { bossKills: {}, gems: 0, rarest: null, lastHit: '', drops: {} }, allyShots: [], aegisCooldown: AG.contentActive() ? (ship.ability?.interval ?? 0) : 0, aegisShield: 0, smoke: [], smokeIn: 0, enemySmoke: [], smokeDamageIn: .5, asteroids: [], asteroidField: null, snowfall: 0, snowCooldown: 0, snowShotCount: 0, slimeShots: [], slimeIn: 0,
+        wave: 0, level: this.profile.bestPilotLevel, xp: this.profile.pilotXp, score: 0, cleared: 0, activeSeconds: 0, loadout: { ...this.shipLoadout(shipId) }, boosts: {}, boostCycleOn: false, boostCycleDelay: 0, ship, shipId, mode, mindCooldown: 25, controlSequence: 0, tendrils: [], shieldHp: {}, shieldCooldowns: {}, escaped: 0, deployed: 0,
+        stats: { bossKills: {}, gems: 0, rarest: null, lastHit: '', drops: {} }, allyShots: [], aegisCooldown: AG.contentActive(this.now()) ? (ship.ability?.startInterval ?? ship.ability?.interval ?? 0) : 0, aegisShield: 0, smoke: [], smokeIn: 0, enemySmoke: [], smokeDamageIn: .5, asteroids: [], asteroidField: null, asteroidDelay: null, snowfall: 0, snowCooldown: 0, snowShotCount: 0, slimeShots: [], slimeIn: 0,
         player: { x: WIDTH / 2, y: FLIGHT_LANE, size: 13, hp: ship.hull, invulnerable: 0, regenDelay: 5, fireIn: 0.15 },
         enemies: [], carryWaves: [], shots: [], hostile: [], drops: [],
         missiles: [], missileIn: 0, barrage: null, sleigh: null, targetMode: 'nearest', energy: 0, energyCap: AG.energyCapacity(ship), energyOverdrive: false, overdriveTick: 0, overdriveSuppressed: false,
         laser: { held: false, toggled: false, tick: 0, aim: null }
       };
-      this.run.asteroidDelay = AG.contentActive() && this.random() < .01 ? 6 : null;
-      this.beginWave(1);
+      if (beginFirst) this.beginWave(1);
     }
 
     beginWave(number, carryShots = false) {
@@ -151,7 +150,7 @@
       for (let index = 0; index < count; index++) {
         run.pending.push(pool[Math.floor(this.random() * pool.length)]);
       }
-      if (number >= 30 && !run.practice && this.random() < (AG.balanceActive() ? .05 : run.mode === 'endless' ? .03 : .1)) {
+      if (number >= 30 && !run.practice && this.random() < (AG.balanceActive(this.now()) ? .08 : run.mode === 'endless' ? .03 : .1)) {
         run.pending.splice(lead ? 1 : 0, 0, 'smokeNinja');
       }
       run.total = run.pending.length;
@@ -167,8 +166,11 @@
       }
       this.state = 'playing';
       if (run.mode === 'endless' && !run.unlimitedTest) this.recordAlienQuest('endlessWave', number);
+      if (!run.practice && AG.contentActive(this.now()) && number >= 5 && !run.asteroidField && run.asteroidDelay == null && this.random() < .05) {
+        run.asteroidDelay = 3 + this.random() * 5;
+      }
       this.notify('wave', diff.boss ? (BOSSES[lead].name + ' incoming') : 'Wave ' + number.toLocaleString());
-      if (!run.practice && number % 10 === 0 && AG.snowSeason(this.now()) && this.random() < .10) this.startSnowfall();
+      if (!run.practice && number % 10 === 0 && AG.snowSeason(this.now()) && this.random() < .20) this.startSnowfall();
     }
 
     canSkip() {
@@ -189,11 +191,11 @@
 
     finishWave() {
       const run = this.run;
-      const credits = Math.min(Number.MAX_SAFE_INTEGER - this.profile.credits, Math.floor((18 + Math.min(500, run.wave * 2)) / 4));
+      const credits = Math.min(Number.MAX_SAFE_INTEGER - this.profile.credits, 12 + Math.min(180, run.wave * 3));
       this.profile.credits += credits;
       const before = run.player.hp;
-      this.gainXp(12);
-      this.repair(8, false);
+      this.gainXp(15 + Math.min(85, run.wave * 2));
+      this.repair(Math.max(10, Math.round(this.maxHull() * .06)), false);
       const repaired = AG.combatLive(this.now()) ? Math.round((run.player.hp - before) * 10) / 10 : run.player.hp - before;
       this.notify('reward', '+' + credits + ' credits' + (repaired ? ' · +' + repaired + ' hull' : ''));
       run.breakTime = this.waveBreakTime;
@@ -220,7 +222,7 @@
 
     waveRewards(wave, scale = 1) {
       const base = Math.min(1000, wave / 50);
-      const pack = { credit: 12000, gem: 36, upgradeCrate: 15, shipCrate: 10, boostBundle: 9, upgradeBundle: 6 };
+      const pack = { credit: 3200, gem: 11, upgradeCrate: 4, shipCrate: 3, boostBundle: 4, upgradeBundle: 2.5 };
       if (AG.eventActive(this.now())) pack.alienCell = 6;
       return Object.fromEntries(Object.entries(pack)
         .map(([id, amount]) => [id, Math.floor(amount * base * scale)])
@@ -230,11 +232,11 @@
     runFinishRewards(wave, mode, activeSeconds) {
       if (!Number.isFinite(activeSeconds) || activeSeconds < 10) return {};
       const packs = {
-        easy: { credit: 1500, gem: 3, upgradeCrate: 1 },
-        medium: { credit: 3000, gem: 6, upgradeCrate: 2 },
-        hard: { credit: 6000, gem: 10, upgradeCrate: 2, shipCrate: 1 },
-        alienSiege: { credit: 6000, gem: 10, upgradeCrate: 2, shipCrate: 1 },
-        endless: { credit: 6000, gem: 10, upgradeCrate: 2, shipCrate: 1 }
+        easy: { credit: 800, gem: 3, upgradeCrate: 1, boostBundle: 1 },
+        medium: { credit: 1600, gem: 5, upgradeCrate: 2, shipCrate: 1, boostBundle: 2, upgradeBundle: 1 },
+        hard: { credit: 3000, gem: 10, upgradeCrate: 2, shipCrate: 2, boostBundle: 3, upgradeBundle: 2 },
+        alienSiege: { credit: 3000, gem: 10, upgradeCrate: 3, shipCrate: 3, boostBundle: 4, upgradeBundle: 2 },
+        endless: { credit: 3000, gem: 10, upgradeCrate: 2, shipCrate: 2, boostBundle: 3, upgradeBundle: 2 }
       };
       const progress = Math.min(mode === 'endless' ? 1000 : 1, wave / (mode === 'endless' ? 50 : AG.MODES[mode]));
       const timeFactor = Math.min(1, activeSeconds / Math.max(30, wave * 3));
@@ -261,18 +263,18 @@
           [id, Math.floor(count * scale) - Math.floor((earlier[id] ?? 0) * scale)]).filter(([, count]) => count > 0));
       }
       if (wave % 100 !== 0) {
-        const scale = mode === 'endless' ? Math.min(12, .5 + wave / 100) : .5;
+        const scale = mode === 'endless' ? Math.min(3, .5 + wave / 300) : .5;
         const rewards = this.waveRewards(wave, scale);
         if (mode !== 'hard') return rewards;
         return Object.fromEntries(Object.entries(rewards).map(([id, count]) =>
           [id, Math.floor(count * MODE_PAYOUT_SCALE.hard)]).filter(([, count]) => count > 0));
       }
-      // The wave-100 milestone pays 2.5 times the full Hard wave-50 run plus its five milestones.
+      // The wave-100 milestone scales off a full 50-wave Hard run plus its five milestones.
       const hardTotal = this.waveRewards(50);
       for (let mark = 10; mark <= 50; mark += 10) {
         for (const [id, amount] of Object.entries(this.waveRewards(mark, .5))) hardTotal[id] = (hardTotal[id] ?? 0) + amount;
       }
-      const scale = 2.5 * Math.min(100, wave / 100);
+      const scale = .75 * Math.min(50, wave / 100);
       return Object.fromEntries(Object.entries(hardTotal).map(([id, amount]) => [id, Math.round(amount * scale)]));
     }
 
@@ -284,13 +286,13 @@
         .filter(([, quantity]) => quantity > 0)), false);
       queue(this.waveMilestoneRewards(wave, this.run.mode));
       if (wave % 100 === 0) {
-        const scale = 2.5 * Math.min(100, wave / 100);
+        const scale = .75 * Math.min(50, wave / 100);
         if (this.random() < .5) queue({ enemyCrate: Math.max(1, Math.round(scale)) });
         if (this.random() < .12) queue({ beacon: 1 });
       } else if (this.run.mode === 'endless' && this.random() < .1) queue({ enemyCrate: 1 });
       if (AG.snowSeason(this.now())) {
         // Seasonal construction materials are guaranteed at milestone clears.
-        this.queueRewards({ snowflake: 18 }, false);
+        queue({ snowflake: 27 });
         for (const [id, odds] of Object.entries(AG.CHRISTMAS_DROPS)) {
           if (odds.milestone && this.random() < odds.milestone) queue({ [id]: 1 });
         }
@@ -326,8 +328,8 @@
       return amount * (id === 'alienCell' ? 3 : 1);
     }
 
-    rewardDivisor(id) {
-      return id === 'credit' || id === 'gem' || CRATES[id]?.outcomes ? 4 : 1;
+    rewardDivisor() {
+      return 1;
     }
 
     modeRewardPreview(mode, wave) {
@@ -465,11 +467,12 @@
     gainXp(amount, run = this.run) {
       const pilot = run ?? { level: this.profile.bestPilotLevel, xp: this.profile.pilotXp };
       if (pilot.level >= 50) return 0;
+      const previousLevel = pilot.level;
       pilot.xp += amount;
       while (pilot.level < 50 && pilot.xp >= xpForLevel(pilot.level, this.now())) {
         pilot.xp -= xpForLevel(pilot.level, this.now());
         pilot.level++;
-        if (run) this.repair(10, false);
+        if (run) this.repair(Math.max(15, Math.round(this.maxHull() * .15)), false);
         this.notify('upgrade', pilot.level === SUPPLY_LEVEL ? 'Level 5 · Supplies unlocked' : 'Pilot level ' + pilot.level);
       }
       const gained = pilot.level === 50 ? Math.max(0, amount - pilot.xp) : amount;
@@ -477,7 +480,7 @@
       if (!run?.practice) {
         this.profile.bestPilotLevel = pilot.level;
         this.profile.pilotXp = pilot.xp;
-        this.save();
+        if (!run || pilot.level > previousLevel) this.save();
       }
       return gained;
     }
@@ -505,7 +508,7 @@
       }
       if (BOOSTS[type].snowfall) {
         this.startSnowfall();
-        this.run.snowCooldown = 90;
+        this.run.snowCooldown = 60;
       } else if (BOOSTS[type].repair) this.repair(BOOSTS[type].repair);
       else {
         const remaining = (this.run.boosts[type] ?? []).reduce((sum, time) => sum + time, 0);
@@ -523,7 +526,7 @@
     tickBoosts(dt) {
       const run = this.run;
       const regen = run.boosts.coreRegen?.[0] ?? 0;
-      if (regen > 0) this.repair(4 * Math.min(dt, regen), false, 'core');
+      if (regen > 0) this.repair(6 * Math.min(dt, regen), false, 'core');
       const wasBoosted = this.boostCount('snowflake');
       for (const type of ['shield', 'fortress']) {
         run.shieldCooldowns[type] = Math.max(0, (run.shieldCooldowns[type] ?? 0) - dt);
@@ -544,7 +547,7 @@
     }
 
     lootLuck() {
-      return 1 + .15 * this.boostCount('gingerbread');
+      return 1 + .25 * this.boostCount('gingerbread');
     }
 
     rollLoot(chance) {
@@ -552,11 +555,11 @@
     }
 
     snowflakeMultiplier() {
-      return 1 + .05 * this.boostCount('snowflake');
+      return 1 + .1 * this.boostCount('snowflake');
     }
 
     projectileSpeed() {
-      return (1 + .2 * this.boostCount('candyCane')) * this.snowflakeMultiplier();
+      return (1 + .3 * this.boostCount('candyCane')) * this.snowflakeMultiplier();
     }
 
     shotDamage(includeNose = true, includeTestDamage = true) {
@@ -599,7 +602,7 @@
     }
 
     upgradeEffects(ship, mounts = ship ? this.shipLoadout(ship) : this.run?.loadout ?? this.shipLoadout(this.profile.ship)) {
-      const effects = { speed: 1, damage: 0, vertical: false, vectors: 0, missile: null, laser: false, magnet: false, pickupReach: 0, boostRelay: null, smoke: 0, radioactive: false, normalSmoke: false, barrels: 1, slimeMounts: [] };
+      const effects = { speed: 1, damage: 0, vertical: false, vectors: 0, missile: null, laser: false, magnet: false, pickupReach: 0, boostRelay: null, smoke: 0, radioactive: false, normalSmoke: false, barrels: 1, barrelDelay: 1, slimeMounts: [] };
       for (const [slot, id] of Object.entries(mounts)) {
         const upgrade = UPGRADES[id];
         effects.speed += upgrade.speed ?? 0;
@@ -619,13 +622,14 @@
           effects.normalSmoke ||= !upgrade.radioactive;
         }
         effects.barrels = Math.max(effects.barrels, upgrade.barrels ?? 1);
+        effects.barrelDelay = Math.max(effects.barrelDelay, upgrade.barrelDelay ?? 1);
         if (upgrade.slime) effects.slimeMounts.push(slot);
       }
       return effects;
     }
 
     mountUpgrade(ship, slot, type, copy = ship === this.profile.ship ? this.profile.shipCopy : 1) {
-      if (!this.profile.unlocked.includes(ship) || !Object.hasOwn(SLOTS, slot) || (type && !AG.itemAvailable(type))) return false;
+      if (!this.profile.unlocked.includes(ship) || !Object.hasOwn(SLOTS, slot) || (type && !AG.itemAvailable(type, this.now()))) return false;
       if (!AG.slotAvailable(SHIPS[ship], slot) || !this.canVisitBase()) return false;
       if (!Number.isSafeInteger(copy) || copy < 1 || copy > this.shipCount(ship)) return false;
       const mounts = { ...this.shipLoadout(ship, copy) };
@@ -701,7 +705,7 @@
     merchantRestockPrice(now = this.now()) {
       const saved = this.profile.merchantRestocks;
       const used = saved?.hour === Math.floor(now / 3600000) ? saved.used : 0;
-      return used >= 3 ? null : 250 * 2 ** used;
+      return used >= 3 ? null : 200 * 2 ** used;
     }
 
     buyMerchantRestock(quotedPrice) {
@@ -709,7 +713,7 @@
       const price = this.merchantRestockPrice(now);
       if (!this.canVisitBase() || this.run?.practice || price === null || price !== quotedPrice || this.credits < price) return false;
       this.profile.credits -= price;
-      this.profile.merchantRestocks = { hour: Math.floor(now / 3600000), used: Math.log2(price / 250) + 1 };
+      this.profile.merchantRestocks = { hour: Math.floor(now / 3600000), used: Math.log2(price / 200) + 1 };
       this.profile.merchant = null;
       this.merchantStock(now);
       return true;
@@ -771,7 +775,7 @@
     }
 
     discountedGemPrice(price, now = this.now()) {
-      return AG.economyLive(now) && this.profile.vipShopAccess ? Math.ceil(price / 4) : price;
+      return AG.economyLive(now) && this.profile.vipShopAccess ? Math.max(1, Math.ceil(price * .7)) : price;
     }
 
     gemPurchasePrice(key, price) {
@@ -877,7 +881,7 @@
     updateSmoke(dt, lastX, lastY) {
       const run = this.run;
       const effects = this.upgradeEffects();
-      const ninjaSmoke = AG.balanceActive() && run.shipId === 'enemySmokeNinja';
+      const ninjaSmoke = AG.balanceActive(this.now()) && run.ship.frame === 'enemySmokeNinja';
       const { radioactive } = effects;
       const normalSmoke = effects.normalSmoke || ninjaSmoke;
       const smoke = effects.smoke + Number(ninjaSmoke);
@@ -895,8 +899,8 @@
         });
         if (!AG.contentActive()) emit(66, 0, smoke, 5);
         else {
-          if (normalSmoke) emit(80 * scale, 0, 3, 5 * scale);
-          if (radioactive) emit(60 * scale, 4 * scale, 4, 5 * scale);
+          if (normalSmoke) emit(80 * scale, 0, 6, 5 * scale);
+          if (radioactive) emit(70 * scale, 5 * scale, 12, 5 * scale);
         }
         run.smokeIn = AG.contentActive() ? .15 : .1;
       }
@@ -905,21 +909,28 @@
         const enemy = run.enemies[i];
         if (enemy.allied) continue;
         let smokeDamage = 0;
+        let poisonedNow = false;
         enemy.poisonTime = Math.max(0, (enemy.poisonTime ?? 0) - dt);
         for (const puff of run.smoke) {
           if (!touches(enemy, puff)) continue;
-          if (puff.poison) enemy.poisonTime = Math.max(enemy.poisonTime, puff.poison);
-          else smokeDamage = puff.damage;
-          if ((!normalSmoke || smokeDamage) && (!radioactive || enemy.poisonTime > 0)) break;
+          if (puff.poison) {
+            enemy.poisonTime = Math.max(enemy.poisonTime, puff.poison);
+            enemy.poisonDamage = Math.max(enemy.poisonDamage ?? 0, puff.damage);
+            poisonedNow = true;
+          } else smokeDamage = puff.damage;
+          if ((!normalSmoke || smokeDamage) && (!radioactive || poisonedNow)) break;
         }
         if (enemy.poisonTime > 1e-8) {
           enemy.poisonExposure = (enemy.poisonExposure ?? 0) + dt;
           if (enemy.poisonExposure + 1e-8 >= .5) {
             enemy.poisonExposure -= .5;
-            this.hitEnemy(i, 4, 'poison');
+            this.hitEnemy(i, enemy.poisonDamage || 12, 'poison');
             if (enemy.hp <= 0) continue;
           }
-        } else enemy.poisonExposure = 0;
+        } else {
+          enemy.poisonExposure = 0;
+          enemy.poisonDamage = 0;
+        }
         if (!smokeDamage) continue;
         enemy.smokeExposure = (enemy.smokeExposure ?? 0) + dt;
         if (enemy.smokeExposure + 1e-8 >= .5) {
@@ -931,11 +942,11 @@
 
     spreadEnemySmoke(enemy) {
       const { enemySmoke } = this.run;
-      enemySmoke.push({ owner: enemy, x: enemy.x, y: enemy.y, size: 98, life: 5 });
+      enemySmoke.push({ owner: enemy, x: enemy.x, y: enemy.y, size: 98, life: 4 });
       for (let i = 0; i < 9; i++) {
         enemySmoke.push({ owner: enemy, x: (i % 3 + .5) * WIDTH / 3 + (this.random() - .5) * 80,
           y: (Math.floor(i / 3) + .5) * HEIGHT / 3 + (this.random() - .5) * 65,
-          size: 92 + this.random() * 30, life: 5 });
+          size: 92 + this.random() * 30, life: 4 });
       }
       if (enemySmoke.length > 60) enemySmoke.splice(0, enemySmoke.length - 60);
       this.notify('wave', 'Smoke Ninja · Hazardous smoke');
@@ -1023,12 +1034,13 @@
       const { interval } = UPGRADES[id].boostRelay;
       if (interval && !run.enemies.some(enemy => !enemy.allied && enemy.y > 0)) return;
       const reserve = this.profile.boostReserves[id];
+      const maxHull = this.maxHull();
       let used = false;
       for (const [type, count] of Object.entries(reserve)) {
         const boost = BOOSTS[type];
         const shield = type === 'shield' || type === 'fortress';
         if (!AG.isRelayBoost(type) || (interval && shield && run.shieldCooldowns[type] > 1e-8)) continue;
-        if (boost.repair ? run.ship.hull - run.player.hp < Math.min(boost.repair, run.ship.hull / 2) :
+        if (boost.repair ? maxHull - run.player.hp < Math.min(boost.repair, maxHull / 2) :
             this.boostCount(type) || (interval && shield && (this.boostCount('shield') || this.boostCount('fortress')))) continue;
         if (count === 1) delete reserve[type];
         else reserve[type]--;
@@ -1065,7 +1077,7 @@
         this.profile.materials[type]--;
         const effect = type === 'energyCore' ? 'coreRegen' : 'snowflake';
         const hull = this.maxHull();
-        this.run.boosts[effect] = [(this.run.boosts[effect]?.[0] ?? 0) + (type === 'energyCore' ? 15 : 5)];
+        this.run.boosts[effect] = [(this.run.boosts[effect]?.[0] ?? 0) + (type === 'energyCore' ? 15 : 8)];
         if (type === 'energyCore') {
           if (this.run.player.healFlashes) this.run.player.healFlashes.core = false;
           this.run.energy = this.run.energyCap;
@@ -1184,6 +1196,8 @@
       }
       for (const [id, amount] of Object.entries(rewards)) {
         this.addItem(id, amount);
+        if (id === 'alienEgg' && AG.alienRevampActive(this.now())) this.recordAlienQuest('alienEggs', amount);
+        if (id === 'alienCore') this.recordAlienQuest('alienCore');
         this.discoverItem(id);
         this.notify('loot', { type: id, amount });
       }
@@ -1198,10 +1212,11 @@
     openCrates(type, count) {
       const crate = CRATES[type];
       const profile = this.profile;
-      if (!crate?.outcomes || !AG.itemAvailable(type) || !this.canVisitBase() || !Number.isSafeInteger(count) || count < 1 || this.run?.practice ||
+      const now = this.now();
+      if (!crate?.outcomes || !AG.itemAvailable(type, now) || !this.canVisitBase() || !Number.isSafeInteger(count) || count < 1 || this.run?.practice ||
           count > this.crateBatchLimit() || count > (profile.crates[type] ?? 0)) return false;
 
-      const totals = AG.crateTotals(AG.liveCrate(type), count, this.random);
+      const totals = AG.crateTotals(AG.liveCrate(type, now), count, this.random);
       const rarityOrder = Object.keys(AG.RARITIES);
       const rank = id => rarityOrder.indexOf(AG.ITEMS[id].rarity ?? 'common');
       const rewards = [...totals].sort(([a], [b]) => rank(b) - rank(a))
@@ -1308,9 +1323,8 @@
     movePlayer(dt) {
       const player = this.run.player;
       player.invulnerable -= dt;
-      if (this.laserActive()) return;
       const effects = this.upgradeEffects();
-      const speed = this.run.ship.speed * this.snowmanMultiplier() * effects.speed * (1 + .4 * this.overdriveStacks()) * this.snowflakeMultiplier();
+      const speed = this.run.ship.speed * this.snowmanMultiplier() * effects.speed * (1 + .4 * this.overdriveStacks()) * this.snowflakeMultiplier() * (this.laserActive() ? .45 : 1);
       const vertical = effects.vertical;
       const verticalBoost = 1 + Math.max(0, effects.vectors - 1) * .2;
       let x = 0;
@@ -1356,7 +1370,7 @@
       const playerHealth = run.player;
       const regenDelay = playerHealth.regenDelay ?? 5;
       playerHealth.regenDelay = Math.max(0, regenDelay - dt);
-      if (regenDelay < dt) this.repair(this.maxHull() * .005 * (dt - regenDelay), false, 'passive');
+      if (regenDelay < dt) this.repair(this.maxHull() * .01 * (dt - regenDelay), false, 'passive');
       this.updateBoostRelay(dt);
       if (this.state === 'intermission') {
         const waitingForCore = run.wave === 50 && run.drops.some(drop => drop.type === 'energyCore');
@@ -1388,7 +1402,7 @@
       } else if (run.pending.length && run.spawnIn === 0) {
         const bossBatch = !!BOSSES[run.pending[0]];
         const limit = bossBatch ? run.diff.bossPack : run.diff.pack;
-        let activeBosses = bossBatch ? run.enemies.filter(enemy => BOSSES[enemy.type]).length : 0;
+        let activeBosses = bossBatch ? run.enemies.filter(enemy => !enemy.allied && BOSSES[enemy.type]).length : 0;
         for (let i = 0; i < limit && run.pending.length; i++) {
           const type = run.pending[0];
           if (Boolean(BOSSES[type]) !== bossBatch || (bossBatch && activeBosses >= run.diff.bossCap)) break;
@@ -1411,22 +1425,23 @@
       player.fireIn -= dt;
       if (player.fireIn <= 0 && !barrageWasFiring && !run.barrage && !this.laserActive()) {
         const damage = this.shotDamage();
-        const { barrels: fittedBarrels } = this.upgradeEffects();
-        const barrels = Math.max(fittedBarrels, this.boostCount('salvoAmmo') ? 3 : this.boostCount('quickload') ? 2 : 1);
-        const enemyRounds = AG.balanceActive() && Boolean(AG.SHIPS[run.shipId]?.enemyFrame);
-        const barrelDelay = AG.balanceActive() && fittedBarrels > 1 ? 2 : 1;
+        const { barrels: fittedBarrels, barrelDelay: upgradeBarrelDelay } = this.upgradeEffects();
+        const boostBarrels = (this.boostCount('salvoAmmo') ? 2 : 0) + (this.boostCount('quickload') ? 1 : 0);
+        const barrels = Math.min(5, fittedBarrels + boostBarrels);
+        const enemyRounds = AG.balanceActive(this.now()) && Boolean(AG.SHIPS[run.shipId]?.enemyFrame);
+        const barrelDelay = AG.balanceActive(this.now()) ? upgradeBarrelDelay : 1;
         const snowball = ship.frame === 'snowman';
         for (let i = 0; i < barrels; i++) {
-          const snowCrystal = snowball && ++run.snowShotCount % 25 === 0;
+          const snowCrystal = snowball && ++run.snowShotCount % 20 === 0;
           const x = player.x + (i - (barrels - 1) / 2) * 19;
           const y = player.y - 20;
           const angle = -Math.PI / 2;
-          const speed = snowball ? 550 : enemyRounds ? 205 : 720;
+          const speed = snowball ? 580 : enemyRounds ? 460 : 720;
           run.shots.push({ snowball, snowCrystal, alienSnow: snowball && Boolean(ship.alien), x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-            size: enemyRounds ? 6 : 5, damage, color: ship.color, enemyRound: enemyRounds });
+            size: enemyRounds ? 7 : 5, damage, color: ship.color, enemyRound: enemyRounds });
         }
         player.fireIn = Math.max(.055,
-          ship.delay * barrelDelay / (this.snowmanMultiplier() * this.snowflakeMultiplier()) * .52 ** this.boostCount('rapidFire') * .68 ** this.overdriveStacks());
+          ship.delay * barrelDelay / (this.snowmanMultiplier() * this.snowflakeMultiplier()) * .55 ** this.boostCount('rapidFire') * .68 ** this.overdriveStacks());
         this.notify('fire');
       }
 
@@ -1456,8 +1471,8 @@
       for (let index = run.enemies.length - 1; index >= 0; index--) {
         const enemy = run.enemies[index];
         if (enemy.coreCharged && (enemy.coreShieldIn -= dt) <= 0) {
-          enemy.coreShield = 500;
-          enemy.coreShieldIn += 30;
+          enemy.coreShield = enemy.coreShieldMax ?? 350;
+          enemy.coreShieldIn += 35;
         }
         if (enemy.tridentBar) enemy.tridentBar.time = Math.max(0, enemy.tridentBar.time - dt);
         enemy.slimeTime = Math.max(0, (enemy.slimeTime ?? 0) - dt);
@@ -1481,9 +1496,9 @@
         }
         const boss = BOSSES[enemy.type];
         if (boss) {
-          enemy.y = Math.min(enemy.y + (68 + boss.tier * 8) * travel * (enemy.coreCharged ? 2 : enemy.alienated ? 1.1 : 1), 128 + enemy.lane * 33);
+          enemy.y = Math.min(enemy.y + (68 + boss.tier * 8) * travel * (enemy.coreCharged ? 1.5 : enemy.alienated ? 1.1 : 1), 128 + enemy.lane * 33);
           const center = enemy.bornWave === 10 ? WIDTH / 2 : 120 + enemy.lane * 164;
-          enemy.x = clamp(center + (enemy.teleportOffset ?? 0) + Math.sin(enemy.age * (.78 + boss.tier * .18) * (enemy.coreCharged ? 2 : 1)) * (enemy.bornWave === 10 ? 275 : 90), boss.size + 12, WIDTH - boss.size - 12);
+          enemy.x = clamp(center + (enemy.teleportOffset ?? 0) + Math.sin(enemy.age * (.78 + boss.tier * .18) * (enemy.coreCharged ? 1.5 : 1)) * (enemy.bornWave === 10 ? 275 : 90), boss.size + 12, WIDTH - boss.size - 12);
           if (enemy.teleportIn > 0 && (enemy.teleportIn -= dt) <= 0) {
             enemy.ghostX = enemy.x;
             enemy.ghostTime = .6;
@@ -1496,7 +1511,7 @@
           enemy.x = clamp(enemy.origin + Math.sin(enemy.age * (diver ? 4.2 : 1.5)) * (diver ? 73 : 17), enemy.size, WIDTH - enemy.size);
         }
 
-        const recognized = !AG.balanceActive() || Math.hypot(enemy.x - player.x, enemy.y - player.y) <=
+        const recognized = !AG.balanceActive(this.now()) || Math.hypot(enemy.x - player.x, enemy.y - player.y) <=
           Math.hypot(WIDTH, HEIGHT) * (run.ship.enemyFrame ? .5 : 1);
         if (enemy.type === 'smokeNinja' && enemy.y > 45 && recognized) {
           enemy.smokeIn -= dt;
@@ -1518,8 +1533,8 @@
         enemy.fireIn -= dt;
         if (enemy.fireIn <= 0) {
           const phase = enemy.hp / enemy.maxHp < 0.45;
-          this.fireAtPlayer(enemy, boss ? (boss.shots + (phase ? 2 : 0)) * (enemy.coreCharged ? 2 : 1) : 1);
-          enemy.fireIn = boss ? boss.cadence * (phase ? .72 : 1) / (enemy.coreCharged ? 2 : enemy.alienated ? 1.1 : 1) : enemy.fireDelay;
+          this.fireAtPlayer(enemy, boss ? Math.round((boss.shots + (phase ? 2 : 0)) * (enemy.coreCharged ? 1.5 : 1)) : 1);
+          enemy.fireIn = boss ? boss.cadence * (phase ? .72 : 1) / (enemy.coreCharged ? 1.5 : enemy.alienated ? 1.1 : 1) : enemy.fireDelay;
         }
       }
     }
@@ -1535,8 +1550,8 @@
         const chargedNexus = enemy.type === 'nexus' && enemy.coreCharged;
         run.hostile.push({
           owner: enemy, x: enemy.x, y,
-          vx: Math.cos(angle) * 104, vy: Math.sin(angle) * 104, size: chargedNexus ? 24 : 17,
-          damage: chargedNexus ? 200 : Math.round((36 + 14 * boss.tier) * (enemy.alienated ? 1.1 : 1)),
+          vx: Math.cos(angle) * 110, vy: Math.sin(angle) * 110, size: chargedNexus ? 24 : 17,
+          damage: chargedNexus ? 110 : Math.round((32 + 10 * boss.tier) * (enemy.alienated ? 1.1 : 1)),
           source: boss.name + ' energy blast', color: boss.color, energyBlast: true
         });
         enemy.energyBlastCharge = null;
@@ -1546,7 +1561,7 @@
       enemy.energyBlastIn = (enemy.energyBlastIn ?? (5 + this.random() * 7)) - dt;
       if (enemy.energyBlastIn > 0 || this.random() >= dt * .45 ||
           run.enemies.some(other => other.energyBlastCharge) || run.hostile.some(shot => shot.energyBlast)) return false;
-      enemy.energyBlastCharge = { remaining: 1.25, x: run.player.x, y: run.player.y };
+      enemy.energyBlastCharge = { remaining: 1.35, x: run.player.x, y: run.player.y };
       this.notify('wave', boss.name + ' · Energy blast incoming');
       return true;
     }
@@ -1560,7 +1575,7 @@
           run.enemies.filter(other => other.kingGuard && !other.allied).length < 2) {
         enemy.summons = (enemy.summons ?? 0) + 1;
         enemy.summonIn = enraged ? 10 : 14;
-        for (const type of ['shooter', 'diver', 'tank', 'grunt']) {
+        for (const type of ['shooter', 'diver', 'tank']) {
           this.spawn(type, true);
           run.enemies.at(-1).kingGuard = true;
         }
@@ -1577,7 +1592,7 @@
             vx: Math.cos(angle) * 310, vy: Math.sin(angle) * 310, damage: 5, source: 'Alien King tendril' });
         }
         enemy.tendrilCharge = null;
-        enemy.tendrilIn = enraged ? 3.6 : 5;
+        enemy.tendrilIn = enraged ? 4 : 5.5;
         return;
       }
       enemy.tendrilIn = (enemy.tendrilIn ?? 2.7) - dt;
@@ -1590,17 +1605,17 @@
         beam.charge = Math.max(0, beam.charge - dt);
         return true;
       }
-      beam.elapsed = Math.min(12, beam.elapsed + dt);
-      beam.angle = beam.elapsed / 12 * Math.PI * 6;
+      beam.elapsed = Math.min(10, beam.elapsed + dt);
+      beam.angle = beam.elapsed / 10 * Math.PI * 4;
       const { player } = this.run;
       const dx = player.x - enemy.x;
       const dy = player.y - enemy.y;
       const along = dx * Math.cos(beam.angle) + dy * Math.sin(beam.angle);
       const offset = dx * Math.sin(beam.angle) - dy * Math.cos(beam.angle);
       const contact = along > 0 && Math.abs(offset) <= player.size + 18;
-      if (contact && !beam.contact) this.hurt(50, 'Alien King laser', true, true);
+      if (contact && !beam.contact) this.hurt(35, 'Alien King laser', true, true);
       beam.contact = contact;
-      if (beam.elapsed >= 12) enemy.kingLaser = null;
+      if (beam.elapsed >= 10) enemy.kingLaser = null;
       return true;
     }
 
@@ -1612,7 +1627,7 @@
       const aim = enemy.type === 'dread' && volley % 2 ? Math.PI / 2 : direct;
       const sweep = enemy.type === 'phantom' ? Math.sin(volley * 1.45) * .33 : 0;
       const spread = (boss?.spread ?? .17) * (volley % 2 ? 1.35 : 1);
-      const speed = boss ? (220 + boss.tier * 12) * (enemy.coreCharged ? 2 : 1) : 205;
+      const speed = boss ? (220 + boss.tier * 12) * (enemy.coreCharged ? 1.5 : 1) : 205;
       if (enemy.type === 'dread' && volley % 2) enemy.coreTime = 1.4;
       if (enemy.type === 'phantom' && volley % 2) {
         enemy.ghostX = enemy.x;
@@ -1663,15 +1678,15 @@
       const baseDamage = run.ship.donorDamage ?? run.ship.damage;
       for (const mount of mounts) {
         const x = run.player.x + (mount === 'leftWing' ? -22 : 22);
-        run.slimeShots.push({ x, y: run.player.y - 13, vx: 0, vy: -1, size: 6, damage: baseDamage >= 4 ? .75 * baseDamage * this.snowflakeMultiplier() : 0 });
+        run.slimeShots.push({ x, y: run.player.y - 13, vx: 0, vy: -1, size: 6, damage: Math.max(2, baseDamage) * this.snowflakeMultiplier() });
       }
-      run.slimeIn = 2 / this.snowflakeMultiplier();
+      run.slimeIn = 1.6 / this.snowflakeMultiplier();
     }
 
     updateSlime(dt) {
       const { enemies, slimeShots } = this.run;
       if (!slimeShots.length) return;
-      const radius = BOSSES.boss.size / 2;
+      const radius = 38;
       this.run.slimeShots = slimeShots.filter(shot => {
         shot.y -= dt * 540 * this.projectileSpeed();
         if (shot.y < -shot.size) return false;
@@ -1703,7 +1718,7 @@
       const multiplier = rock.green ? 3 : 1;
       this.dropItem('credit', rock.x - 15, rock.y, 30 * multiplier);
       this.dropItem('gem', rock.x + 12, rock.y, multiplier);
-      if (rock.green) this.dropItem('uranium', rock.x + 40, rock.y, 1 + Math.floor(this.random() * 3));
+      if (rock.green) this.dropItem('uranium', rock.x + 40, rock.y, 2 + Math.floor(this.random() * 3));
       this.notify('blast', { x: rock.x, y: rock.y, radius: rock.size + 9, color: rock.green ? '#b5ff62' : '#ffc185' });
     }
 
@@ -1712,7 +1727,7 @@
       if (run.asteroidDelay != null && (run.asteroidDelay -= dt) <= 0) this.summonAsteroidField();
       const field = run.asteroidField;
       if (field?.left && (field.next -= dt) <= 0) {
-        const green = this.random() < .05;
+        const green = this.random() < .12;
         const size = 18 + this.random() * 14;
         run.asteroids.push({ x: 35 + this.random() * (WIDTH - 70), y: -size,
           vx: (this.random() - .5) * 60, vy: 160 + this.random() * 80,
@@ -1724,6 +1739,8 @@
       run.asteroids = run.asteroids.filter(rock => {
         if (rock.hp <= 0) return false;
         rock.x += rock.vx * dt;
+        if (rock.x < rock.size) { rock.x = rock.size; rock.vx = Math.abs(rock.vx); }
+        else if (rock.x > WIDTH - rock.size) { rock.x = WIDTH - rock.size; rock.vx = -Math.abs(rock.vx); }
         rock.y += rock.vy * dt;
         rock.spin += dt * 1.5;
         for (let i = run.enemies.length - 1; i >= 0; i--) {
@@ -1749,8 +1766,8 @@
       const { x, y } = run.player;
       run.missiles.push({ x, y: y - 14, angle: Math.atan2(target.y - y + 14, target.x - x),
         range: Math.hypot(target.x - x, target.y - y + 14), kind, target,
-        size: 6, life: 3.5, damage: this.shotDamage() * (kind === 'homing' ? 3 : 2) });
-      run.missileIn = (kind === 'homing' ? 1.35 : 1.65) / this.snowflakeMultiplier();
+        size: 6, life: 3.5, damage: this.shotDamage() * (kind === 'homing' ? 4 : 2.5) });
+      run.missileIn = (kind === 'homing' ? 1.05 : 1.5) / this.snowflakeMultiplier();
       this.notify('missile');
     }
 
@@ -1767,7 +1784,7 @@
           }
         }
         const travel = dt * this.projectileSpeed();
-        const step = guided ? 395 * travel : Math.min(510 * travel, missile.range);
+        const step = guided ? 460 * travel : Math.min(510 * travel, missile.range);
         missile.x += Math.cos(missile.angle) * step;
         missile.y += Math.sin(missile.angle) * step;
         missile.range -= step;
@@ -1776,12 +1793,20 @@
         const rock = run.asteroids.find(rock => rock.hp > 0 && touches(missile, rock));
         if (guided && rock && hit < 0) { this.hitAsteroid(rock, missile.damage); return false; }
         if (guided && hit >= 0) {
+          const direct = run.enemies[hit];
           this.hitEnemy(hit, missile.damage, 'missile');
-          this.notify('blast', { x: missile.x, y: missile.y, radius: 22 });
+          const splash = 32;
+          for (let index = run.enemies.length - 1; index >= 0; index--) {
+            const enemy = run.enemies[index];
+            if (enemy !== direct && !enemy.allied && Math.hypot(enemy.x - missile.x, enemy.y - missile.y) <= splash + enemy.size) {
+              this.hitEnemy(index, missile.damage * .5, 'missile');
+            }
+          }
+          this.notify('blast', { x: missile.x, y: missile.y, radius: splash });
           return false;
         }
         if (!guided && (hit >= 0 || rock || missile.range <= 0)) {
-          const radius = 72;
+          const radius = 84;
           for (let index = run.enemies.length - 1; index >= 0; index--) {
             const enemy = run.enemies[index];
             if (!enemy.allied && Math.hypot(enemy.x - missile.x, enemy.y - missile.y) <= radius + enemy.size) {
@@ -1811,9 +1836,11 @@
         if (mode === 'hold') {
           laser.held = true;
           laser.toggled = false;
+          laser.tick = Math.max(laser.tick, .1);
         } else {
           laser.toggled = !laser.toggled;
           laser.held = false;
+          if (laser.toggled) laser.tick = Math.max(laser.tick, .1);
         }
       }
       if (!this.laserActive()) laser.tick = 0;
@@ -1846,7 +1873,7 @@
       run.laser.tick -= .1;
       run.energy = Math.max(0, run.energy - 1);
       const { x, y, ux, uy, reach } = this.laserRay();
-      const damage = this.shotDamage() / 2.75;
+      const damage = this.shotDamage() / 1.25;
       for (let index = run.enemies.length - 1; index >= 0; index--) {
         const enemy = run.enemies[index];
         const progress = (enemy.x - x) * ux + (enemy.y - y) * uy;
@@ -1874,8 +1901,9 @@
 
     hitEnemy(index, damage, source = 'shot', impactX = null) {
       const enemy = this.run.enemies[index];
+      if (!enemy) return;
       if (this.run.ship.alien && ['shot', 'slime', 'missile', 'laser'].includes(source)) enemy.hitByAlienShip = true;
-      if (enemy.formation === 'pair' && source === 'shot' && !enemy.shieldBroken && Math.abs(impactX - enemy.x) < enemy.size * .65) {
+      if (enemy.formation === 'pair' && source === 'shot' && !enemy.shieldBroken && impactX != null && Math.abs(impactX - enemy.x) < enemy.size * .65) {
         enemy.shieldBroken = true;
         enemy.flash = .16;
         return;
@@ -1884,15 +1912,16 @@
       if (enemy.coreShield > 0 && damage > 0) {
         const absorbed = Math.min(enemy.coreShield, damage);
         enemy.coreShield -= absorbed;
+        damage -= absorbed;
         enemy.flash = .09;
         this.notify('enemy-damage', { x: enemy.x, y: enemy.y, size: enemy.size, amount: absorbed, source: 'shield' });
-        return;
+        if (damage <= 0) return;
       }
       if (enemy.type === 'alienKing') {
         if (source === 'trident') return;
         if (!enemy.kingLaserUsed && enemy.hp - damage <= 1000) {
           enemy.kingLaserUsed = true;
-          enemy.kingLaser = { charge: 1.4, elapsed: 0, angle: 0, contact: false };
+          enemy.kingLaser = { charge: 1.6, elapsed: 0, angle: 0, contact: false };
           enemy.tendrilCharge = null;
           damage = Math.max(0, enemy.hp - 1000);
           this.notify('wave', 'The Alien King · Laser charging');
@@ -1909,10 +1938,10 @@
     }
 
     queueNexusThresholds(enemy) {
-      while (enemy.nextFleetThreshold > 0 && enemy.hp <= enemy.maxHp * enemy.nextFleetThreshold / 10) {
+      while (enemy.nextFleetThreshold > 0 && enemy.hp <= enemy.maxHp * ([0.85, 0.70, 0.55, 0.40, 0.25, 0.10][6 - enemy.nextFleetThreshold] ?? enemy.nextFleetThreshold / 10)) {
         const threshold = enemy.nextFleetThreshold--;
-        for (const type of ['shooter', 'diver', 'tank']) this.spawn(type, true);
-        if (threshold === 5 || threshold === 1) enemy.barrageQueue.push(threshold === 5 ? 3 : 5);
+        for (const type of ['shooter', 'tank']) this.spawn(type, true);
+        if (threshold === 4 || threshold === 1) enemy.barrageQueue.push(threshold === 4 ? 2.5 : 4);
         this.notify('wave', 'Nexus Overlord · Reinforcements incoming');
       }
     }
@@ -1925,13 +1954,13 @@
       const barrage = enemy.nexusBarrage;
       if (!barrage) return false;
       barrage.elapsed = Math.min(barrage.duration, barrage.elapsed + dt);
-      const due = Math.floor(barrage.elapsed * 30 + 1e-8);
-      const speed = 360;
+      const due = Math.floor(barrage.elapsed * 22 + 1e-8);
+      const speed = 330;
       while (barrage.fired < due) {
-        const angle = Math.PI / 2 + Math.cos(barrage.fired++ / 30 * 2 * Math.PI) * Math.PI / 3;
+        const angle = Math.PI / 2 + Math.cos(barrage.fired++ / 22 * 2 * Math.PI) * Math.PI / 3;
         this.run.hostile.push({ owner: enemy, x: enemy.x, y: enemy.y + enemy.size / 2, size: 5,
           vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, color: '#ff9168',
-          damage: Math.round(17 * enemy.damageScale), source: 'Nexus Overlord barrage' });
+          damage: Math.round(14 * enemy.damageScale), source: 'Nexus Overlord barrage' });
       }
       if (barrage.elapsed >= barrage.duration) enemy.nexusBarrage = null;
       return true;
@@ -1944,9 +1973,9 @@
     updateSleigh(dt) {
       const run = this.run;
       const spec = run.ship.sleigh;
-      if (!spec || !this.nativeUltimateEnabled() || run.practice) return;
+      if (this.state !== 'playing' || !spec || !this.nativeUltimateEnabled() || run.practice) return;
       if (!run.sleigh) {
-        if (this.state !== 'playing' || run.energy + 1e-8 < spec.energy) return;
+        if (run.energy + 1e-8 < spec.energy) return;
         const target = run.enemies.find(enemy => !enemy.allied && enemy.y >= 0 && enemy.y < HEIGHT);
         if (!target) return;
         run.energy = Math.max(0, run.energy - spec.energy);
@@ -1965,7 +1994,7 @@
         if (enemy.allied || enemy.y < 0 || Math.abs(enemy.x - sleigh.x) > 96 + enemy.size ||
             Math.abs(enemy.y - sleigh.y) > 24 + enemy.size || sleigh.elapsed + 1e-8 < (hits.get(enemy) ?? 0)) continue;
         hits.set(enemy, sleigh.elapsed + 1);
-        this.hitEnemy(i, spec.damage, 'sleigh');
+        this.hitEnemy(i, Math.max(spec.damage, (spec.damageScale ?? 12) * this.shotDamage(false)), 'sleigh');
       }
       if (sleigh.elapsed >= spec.duration - 1e-8) run.sleigh = null;
     }
@@ -1975,23 +2004,24 @@
     }
 
     updateBarrage(dt) {
-      if (!this.hasSingularityBarrage()) return;
+      if (this.state !== 'playing' || !this.hasSingularityBarrage()) return;
       const run = this.run;
       const spec = run.ship.barrage;
+      const now = this.now();
       if (!run.barrage) {
         const remaining = run.total - run.resolved;
-        if (this.state !== 'playing' || run.total < 1 || remaining * 3 < run.total * 2 ||
+        if (run.total < 1 || remaining * 2 < run.total ||
             run.energy + 1e-8 < spec.energy) return;
         run.energy = Math.max(0, run.energy - spec.energy);
-        const rateBoost = AG.balanceActive() ? Math.min(4, .52 ** -this.boostCount('rapidFire')) : 1;
-        run.barrage = { elapsed: 0, emitted: 0, shots: Math.round(spec.shots * rateBoost * this.snowflakeMultiplier()), arcDegrees: AG.balanceActive() ? 80 : spec.arcDegrees };
+        const rateBoost = AG.balanceActive(now) ? Math.min(4, .55 ** -this.boostCount('rapidFire')) : 1;
+        run.barrage = { elapsed: 0, emitted: 0, shots: Math.round(spec.shots * rateBoost * this.snowflakeMultiplier()), arcDegrees: AG.balanceActive(now) ? 80 : spec.arcDegrees };
         this.notify('upgrade', spec.name + ' active');
       }
       const barrage = run.barrage;
       barrage.elapsed = Math.min(spec.duration, barrage.elapsed + dt);
       const totalShots = barrage.shots ?? spec.shots;
       const due = Math.min(totalShots, Math.floor(barrage.elapsed * totalShots / spec.duration + 1e-8));
-      const damage = (AG.balanceActive() ? this.shotDamage(false, false) : run.ship.damage) * spec.damageScale;
+      const damage = (AG.balanceActive(now) ? this.shotDamage(false, false) : run.ship.damage) * spec.damageScale;
       const { x, y } = run.player;
       while (barrage.emitted < due) {
         const i = barrage.emitted++;
@@ -2023,21 +2053,29 @@
 
     updateSnowShot(shot, dt, reserved) {
       const run = this.run;
-      const canTarget = enemy => enemy && !enemy.allied && enemy.y >= -enemy.size && enemy.hp > 0 &&
+      const speed = 580;
+      const visible = enemy => enemy && !enemy.allied && enemy.y >= -enemy.size && enemy.hp > 0;
+      const effectiveHp = enemy => enemy.hp + (enemy.coreShield ?? 0) + (enemy.formation === 'pair' && !enemy.shieldBroken ? shot.damage : 0);
+      const canTarget = enemy => visible(enemy) &&
         (shot.snowCrystal ? (!AG.combatLive(this.now()) || !(enemy.frozen > 0 || enemy.thawGrace > 0)) :
-          enemy.hp > (reserved.get(enemy) ?? 0));
+          effectiveHp(enemy) > (reserved.get(enemy) ?? 0));
       let target = shot.target;
+      const priority = shot.snowCrystal ? 'hp' : 'y';
       if (!run.enemies.includes(target) || !canTarget(target)) {
         target = null;
-        const priority = shot.snowCrystal ? 'hp' : 'y';
         for (const enemy of run.enemies) {
           if (canTarget(enemy) && (!target || enemy[priority] > target[priority])) target = enemy;
+        }
+        if (!target) {
+          for (const enemy of run.enemies) {
+            if (visible(enemy) && (!target || enemy[priority] > target[priority])) target = enemy;
+          }
         }
       }
       shot.target = target;
       if (!target) {
-        if (this.snowShotHitsAsteroid(shot, 0, -550 * dt)) return false;
-        shot.y -= 550 * dt;
+        if (this.snowShotHitsAsteroid(shot, 0, -speed * dt)) return false;
+        shot.y -= speed * dt;
         return shot.y > -24;
       }
 
@@ -2045,15 +2083,18 @@
       const dy = target.y - shot.y;
       const distance = Math.hypot(dx, dy);
       if (distance > 0) {
-        shot.vx = dx / distance * 550;
-        shot.vy = dy / distance * 550;
+        shot.vx = dx / distance * speed;
+        shot.vy = dy / distance * speed;
       }
-      const travel = Math.min(dt, distance / 550);
+      const travel = Math.min(dt, distance / speed);
       if (this.snowShotHitsAsteroid(shot, shot.vx * travel, shot.vy * travel)) return false;
-      if (distance <= 550 * dt + shot.size + target.size) {
+      if (distance <= speed * dt + shot.size + target.size) {
         if (shot.snowCrystal) {
           target.frozen = 8;
+          target.energyBlastCharge = null;
+          target.tendrilCharge = null;
           run.hostile = run.hostile.filter(bullet => bullet.owner !== target);
+          this.hitEnemy(run.enemies.indexOf(target), shot.damage * 2, 'shot', target.x);
         } else {
           this.hitEnemy(run.enemies.indexOf(target), shot.damage, 'shot', target.x);
         }
@@ -2128,7 +2169,7 @@
             const hull = run.player.hp;
             this.hurt(shot.damage, shot.source, true);
             if (run.player.hp < hull && run.enemies.includes(shot.owner)) {
-              shot.owner.hp = Math.min(shot.owner.maxHp, shot.owner.hp + 50);
+              shot.owner.hp = Math.min(shot.owner.maxHp, shot.owner.hp + 35);
             }
           } else this.hurt(shot.damage, shot.source);
           return false;
@@ -2158,9 +2199,15 @@
           const absorbed = Math.min(available, damage);
           damage -= absorbed;
           run.shieldHp[type] = available - absorbed;
-          if (run.shieldHp[type] <= 0) delete boosts[type];
+          if (run.shieldHp[type] <= 0) {
+            delete boosts[type];
+            delete run.shieldHp[type];
+          }
         }
-        if (damage <= 0) return;
+        if (damage <= 0) {
+          if (!damageOverTime) player.invulnerable = .55;
+          return;
+        }
         const ability = this.nativeUltimateEnabled() ? run.ship.ability : null;
         if (ability && damage > 0 && !run.aegisShield && run.aegisCooldown === 0) {
           run.aegisShield = AG.aegisCapacity(run.ship) * this.snowflakeMultiplier();
@@ -2225,8 +2272,9 @@
       this.notify('destroy', enemy);
       this.dropItem('credit', enemy.x, enemy.y, boss ? 95 + boss.tier * 25 : Math.max(4, Math.ceil(score / 3)));
       if (boss) this.dropItem('gem', enemy.x + 12, enemy.y, 1);
-      this.gainXp(boss ? 25 : 2);
-      if (this.rollLoot(boss ? .10 : .014)) {
+      const xpWave = enemy.bornWave ?? run.wave;
+      this.gainXp(Math.round(boss ? 30 + boss.tier * 15 + xpWave * .5 : 2 + xpWave * .15));
+      if (this.rollLoot(boss ? .14 : .018)) {
         const types = Object.keys(BOOSTS).filter(id => !BOOSTS[id].pickupChance && !BOOSTS[id].storePickup && !BOOSTS[id].coreWeapon && !BOOSTS[id].snowfall);
         this.dropItem(boss ? 'shield' : AG.pickBoost(types, this.random, 1.65), enemy.x - 20, enemy.y, 1, true);
       }
@@ -2260,15 +2308,15 @@
         this.dropItem('cannon', enemy.x + 21, enemy.y - 19);
       }
       const lead = boss && !enemy.escort && enemy.bornWave === run.wave && AG.mainBoss(run.wave, run.mode) === enemy.type;
-      if (AG.contentActive() && enemy.type === 'grunt' && this.rollLoot(AG.balanceActive() ? .024 : .12)) this.dropItem('slime', enemy.x - 20, enemy.y);
+      if (AG.contentActive(this.now()) && enemy.type === 'grunt' && this.rollLoot(AG.balanceActive(this.now()) ? .06 : .12)) this.dropItem('slime', enemy.x - 20, enemy.y);
       if (AG.contentActive() && this.rollLoot(boss ? .04 : .002)) {
         this.dropItem(this.random() < .7 ? 'boostBundle' : 'upgradeBundle', enemy.x + 33, enemy.y);
       }
       const ninja = enemy.type === 'smokeNinja';
       if (ninja && this.rollLoot(.6)) this.dropItem('smokeBomb', enemy.x + 27, enemy.y);
       const lootWave = enemy.bornWave ?? run.wave;
-      const crateRate = ninja ? .45 : lead ? Math.min(.6, (lootWave / 10 + 1) / 10) : boss ? 0 : .0005;
-      const crateChance = crateRate * (AG.combatLive(this.now()) ? Math.min(1, .25 + .75 * (lootWave - 1) / 39) : 1);
+      const crateRate = ninja ? .50 : lead ? Math.min(.65, (lootWave / 10 + 1) / 10) : boss ? 0 : .0012;
+      const crateChance = crateRate * (AG.combatLive(this.now()) ? Math.min(1, .35 + .65 * (lootWave - 1) / 29) : 1);
       if (crateChance && this.rollLoot(crateChance)) {
         this.dropItem(this.random() < .25 ? 'shipCrate' : 'upgradeCrate', enemy.x - 31, enemy.y);
       }
@@ -2280,7 +2328,7 @@
     }
 
     snowmanMultiplier() {
-      return this.run.ship.frame === 'snowman' && this.run.snowfall > 0 ? 1.5 : 1;
+      return this.run.ship.frame === 'snowman' && this.run.snowfall > 0 ? 1.4 : 1;
     }
 
     maxHull() {
@@ -2293,12 +2341,12 @@
       const previousHull = this.maxHull();
       run.snowfall = 18;
       this.repair(this.maxHull() - previousHull, false);
-      const count = 15 + Math.floor(this.random() * 16);
+      const count = 20 + Math.floor(this.random() * 17);
       const add = (type, delay, size) => run.drops.push({
         type, x: 25 + this.random() * (WIDTH - 50), y: -size, size, fallDelay: delay, age: 0, amount: 1
       });
       for (let i = 0; i < count; i++) add('snowflake', i * .16, 12);
-      if (this.random() < .01) add('snowman', 3, 20);
+      if (this.random() < .02) add('snowman', 3, 20);
       for (const [id, odds] of Object.entries(AG.CHRISTMAS_DROPS)) {
         if (odds.snowfall && this.random() < odds.snowfall) add(id, 3.8, 18);
       }
@@ -2341,9 +2389,10 @@
           drop.x = clamp(drop.x + drop.spill.vx * elapsed, 22, WIDTH - 22);
           drop.y = clamp(drop.y + drop.spill.vy * elapsed, 22, HEIGHT - 22);
         }
-        if (drop.age + 1e-8 < 1) return true;
-        const movingFor = Math.max(0, drop.age - 1);
-        const elapsed = Math.min(dt, Math.max(0, drop.age - Math.max(1, oldAge)));
+        const pause = magnet ? .6 : 1;
+        if (drop.age + 1e-8 < pause) return true;
+        const movingFor = Math.max(0, drop.age - pause);
+        const elapsed = Math.min(dt, Math.max(0, drop.age - Math.max(pause, oldAge)));
         const speed = Math.min(magnet ? 800 : 140, movingFor * (magnet ? 750 : 180));
         if (magnet) {
           const dx = run.player.x - drop.x;
@@ -2376,7 +2425,7 @@
         this.recordQuest('pickups');
         if (drop.type === 'gem') run.stats.gems += drop.amount;
         const boost = BOOSTS[drop.type];
-        const usesOnPickup = boost && (drop.enemyDrop || (!boost.pickupChance && !boost.storePickup)) && !boost.snowfall && !boost.coreWeapon;
+        const usesOnPickup = boost && drop.enemyDrop && !boost.pickupChance && !boost.storePickup && !boost.snowfall && !boost.coreWeapon;
         if (drop.type !== 'fieldChest' && (!qol || !usesOnPickup)) {
           const totals = run.stats.drops ??= {};
           totals[drop.type] = Math.min(Number.MAX_SAFE_INTEGER, (totals[drop.type] ?? 0) + drop.amount);

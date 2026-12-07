@@ -14,10 +14,10 @@
     const objective = objectives[i % objectives.length];
     const tier = Math.floor(i / objectives.length);
     const id = i + 1;
-    const reward = id === 10 ? { credit: 250, gem: 3, upgradeBundle: 2, boostBundle: 2, randomCrate: 1 } :
-      id === 20 ? { credit: 500, gem: 5, upgradeBundle: 5, boostBundle: 5, shipCrate: 1, upgradeCrate: 1, enemyCrate: 1, goldenTrident: 1 } :
-      id === 30 ? { credit: 1500, gem: 15, upgradeBundle: 20, boostBundle: 20, shipCrate: 3, upgradeCrate: 3, enemyCrate: 3 } :
-      id > 10 ? { credit: 20 + tier * 5, gem: 1 } : { credit: 20 + tier * 5 };
+    const reward = id === 10 ? { credit: 400, gem: 4, upgradeBundle: 2, boostBundle: 2, randomCrate: 1 } :
+      id === 20 ? { credit: 900, gem: 8, upgradeBundle: 4, boostBundle: 4, shipCrate: 1, upgradeCrate: 1, enemyCrate: 1, goldenTrident: 1 } :
+      id === 30 ? { credit: 2000, gem: 18, upgradeBundle: 10, boostBundle: 10, shipCrate: 3, upgradeCrate: 3, enemyCrate: 3 } :
+      id > 10 ? { credit: 50 + tier * 20, gem: 1 } : { credit: 50 + tier * 20 };
     const target = objective.targets[tier] - (tier && objective.key !== 'depth' ? objective.targets[tier - 1] : 0);
     return { id, key: objective.key, label: objective.label, target, reward };
   });
@@ -27,7 +27,7 @@
     { items: ['alienEgg'], weight: 10 }
   ] };
   const isAlienPassCrate = id => id === 'randomCrate' || id === 'randomCrateExtra';
-  const ALIEN_PASS_REPLAY_PRICE = 50000;
+  const ALIEN_PASS_REPLAY_PRICE = 25000;
 
   const ALIEN_QUESTS = [
     ['kills', 100, 'Defeat 100 enemies', { heal: 4 }],
@@ -269,7 +269,12 @@
       const entries = Object.entries(reward);
       if (entries.some(([item, count]) => !Number.isSafeInteger(this.itemCount(item) + count))) return false;
       daily.claimed.push(id);
-      for (const [item, count] of entries) this.grantItem(item, count);
+      for (const [item, count] of entries) {
+        this.addItem(item, count);
+        this.discoverItem(item, false);
+        this.notify('loot', { type: item, amount: count });
+      }
+      this.save();
       return true;
     },
 
@@ -325,20 +330,21 @@
     fireCoreWeapon() {
       if (!this.canFireCoreWeapon()) return false;
       const run = this.run;
-      run.tridentCooldown = 100;
+      run.tridentCooldown = 90;
       const boss = this.coreBoss();
       const targets = run.enemies.filter(enemy => !enemy.allied && enemy.type !== 'alienKing');
       run.coreBeam = { x: run.player.x, y: run.player.y, targets, life: .85 };
       if (boss) {
-        boss.damageScale = (boss.damageScale ?? run.diff.damage) * 2;
-        boss.maxHp *= 10;
+        boss.damageScale = (boss.damageScale ?? run.diff.damage) * 1.4;
+        boss.maxHp *= 5;
         boss.hp = boss.maxHp;
         boss.coreCharged = true;
-        boss.coreShield = 500;
-        boss.coreShieldIn = 30;
-        boss.nextFleetThreshold = 9;
+        boss.coreShield = 350;
+        boss.coreShieldMax = 350;
+        boss.coreShieldIn = 35;
+        boss.nextFleetThreshold = 6;
         boss.barrageQueue = [];
-        boss.fireIn /= 2;
+        boss.fireIn /= 1.5;
       }
       for (let index = run.enemies.length - 1; index >= 0; index--) {
         const enemy = run.enemies[index];

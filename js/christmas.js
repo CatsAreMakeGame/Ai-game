@@ -31,7 +31,7 @@
   const flakesPerBall = AG.RECIPES.snowball.pattern.length;
 
   function reachedMilestones(built) {
-    return Object.keys(milestones).map(Number).filter(goal => goal <= snowmanPercent(built));
+    return Object.keys(milestones).map(Number).filter(goal => goal * SNOWMAN_TOTAL <= built * 100);
   }
 
   function readSnowmanClaims(saved, built) {
