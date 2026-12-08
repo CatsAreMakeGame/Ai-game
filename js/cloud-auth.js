@@ -147,7 +147,7 @@
       const stock = profile[bucket] ??= {};
       const owned = stock[item] ?? 0;
       const next = quantity(owned);
-      if (!Number.isSafeInteger(next)) return false;
+      if (!Number.isSafeInteger(next) || (next > owned && !AG.canAwardItem(profile, item))) return false;
       if (next) stock[item] = next;
       else delete stock[item];
       if (next < owned) {

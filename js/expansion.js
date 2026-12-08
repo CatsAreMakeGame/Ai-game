@@ -315,7 +315,7 @@
     const tiers = Object.entries(rates).flatMap(([rarity, rate]) => {
       const items = Object.entries(ITEMS)
         .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'fieldChest', 'alienPermit', 'vipPassVoucher', 'stocking', 'jollyGiftBag'].includes(id) &&
-          AG.itemAvailable(id, now) && (item.rarity ?? 'common') === rarity)
+          AG.itemAvailable(id, now) && AG.canAwardItem(profile, id) && (item.rarity ?? 'common') === rarity)
         .map(([id]) => id);
       for (const [id, ship] of newAliens) if (ship.rarity === rarity) items.push('giftAlien:' + id);
       const rarer = AG.trailsActive(now) ? items.filter(id =>
@@ -615,7 +615,9 @@
         }
       }
       for (const [bucket, specs] of [['materials', MATERIALS], ['upgrades', AG.UPGRADES], ['boosts', BOOSTS], ['crates', AG.CRATES], ['trails', AG.TRAILS]]) {
-        for (const id of Object.keys(specs).filter(id => AG.itemAvailable(id, this.now()))) this.profile[bucket][id] = 999;
+        for (const id of Object.keys(specs)) {
+          if (AG.itemAvailable(id, this.now()) && AG.canAwardItem(this.profile, id)) this.profile[bucket][id] = 999;
+        }
       }
       for (const id of this.profile.unlocked) this.profile.copies[id] = 999;
       this.profile.bestPilotLevel = 999;

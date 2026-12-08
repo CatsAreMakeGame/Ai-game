@@ -133,9 +133,9 @@
       }
       const pass = this.alienPassProgress();
       this.syncAlienCrafterPermits(pass);
-      const { replays } = pass;
+      const { replays, pendingEnergyCores = 0 } = pass;
       this.profile.credits -= ALIEN_PASS_REPLAY_PRICE;
-      this.profile.alienPass = { version: 2, completed: 0, progress: 0, claimed: [], replays: replays + 1 };
+      this.profile.alienPass = { version: 2, completed: 0, progress: 0, claimed: [], replays: replays + 1, pendingEnergyCores };
       this.save();
       return true;
     },
@@ -193,8 +193,10 @@
       const pass = this.alienPassProgress();
       if (!reward || id > pass.completed || pass.claimed.includes(id)) return false;
       const rewards = {};
+      const deferredCores = (pass.pendingEnergyCores ?? 0) + (AG.canAwardItem(this.profile, 'energyCore') ? 0 : reward.energyCore ?? 0);
+      if (!Number.isSafeInteger(deferredCores)) return false;
       for (const [item, count] of Object.entries(reward)) {
-        if (item === 'alienPermit') continue;
+        if (item === 'alienPermit' || !AG.canAwardItem(this.profile, item)) continue;
         if (!isAlienPassCrate(item)) {
           rewards[item] = count;
           continue;
@@ -206,6 +208,7 @@
       const entries = Object.entries(rewards);
       if (entries.some(([item, count]) => !Number.isSafeInteger(this.itemCount(item) + count))) return false;
       pass.claimed.push(id);
+      if (deferredCores) pass.pendingEnergyCores = deferredCores;
       for (const [item, count] of entries) this.addItem(item, count);
       for (const [item] of entries) this.discoverItem(item);
       if (rewards.alienEgg && AG.alienRevampActive(this.now())) this.recordAlienQuest('alienEggs', rewards.alienEgg);
@@ -213,6 +216,14 @@
       for (const [type, amount] of entries) this.notify('loot', { type, amount });
       if (celebrate && AG.qolActive(this.now())) this.notify('celebration');
       return true;
+    },
+
+    claimPendingAlienEnergyCores() {
+      const pass = this.profile.alienPass;
+      const amount = Math.min(pass?.pendingEnergyCores ?? 0, Number.MAX_SAFE_INTEGER - this.itemCount('energyCore'));
+      if (!Number.isSafeInteger(amount) || amount < 1 || !AG.canAwardItem(this.profile, 'energyCore')) return;
+      pass.pendingEnergyCores -= amount;
+      if (!this.grantItem('energyCore', amount)) pass.pendingEnergyCores += amount;
     },
 
     questDay() {
@@ -361,7 +372,7 @@
       const siege = AG.siegeLive(this.now());
       const amount = siege && this.profile.enhancedNexusDefeated ? 1 + Math.floor(this.random() * 3) : 1;
       if (siege) this.profile.enhancedNexusDefeated = true;
-      this.run.drops.push({ type: 'energyCore', amount, size: 18, age: 0,
+      this.run.drops.push({ type: 'energyCore', amount, size: 18, age: 0, nexusCore: true,
         x: Math.max(20, Math.min(WIDTH - 20, enemy.x)), y: Math.max(20, Math.min(HEIGHT - 20, enemy.y)), fallDelay: 0 });
       if (siege) this.save();
     }

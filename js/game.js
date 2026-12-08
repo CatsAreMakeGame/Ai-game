@@ -414,6 +414,10 @@
       const settled = [];
       this.profile.pendingMilestones = {};
       for (const [id, amount] of earned) {
+        if (!AG.canAwardItem(this.profile, id)) {
+          this.profile.pendingMilestones[id] = amount;
+          continue;
+        }
         const room = Number.MAX_SAFE_INTEGER - this.itemCount(id);
         const divisor = this.rewardDivisor(id);
         const payout = Math.floor(amount / divisor);
@@ -676,6 +680,7 @@
     }
 
     addItem(type, amount) {
+      if (!AG.canAwardItem(this.profile, type)) return false;
       const total = this.itemCount(type) + amount;
       const profile = this.profile;
       if (type === 'credit') profile.credits = total;
@@ -684,12 +689,13 @@
         if (!profile.unlocked.includes(type)) profile.unlocked.push(type);
         profile.copies[type] = total;
       } else this.itemStock(type)[type] = total;
+      return true;
     }
 
     grantItem(type, amount = 1, announceDiscovery) {
       if (type === 'fieldChest' || (type === 'alienChest' && !(this.testing && AG.rewardsLive(this.now()))) || !Object.hasOwn(AG.ITEMS, type) || !AG.itemAvailable(type, this.now()) || !Number.isSafeInteger(amount) || amount < 1 ||
           !Number.isSafeInteger(this.itemCount(type) + amount) || this.run?.practice) return false;
-      this.addItem(type, amount);
+      if (!this.addItem(type, amount)) return false;
       if (type === 'alienEgg' && AG.alienRevampActive(this.now())) this.recordAlienQuest('alienEggs', amount);
       if (type === 'alienCore') this.recordAlienQuest('alienCore');
       this.discoverItem(type, announceDiscovery);
@@ -2533,6 +2539,20 @@
       }
       const removedSavedDrop = savedDropCount !== (checkpoint?.drops?.length ?? 0);
       for (const drop of collected) {
+        if (drop.type === 'energyCore') {
+          // Only the Nexus emitted falling Energy Cores in older checkpoints.
+          const fromNexus = drop.nexusCore === true || (drop.nexusCore === undefined && Number.isFinite(drop.fallDelay));
+          const previouslyCollected = this.profile.nexusCoreCollected;
+          if (fromNexus) this.profile.nexusCoreCollected = true;
+          if (!this.grantItem(drop.type, drop.amount, true)) {
+            this.profile.nexusCoreCollected = previouslyCollected;
+            continue;
+          }
+          if (fromNexus) {
+            this.claimPendingAlienEnergyCores();
+            if (!previouslyCollected) this.notify('upgrade', 'Energy Cores unlocked from other rewards');
+          }
+        }
         const qol = AG.qolActive(this.now());
         if (qol) this.notify('pickup-' + (drop.type === 'credit' ? 'credit' : drop.type === 'gem' ? 'gem' : 'item'));
         this.recordQuest('pickups');
@@ -2566,7 +2586,7 @@
           }
           this.notify('loot', { type: drop.type, amount: drop.amount });
           this.save();
-        } else if (this.grantItem(drop.type, drop.amount, true) && drop.type === 'alienToken' && AG.alienRevampActive(this.now())) {
+        } else if (drop.type !== 'energyCore' && this.grantItem(drop.type, drop.amount, true) && drop.type === 'alienToken' && AG.alienRevampActive(this.now())) {
           this.notify('token-reveal', drop.amount);
         }
       }

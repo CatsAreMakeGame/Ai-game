@@ -1053,7 +1053,8 @@
       header.append(element('b', String(quest.id).padStart(2, '0')),
         element('small', claimed ? 'Claimed' : done ? 'Ready to claim' : active ? 'In progress' : 'Locked'));
       const prizes = element('div', '', 'alien-pass-prizes');
-      for (const [id, amount] of Object.entries(game.alienQuestRewards(quest.id))) {
+      const rewards = game.alienQuestRewards(quest.id);
+      for (const [id, amount] of Object.entries(rewards)) {
         const prize = element('div', '', 'alien-pass-reward');
         const icon = element('span', '', 'alien-pass-icon');
         const randomCrate = AG.isAlienPassCrate(id);
@@ -1066,6 +1067,9 @@
         prizes.append(prize);
       }
       row.append(header, prizes);
+      if (rewards.energyCore && !AG.canAwardItem(game.profile, 'energyCore')) {
+        row.append(element('small', 'Bonus Energy Cores unlock when you collect the Nexus Overlord’s Energy Core.'));
+      }
       const objectives = element('ul', '', 'alien-pass-objectives');
       for (const objective of game.alienQuestObjectives(quest)) objectives.append(element('li', objective.label));
       row.append(objectives);
