@@ -43,7 +43,37 @@
   // Older game builds treat the prefixed ID as unknown instead of awarding the item.
   const removalPrefix = 'remove-';
 
+  const ownerCommands = { clear: 'owner-clear-profile', everything: 'owner-grant-everything' };
+  const ownerConfirmationCode = 'OWNER99';
+
   function applyOwnerGrant(profile, { kind, item, amount }) {
+    if (kind === 'set' && amount === 1 && item === ownerCommands.clear) {
+      const fresh = AG.readProfile(null);
+      for (const key of Object.keys(profile)) delete profile[key];
+      Object.assign(profile, fresh);
+      return true;
+    }
+    if (kind === 'set' && amount === 1 && item === ownerCommands.everything) {
+      const availableShips = Object.entries(AG.BASE_SHIPS).filter(([id]) => AG.itemAvailable(id, Date.now()));
+      const alienShips = profile.alienShips ??= {};
+      const donors = new Set(Object.values(alienShips).map(ship => ship.donor));
+      let nextId = 1;
+      for (const [, ship] of availableShips) {
+        if (!AG.canAlienateShip(ship) || donors.has(ship.name)) continue;
+        while (Object.hasOwn(alienShips, 'alien-' + nextId)) nextId++;
+        alienShips['alien-' + nextId++] = AG.createAlien(ship);
+      }
+      for (const id of [...availableShips.map(([id]) => id), ...Object.keys(alienShips),
+        ...Object.keys(AG.UPGRADES), ...Object.keys(AG.BOOSTS), ...Object.keys(AG.MATERIALS),
+        ...Object.keys(AG.TRAILS), ...Object.keys(AG.CRATES)]) {
+        if (AG.itemAvailable(id, Date.now())) applyOwnerGrant(profile, { kind: 'item', item: id, amount: 999 });
+      }
+      for (const field of ['credits', 'gems']) {
+        profile[field] = Math.min(Number.MAX_SAFE_INTEGER, (profile[field] ?? 0) + 1000000000000);
+      }
+      profile.discoveries = [...new Set([...(profile.discoveries ?? []), 'credit', 'gem'])];
+      return true;
+    }
     if (typeof item === 'string') item = item.trim();
     if (kind === 'set' && typeof item === 'string' && item.startsWith(removalPrefix)) {
       kind = 'remove';
@@ -1040,6 +1070,11 @@
 
       async sendOwnerGrant(recipient, grantId, grant) {
         if (!state.owner || !provider?.queueGrant) throw new Error('Sign in with the owner account.');
+        if (Object.hasOwn(ownerCommands, grant.kind)) {
+          if (grant.ownerCode !== ownerConfirmationCode) throw new Error('Enter the owner code to confirm.');
+          await provider.queueGrant(recipient, grantId, { kind: 'set', item: ownerCommands[grant.kind], amount: 1 });
+          return;
+        }
         const command = grant.kind === 'remove'
           ? { kind: 'set', item: removalPrefix + grant.item, amount: grant.amount }
           : grant;

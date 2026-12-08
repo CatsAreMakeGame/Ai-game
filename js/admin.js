@@ -4,7 +4,7 @@
   const AG = window.AG;
   const UNLOCK_CODE = 'ADMIN99';
 
-  function renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting, unlockPreviewUpdate, lockPreviewUpdate, refresh, shop, inventory }) {
+  function renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting, unlockPreviewUpdate, lockPreviewUpdate, refresh, shop, inventory, clearPlayerData }) {
     if (!game.testing) {
       const form = element('form', '', 'admin-group');
       const label = element('label', 'Access code');
@@ -42,6 +42,7 @@
         enterTesting();
       });
       body.append(form);
+      if (clearPlayerData) body.append(button('Clear player data', clearPlayerData));
       return;
     }
 
@@ -90,6 +91,7 @@
     }
 
     body.append(intro);
+    if (clearPlayerData) body.append(button('Clear player data', clearPlayerData));
     if (AG.UPDATE_GATE_ENABLED) {
       const previewGroup = group('Preview update (' + UNLOCK_CODE + ')');
       previewGroup.append(element('p', 'Unlocked — Sleigh homing, Crate reels, Accounts & Auto-sync active', 'admin-status'));
@@ -454,7 +456,7 @@
     }
   }
 
-  function renderOwner({ body, game, button, element, dismiss, cloudAuth, canUse }) {
+  function renderOwner({ body, game, button, element, dismiss, cloudAuth, canUse, openTesting, resetOnly = false }) {
     const group = element('section', '', 'admin-group');
     const status = element('p', '', 'admin-status');
     status.setAttribute('role', 'status');
@@ -469,12 +471,19 @@
     let busy = false;
     let draft = null;
     const confirm = button('', async () => {
-      if (!draft || busy || !canUse()) return;
+      if (!draft || busy || !canUse() || confirm.disabled) return;
       busy = true;
       const request = draft;
       refresh();
       try {
-        if (request.kind === 'spawn') {
+        if (request.kind === 'clear' || request.kind === 'everything') {
+          await cloudAuth.sendOwnerGrant(recipient, request.grantId, { ...request, ownerCode: code.value });
+          code.value = '';
+          confirmation.value = '';
+          status.textContent = request.kind === 'clear' ? 'Reset queued for ' + recipient.username + '.' :
+            'Everything grant queued for ' + recipient.username + '.';
+          status.textContent += ' It applies on sign-in or with Sync now from the main menu.';
+        } else if (request.kind === 'spawn') {
           if (!game.run || !inFlight) throw new Error('Pause an active run to spawn a pickup.');
           const { x, y } = game.run.player;
           game.dropItem(request.item === 'alienChest' ? 'fieldChest' : request.item, x, y - 90, request.amount);
@@ -500,18 +509,39 @@
       busy = true;
       const lookup = username.value.trim();
       draft = null;
+      confirmation.value = '';
       refresh();
       try {
         recipient = await cloudAuth.findGrantRecipient(lookup);
-        status.textContent = recipient ? 'Selected ' + recipient.username + '.' : 'No account found. Ask them to sign in to this build once.';
+        status.textContent = recipient ? 'Valid user · ' + recipient.username : 'Invalid user · No matching registered username.';
       } catch (error) {
         recipient = null;
-        status.textContent = error.code ? 'Could not look up that account. Try again.' : error.message;
+        status.textContent = error.code ? 'Could not look up that account. Try again.' : 'Invalid user · ' + error.message;
       } finally {
         busy = false;
         refresh();
       }
     });
+
+    const code = element('input');
+    code.type = 'password';
+    code.autocomplete = 'off';
+    const codeLabel = element('label', 'Owner code');
+    codeLabel.append(code);
+    const confirmation = element('input');
+    const confirmationLabel = element('label', 'Type the selected username to confirm a reset');
+    confirmationLabel.append(confirmation);
+    const custom = element('input');
+    custom.type = 'checkbox';
+    custom.checked = Boolean(game.adminUnlocked);
+    const testingPanel = button('Open Admin testing controls', () => { if (canUse() && custom.checked) openTesting?.(); });
+    custom.addEventListener('change', () => {
+      game.adminUnlocked = canUse() && custom.checked;
+      testingPanel.hidden = !game.adminUnlocked;
+    });
+    testingPanel.hidden = !custom.checked;
+    const customLabel = element('label');
+    customLabel.append(custom, element('span', 'Enable admin controls, custom crate buying and opening'));
 
     const picker = element('select');
     const items = Object.keys(AG.ITEMS).filter(id => id !== 'fieldChest' && AG.itemAvailable(id, game.now()));
@@ -561,6 +591,19 @@
     const spawn = button('Spawn pickup', () => stage('spawn'));
     const down = button('Level down', () => stage('level', -1));
     const up = button('Level up', () => stage('level', 1));
+    function stageOwnerCommand(kind) {
+      if (!recipient || busy || !canUse()) return;
+      draft = { kind, grantId: crypto.randomUUID(), label: kind === 'clear' ?
+        'Permanently clear data for ' + recipient.username : 'Grant everything to ' + recipient.username };
+      refresh();
+    }
+    const everything = button('Grant 999× everything + 1T Credits and Star Gems', () => stageOwnerCommand('everything'));
+    const clear = button('Clear saved game data', () => stageOwnerCommand('clear'));
+    code.addEventListener('input', refresh);
+    confirmation.addEventListener('input', refresh);
+    username.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); select.click(); }
+    });
     function refresh() {
       const self = recipient?.uid === ownAccount.uid;
       username.disabled = busy;
@@ -568,13 +611,21 @@
       picker.disabled = amount.disabled = busy;
       give.disabled = set.disabled = remove.disabled = down.disabled = up.disabled = busy || !recipient || (self && inFlight);
       spawn.disabled = busy || !self || !inFlight;
+      everything.disabled = clear.disabled = busy || !recipient;
+      code.disabled = confirmation.disabled = busy;
+      const resetting = draft?.kind === 'clear';
+      const privileged = resetting || draft?.kind === 'everything';
+      codeLabel.hidden = !privileged;
+      confirmationLabel.hidden = !resetting;
       confirm.hidden = !draft;
-      confirm.disabled = busy || !draft;
+      confirm.disabled = busy || !draft || (privileged && !code.value) ||
+        (resetting && confirmation.value.trim().toLowerCase() !== recipient?.username.toLowerCase());
       if (draft) confirm.textContent = draft.label;
       details.textContent = self ? 'Pilot level ' + game.profile.bestPilotLevel + ' · Owned ' +
         game.itemCount(picker.value).toLocaleString() : recipient ? 'Selected ' + recipient.username : 'Select a username first.';
     }
     username.addEventListener('input', () => {
+      status.textContent = '';
       draft = null;
       recipient = null;
       refresh();
@@ -586,7 +637,12 @@
     const recipientRow = element('div', '', 'admin-actions');
     recipientRow.append(recipientLabel, select);
     actions.append(give, remove, set, spawn, down, up);
-    group.append(recipientRow, type, quantity, details, actions, confirm, status);
+    if (resetOnly) {
+      group.append(recipientRow, details, element('p', 'Clears saved progress, inventory, and settings. The account stays registered.', 'panel-note'),
+        clear, codeLabel, confirmationLabel, confirm, status);
+    } else {
+      group.append(recipientRow, customLabel, testingPanel, type, quantity, details, actions, everything, codeLabel, confirm, status);
+    }
     body.append(group, button('Back', dismiss));
     refresh();
   }

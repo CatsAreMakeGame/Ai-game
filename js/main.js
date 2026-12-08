@@ -789,8 +789,8 @@
       drawPanel();
       return;
     }
-    if (kind === 'craft') { armory.grid.fill(''); armory.missing = []; armory.ingredient = ''; armory.ingredientScroll = 0; }
-    if ((armoryPanels.includes(kind) || kind === 'account' || kind === 'owner' || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
+    if (kind === 'craft') { armory.grid.fill(''); armory.craftBatch = 1; armory.missing = []; armory.ingredient = ''; armory.ingredientScroll = 0; }
+    if ((armoryPanels.includes(kind) || kind === 'account' || kind === 'owner' || kind === 'ownerReset' || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
       const parent = panelHistory.pop();
       resetPanelDraft();
       Object.assign(armory, { inventoryTab: parent.inventoryTab, shopTab: parent.shopTab, part: parent.part, ship: parent.ship, copy: parent.copy, relayItem: parent.relayItem });
@@ -1624,7 +1624,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 117 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 118 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {
@@ -1728,11 +1728,16 @@
       body.append(status, button('Back', dismiss));
     } else if (panelKind === 'owner' && canUseOwnerPanel()) {
       setText(title, 'Owner Panel');
-      AG.renderOwner({ body, game, button, element, dismiss, cloudAuth, canUse: canUseOwnerPanel });
+      AG.renderOwner({ body, game, button, element, dismiss, cloudAuth, canUse: canUseOwnerPanel, openTesting: openAdmin });
+    } else if (panelKind === 'ownerReset' && cloudAuth.getState().owner) {
+      setText(title, 'Clear player data');
+      AG.renderOwner({ body, game, button, element, dismiss, cloudAuth, resetOnly: true,
+        canUse: () => cloudAuth.getState().owner });
     } else if (panelKind === 'admin') {
       setText(title, 'Admin testing');
       AG.renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting,
         unlockPreviewUpdate, lockPreviewUpdate,
+        clearPlayerData: cloudAuth.getState().owner ? () => navigate('ownerReset') : null,
         refresh: () => drawPanel(true), shop: () => navigate('shop'),
         inventory: () => { if (game.canVisitBase()) navigate('inventory'); } });
     } else if (panelKind === 'supplies') {
@@ -2179,6 +2184,7 @@
   AG.game = game;
   AG.cloudAuth = cloudAuth;
   cloudAuth.onChange(state => {
+    if (!state.owner) game.adminUnlocked = false;
     syncAccountButton(state);
     if (state.syncStatus === 'replaced' && game.state !== 'switching') {
       if (game.testing) game.leaveTesting();

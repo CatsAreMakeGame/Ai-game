@@ -401,17 +401,6 @@
     const split = AG.alienRevampActive(game.now());
     const available = id => AG.itemAvailable(id, game.now()) ? game.itemCount(id) : 0;
     const recipesAvailable = Object.entries(AG.RECIPES).filter(([, spec]) => AG.craftRecipeAvailable(spec, game, scope));
-    if (scope === 'normal' && AG.craftRecipeAvailable(AG.RECIPES.snowball, game, scope)) {
-      const flakes = available('snowflake');
-      const snowballs = Math.floor(flakes / AG.flakesPerBall);
-      const seasonal = element('div', '', 'home-actions snowball-crafting');
-      seasonal.append(element('span', 'Snowballs · ' + AG.flakesPerBall + ' Snowflakes each'),
-        button('Craft 1 Snowball', () => { if (game.craftSnowballs()) refresh(); }, { disabled: snowballs < 1 }));
-      if (snowballs >= 2) seasonal.append(button('Craft ' + snowballs.toLocaleString() + ' Snowballs', () => {
-        if (game.craftSnowballs(snowballs)) refresh();
-      }));
-      body.append(seasonal);
-    }
     const parts = new Set(recipesAvailable.flatMap(([, recipe]) => recipe.pattern ?? recipe.ingredients));
     const donors = split && scope === 'normal' ? [] : game.profile.unlocked;
     const choices = [...donors, ...parts].filter(id =>
@@ -421,6 +410,7 @@
       state.missing = [];
       state.ingredient = '';
       state.craftScope = scope;
+      state.craftBatch = 1;
     }
     const category = state.ingredientTab ?? (choices.some(id => SHIPS[id]) ? 'ships' : choices.some(id => UPGRADES[id]) ? 'upgrades' : 'items');
     const categoryFor = id => SHIPS[id] ? 'ships' : UPGRADES[id] ? 'upgrades' : 'items';
@@ -428,10 +418,13 @@
     const ingredients = element('div', '', 'ingredient-bank');
     const missing = state.missing ??= [];
     ingredients.addEventListener('scroll', () => { state.ingredientScroll = ingredients.scrollTop; });
+    let dragged = null;
+    let traversed = new Set();
     function place(index, id) {
       const occupied = state.grid.filter((ingredient, position) => ingredient === id && position !== index).length;
       if (id && (!choices.includes(id) || occupied >= available(id))) return;
       state.grid[index] = id;
+      state.craftBatch = 1;
       delete missing[index];
       if (id && occupied + 1 === available(id)) state.ingredient = '';
       refresh();
@@ -446,8 +439,29 @@
       }
       tile.setAttribute('aria-label', 'Slot ' + (index + 1) + ' · ' +
         (id ? AG.itemName(id) : wanted ? 'Missing ' + (wanted === 'alienShip' ? 'an Alien spaceship' : wanted === 'donor' ? 'an eligible spaceship' : AG.itemName(wanted)) : 'empty'));
-      tile.addEventListener('dragover', event => event.preventDefault());
-      tile.addEventListener('drop', event => { event.preventDefault(); place(index, event.dataTransfer.getData('text/plain')); });
+      tile.addEventListener('dragover', event => {
+        event.preventDefault();
+        if (dragged && (!id || id === dragged)) traversed.add(index);
+      });
+      tile.addEventListener('drop', event => {
+        event.preventDefault();
+        const ingredient = event.dataTransfer.getData('text/plain');
+        if (ingredient !== dragged || !choices.includes(ingredient) || traversed.size < 2) {
+          place(index, ingredient);
+          return;
+        }
+        if (!id || id === ingredient) traversed.add(index);
+        let remaining = available(ingredient) - state.grid.filter(value => value === ingredient).length;
+        for (const slot of traversed) {
+          if (state.grid[slot] || remaining < 1) continue;
+          state.grid[slot] = ingredient;
+          delete missing[slot];
+          remaining--;
+        }
+        state.craftBatch = ingredient === 'snowflake' && traversed.size === state.grid.length &&
+          state.grid.every(part => part === ingredient) ? Math.floor(available(ingredient) / state.grid.length) : 1;
+        refresh();
+      });
       grid.append(tile);
     });
     for (const id of choices.filter(id => categoryFor(id) === category)) {
@@ -456,7 +470,12 @@
       option.setAttribute('aria-pressed', String(state.ingredient === id));
       option.append(graphic(id), element('span', AG.itemName(id)), element('b', '×' + remaining));
       option.draggable = remaining > 0;
-      option.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', id));
+      option.addEventListener('dragstart', event => {
+        dragged = id;
+        traversed = new Set();
+        event.dataTransfer.setData('text/plain', id);
+      });
+      option.addEventListener('dragend', () => { dragged = null; traversed.clear(); });
       ingredients.append(option);
     }
     const layout = element('div', '', 'craft-layout');
@@ -506,6 +525,7 @@
         const pattern = chosen.pattern ?? chosen.ingredients;
         const allocated = {};
         state.grid = Array(9).fill('');
+        state.craftBatch = 1;
         state.missing = [];
         state.ingredient = '';
         pattern.forEach((part, index) => {
@@ -520,6 +540,8 @@
       body.append(controls);
     }
     const recipe = game.recipe(state.grid, scope);
+    const batch = recipe === 'snowball'
+      ? Math.max(1, Math.min(state.craftBatch ?? 1, Math.floor(available('snowflake') / AG.flakesPerBall))) : 1;
     const label = recipe === 'ship' ? 'Consume ' + AG.itemName(state.grid[4]) + ' and craft Alien Ship' :
       recipe === 'mind' ? 'Craft Alien Mind' : recipe === 'serum' ? 'Craft Alien Mind Serum' :
         recipe === 'control' ? 'Add Mind Control' : recipe ? 'Craft ' + AG.RECIPES[recipe].name : 'Craft';
@@ -531,15 +553,17 @@
     }
     const actions = element('div', '', 'home-actions');
     actions.append(button(recipe ? label + ' · ' + recipeCostLabel(recipe) : label, () => {
-      const id = game.craft(state.grid, scope);
-      if (id) { state.grid.fill(''); state.missing = []; state.ingredient = ''; }
-      state.result = id ? AG.itemName(id) + (recipe === 'control' ? ' gained Mind Control.' : ' added to Inventory.') : 'Check the ingredients in the grid.';
+      const id = batch > 1 ? (game.craftSnowballs(batch) ? 'snowball' : '') : game.craft(state.grid, scope);
+      if (id) { state.grid.fill(''); state.craftBatch = 1; state.missing = []; state.ingredient = ''; }
+      state.result = id ? (batch > 1 ? batch.toLocaleString() + ' Snowballs' : AG.itemName(id)) + (recipe === 'control' ? ' gained Mind Control.' : ' added to Inventory.') : 'Check the ingredients in the grid.';
       refresh();
     }, { primary: true, disabled: !recipe || game.profile.gems < gems || game.credits < credits }), button('Clear grid', () => {
-      state.grid.fill(''); state.missing = []; state.ingredient = ''; refresh();
+      state.grid.fill(''); state.craftBatch = 1; state.missing = []; state.ingredient = ''; refresh();
     }));
-    body.append(element('p', 'Drag an ingredient or select it and tap a slot. Tap a filled slot with nothing selected to clear it.', 'panel-note'),
+    body.append(element('p', 'Drag an ingredient across slots to spread it, or select it and tap a slot. Tap a filled slot with nothing selected to clear it.', 'panel-note'),
       layout);
+    if (batch > 1) body.append(element('p', batch.toLocaleString() + ' Snowflakes in each slot · Yields ' +
+      batch.toLocaleString() + ' Snowballs', 'panel-note'));
     if (recipe) body.append(recipeResult(recipe, recipe === 'control' ? game.controlRecipeShip(state.grid) : state.grid[4], element));
     body.append(actions);
     ingredients.scrollTop = state.ingredientScroll ?? 0;
