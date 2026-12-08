@@ -19,7 +19,7 @@
   // Flip UPDATE_GATE_ENABLED to false when ready to remove the Tester50 gate publicly.
   window.AG.UPDATE_GATE_ENABLED = true;
   window.AG.UPDATE_ACCESS_CODE = GATE_CODE;
-  window.AG.UPDATE_REOPEN_AT = '2026-12-08T17:30:00+11:00';
+  window.AG.UPDATE_REOPEN_AT = '2026-12-08T17:45:00+11:00';
   window.AG.updateUnlocked = () => {
     if (!window.AG.UPDATE_GATE_ENABLED) return true;
     if (gateUnlockedMem) return true;
