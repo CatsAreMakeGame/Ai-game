@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="snow" cx="32%" cy="24%" r="75%">
+      <stop stop-color="#fff"/>
+      <stop offset=".58" stop-color="#e4f8ff"/>
+      <stop offset="1" stop-color="#8ec4e5"/>
+    </radialGradient>
+  </defs>
+  <g fill="url(#snow)" stroke="#6da9cd" stroke-width="2.5">
+    <circle cx="18" cy="43" r="14"/>
+    <circle cx="46" cy="43" r="14"/>
+    <circle cx="32" cy="21" r="14"/>
+  </g>
+</svg>

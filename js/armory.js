@@ -21,6 +21,9 @@
     "settings": "ui/settings.png",
     "help": "ui/help.png",
     "admin": "ui/admin.png",
+    "rewards": "ui/shop-gift.png",
+    "snowball": "../items/snowball.svg",
+    "snowballs": "../items/snowball_stack.svg",
     "alienSiege": "events/alien.png"
   };
 
@@ -719,7 +722,7 @@
       art.append(icon);
       const info = element('div', '', 'shop-crate-info');
       const title = element('h3', crate.name);
-      const unitPrice = AG.crateUnitPrice(id, game.now());
+      const unitPrice = game.discountedGemPrice(AG.crateUnitPrice(id, game.now()));
       const pricing = element('p', unitPrice + ' Star Gems each · ' + game.itemCount(id).toLocaleString() + ' owned', 'panel-note');
       const quick = element('div', '', 'crate-quick-buy');
       function quote(count) {
@@ -876,7 +879,7 @@
     section.append(header);
     if (vip) {
       const perks = element('ul', '', 'shop-access-perks');
-      perks.append(element('li', '30% off all items in the Premium Shop'),
+      perks.append(element('li', '75% off Star Gem prices in the Premium Shop'),
         element('li', 'Free gift daily'));
       section.append(element('strong', 'Perks'), perks);
     } else section.append(element('p', 'Unlock the Premium Shop and its daily gifts.'));
@@ -1472,6 +1475,15 @@
             dialog.addEventListener('close', () => dialog.remove(), { once: true });
             dialog.showModal();
           }, { disabled: !base });
+          if (id === 'vipPassVoucher') {
+            const access = AG.SHOP_ACCESS[game.vipVoucherAccess()];
+            action = button(access ? 'Redeem for ' + access.name : 'Both accesses unlocked', () => {
+              const key = game.useVipVoucher();
+              if (!key) return;
+              state.result = AG.SHOP_ACCESS[key].name + ' unlocked.';
+              refresh();
+            }, { disabled: !base || !access });
+          }
           if (id === 'alienPermit') action = button(profile.alienPermitUsed ? 'Already used' : 'Use', () => {
             if (!game.useAlienCrafter()) return;
             state.result = 'Alien Recipes unlocked.';

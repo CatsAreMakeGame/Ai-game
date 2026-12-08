@@ -75,6 +75,7 @@
     buildSnowman(limit = SNOWMAN_TOTAL) {
       if (!this.canVisitBase() || !AG.snowSeason(this.now()) || !Number.isSafeInteger(limit) || limit < 1) return null;
       const start = this.profile.snowmanSnowballs;
+      if (start < SNOWMAN_TOTAL / 2 && limit > 1) return false;
       const cost = Math.min(limit, SNOWMAN_TOTAL - start, this.itemCount('snowball'));
       if (!cost) return null;
       this.profile.materials.snowball -= cost;

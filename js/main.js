@@ -1143,10 +1143,10 @@
     }
     levels.addEventListener('scroll', () => { snowmanRewardScroll = levels.scrollTop; }, { passive: true });
     const rewardHeader = element('div', '', 'snowman-milestone-heading');
-    rewardHeader.append(element('h3', 'Milestone rewards'), button('Claim All Rewards', () => {
+    rewardHeader.append(element('h3', 'Milestone rewards'), AG.menuIcon(button('Claim All Rewards', () => {
       if (game.claimAllSnowmanMilestones()) drawPanel(true);
       else sideNotice('Milestone rewards', 'The rewards could not be added to your inventory.');
-    }, { primary: true, disabled: claimable.length === 0 }));
+    }, { primary: true, disabled: claimable.length === 0 }), 'rewards'));
     reward.append(rewardHeader, levels);
     scene.append(view, reward);
     body.append(summary, scene);
@@ -1158,10 +1158,11 @@
     }
     if (built < total) {
       const actions = element('div', '', 'home-actions snowman-actions');
-      actions.append(button('Use 1 Snowball', () => build(1),
-        { primary: true, disabled: spendable < 1 }),
-        button('Use all Snowballs', () => build(spendable), { disabled: spendable < 1 }),
-        button('Open Crafter', () => { armory.alienEventView = false; navigate('craft'); }));
+      actions.append(AG.menuIcon(button('Use 1 Snowball', () => build(1),
+        { primary: true, disabled: spendable < 1 }), 'snowball'));
+      if (built >= total / 2) actions.append(AG.menuIcon(button('Use all Snowballs', () => build(spendable),
+        { disabled: spendable < 1 }), 'snowballs'));
+      actions.append(button('Open Crafter', () => { armory.alienEventView = false; navigate('craft'); }));
       body.append(actions);
     } else body.append(element('p', 'Snowman complete', 'panel-note'));
     body.append(button('Back', dismiss));
@@ -1187,6 +1188,13 @@
       ['Waves beaten', lifetime.waves], ['Rounds won', lifetime.wins]]) stats.append(element('dt', label), element('dd', count.toLocaleString()));
     body.append(identity, stats, element('h3', 'Shop access'));
     for (const key of Object.keys(AG.SHOP_ACCESS)) body.append(AG.shopAccessCard(game, key, element, button, () => drawPanel(true)));
+    const voucher = element('section', '', 'shop-access-card');
+    voucher.append(element('h3', 'VIP Pass Voucher'));
+    if (game.profile.vipVoucherClaimed) voucher.append(element('p', 'Level reward claimed.', 'panel-note'));
+    else voucher.append(element('p', 'Earn this one-time reward at Pilot Level ' + AG.VIP_VOUCHER_LEVEL + '. Redeem it in Inventory → Items.', 'panel-note'),
+      AG.menuIcon(button('Claim VIP Pass Voucher', () => { if (game.claimVipVoucher()) drawPanel(true); },
+        { primary: true, disabled: !game.canClaimVipVoucher() }), 'rewards'));
+    body.append(voucher);
     if (!AG.eventActive(game.now())) {
       const pass = game.alienPassProgress();
       if (pass.claimed.length < pass.completed) body.append(button('Claim earned Alien Event rewards', () => {
@@ -1227,25 +1235,6 @@
     Object.assign(armory, { inventoryTab: 'ships', shopTab: 'flagship', result: '', part: '', ship: '', copy: 1 });
     syncAudio();
     refreshRecord();
-  }
-
-  async function unlockPreviewUpdate({ openAccount = false } = {}) {
-    AG.unlockUpdateGate(AG.UPDATE_ACCESS_CODE);
-    const res = await cloudAuth.init();
-    if (res?.loadedCloudProfile && !game.testing) applyProfileSwitch();
-    syncAccountButton();
-    if (openAccount) {
-      if (game.testing) exitTesting();
-      accountError = '';
-      accountNotice = 'Preview update unlocked (' + AG.UPDATE_ACCESS_CODE + '). Auto-sync is active.';
-      open('account', false);
-    }
-  }
-
-  async function lockPreviewUpdate() {
-    await cloudAuth.signOut();
-    AG.lockUpdateGate();
-    location.reload();
   }
 
   function canUseOwnerPanel() {
@@ -1624,7 +1613,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 118 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 119 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {
@@ -1736,7 +1725,6 @@
     } else if (panelKind === 'admin') {
       setText(title, 'Admin testing');
       AG.renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting,
-        unlockPreviewUpdate, lockPreviewUpdate,
         clearPlayerData: cloudAuth.getState().owner ? () => navigate('ownerReset') : null,
         refresh: () => drawPanel(true), shop: () => navigate('shop'),
         inventory: () => { if (game.canVisitBase()) navigate('inventory'); } });

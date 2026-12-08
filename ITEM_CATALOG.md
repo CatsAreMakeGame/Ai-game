@@ -30,7 +30,7 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Snowman | godly | 220 | 488 | 0.185 | 5.5 | 3 | 115% | — |
 | Santa | mythical | 215 | 484 | 0.185 | 5 | 3 | 115% | — |
 
-- **Supernova:** 200 Star Gems initially, price and restock wait double after every purchase, starting with a one-hour wait. Permanently out of stock from 1 December 2026 at midnight AEDT. Owned ships stay playable. Nova Aegis starts with a 12-second cooldown and absorbs 1.5× max hull. Recharges 20 seconds after breaking. Requires an empty Ultimate slot. Alien variants cannot use Nova Aegis.
+- **Supernova:** 400 Star Gems initially, price and restock wait double after every purchase, starting with a one-hour wait. Permanently out of stock from 1 December 2026 at midnight AEDT. Owned ships stay playable. Nova Aegis starts with a 12-second cooldown and absorbs 1.5× max hull. Recharges 20 seconds after breaking. Requires an empty Ultimate slot. Alien variants cannot use Nova Aegis.
 - **Singularity:** Obtained from the Spaceship Crate. Barrage uses 100% energy if at least half of the wave remains. Fires 960 shots over 8 seconds in six passes over an 80° forward arc. Shots deal 1.35× base damage, benefit from boosts, and can hit three enemies or reflect off side walls. Rapid Fire at activation can raise the shot count up to 4×. A fitted Ultimate disables Barrage. The main gun pauses during Barrage.
 - **Santa:** Obtained from Christmas Stockings or Jolly Gift Bags. Sleigh Ride automatically spends 50% energy when a hostile enemy is on screen, moves at 340 speed and actively targets enemies for 6 seconds across an 8-second flight to deal 12× base shot damage (minimum 80) on contact, up to once per second to each enemy. An occupied Ultimate slot or alienation disables Sleigh Ride.
 - **Alien variants:** Any obtainable regular ship except the UFO can be alienated once. Its rarity and energy cap carry over. Hull, movement speed, base damage, and firing rate are 1.15× the donor’s. Alien ships use tendrils (25% energy to extend, draining 0.5% energy per active tendril per second, dealing 60% base shot damage per tick minimum 2, and healing 35% of drained health) and can gain Mind Control by crafting (25-second cooldown; all allied enemy types fire). They lose the donor’s native ultimate.
@@ -59,7 +59,7 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Loot Magnet | legendary | Ability | Reduces loot pause to 0.6s and rapidly pulls ordinary drops toward your ship. | — |
 | Boost Cycle | epic | Ability | Holds up to 20 each of three boost types, with 1.5 seconds between activations. Right-click its equipped slot in Ship Loadout to configure it. Switch it on manually during flight. | — |
 | Boost Cascade | legendary | Ability | Holds up to 40 each of five boost types, with 0.4 seconds between activations. | — |
-| Boost Overdrive | mythical | Ability | Holds up to 150 each of five boost types and activates eligible boosts without a delay. Starts at 120 Star Gems. Price and restock wait double after each purchase, starting with a one-hour wait. | — |
+| Boost Overdrive | mythical | Ability | Holds up to 150 each of five boost types and activates eligible boosts without a delay. Starts at 300 Star Gems. Price and restock wait double after each purchase, starting with a one-hour wait. | — |
 
 Twin Cannon adds a 1.1× shot interval multiplier and Triple Cannon adds a 1.2× shot interval multiplier; extra projectiles stack additively with Quickload/Salvo up to five projectiles per volley. Smoke Bomb and Radioactive Smoke Bomb boost range and duration with multiple fitted copies, without multiplying damage. Merchant credit prices are Boost Cascade 3,000, Heat-Seeking Missile 2,200, Vector Engine 2,200, Loot Magnet 2,000, Salvage Scanner 1,400.
 
@@ -101,9 +101,9 @@ Rates are for a single opening. Within each tier, the named results are equally 
 
 | Crate | Rarity | Regular price | Results and per-item odds |
 | --- | --- | --- | --- |
-| Spaceship Crate | epic | 10 Star Gems | Comet 58%, Eclipse 27%, Zenith 12%, Singularity 3% |
-| Enemy Crate | epic | 8 Star Gems | Grunt 36%, Shooter 26%, Diver 18%, Tank 13%, Smoke Ninja 7% |
-| Upgrade Crate | rare | 8 Star Gems | Auxiliary Booster 13%, Swift Wings 13%, Pulse Cannon 13%, Blast Missile 13%, Rail Lance 10.75%, Fusion Drive 10.75%, Carbon Wing 10.75%, Boost Cycle 10.75%, Nova Emitter 3.5%, Lightning Beacon 1.5% |
+| Spaceship Crate | epic | 16 Star Gems | Comet 58%, Eclipse 27%, Zenith 12%, Singularity 3% |
+| Enemy Crate | epic | 12 Star Gems | Grunt 36%, Shooter 26%, Diver 18%, Tank 13%, Smoke Ninja 7% |
+| Upgrade Crate | rare | 12 Star Gems | Auxiliary Booster 13%, Swift Wings 13%, Pulse Cannon 13%, Blast Missile 13%, Rail Lance 10.75%, Fusion Drive 10.75%, Carbon Wing 10.75%, Boost Cycle 10.75%, Nova Emitter 3.5%, Lightning Beacon 1.5% |
 
 | Bundle | Rarity | Items per opening | Pool |
 | --- | --- | --- | --- |
@@ -130,7 +130,7 @@ From the Alien Event Revamp, use **Alien Event → Alien Crafter** for Alien Shi
 ## December snowfall
 
 - **Natural snowfall:** 20% chance at each tenth wave in December 2026, Melbourne time. Each snowfall lasts 18 seconds and releases 20–36 Common Snowflakes. The Godly Snowman has a 2% chance per snowfall. It shines white as a pickup. Uncaught pickups fall offscreen.
-- **Snow Crystal:** Rare, crafted with five Snowflakes in a plus pattern (free). Triggers snowfall from a boost slot, with a 60-second cooldown. Crafted crystals can summon snowfall only during December 2026.
+- **Snow Crystal:** Rare, crafted with one Snowball in the center and one Snowflake on each of its four sides (free). Triggers snowfall from a boost slot, with a 60-second cooldown. Crafted crystals can summon snowfall only during December 2026.
 - **Snowman:** Snowman and Alien Snowman fire homing snowballs (580 speed, green for the Alien variant) that prioritize the lowest hostile enemies, account for Core Shields and pair shields when reserving shots, fall back to the lowest visible enemy when all targets are lethally reserved, and retarget when their target disappears. Every 20th projectile is a crystal that targets the highest-HP unfrozen hostile enemy (falling back to the highest-HP enemy if all are frozen), deals 2× shot damage, clears boss energy blast/tendril charges and owned hostile bullets, and freezes it for eight seconds on impact, including bosses. Frozen enemies cannot fire, damage the ship or die from ship contact. Each projectile in a multi-shot volley counts. During snowfall, both Snowman variants gain 1.4× base hull, movement speed, damage and fire rate. Freezing shots and the snowfall boost are passives that remain active with an occupied Ultimate slot. Their energy capacity stays at 115%.
 - **Wave and run payouts:** Run finish rewards, milestone rewards, and wave-clear payouts pay full direct quantities (`rewardDivisor = 1`), with Hard Mode at 100% and Alien Siege Defense at 140%. Wave clears award `12 + min(180, wave × 3)` Credits, `15 + min(85, wave × 2)` Pilot XP, and repair `max(10, round(6% maxHull))`.
 
@@ -166,7 +166,11 @@ An Epic crate earned through the Alien Battle Pass. From the Alien Event Revamp,
 
 The Legendary Jolly Gift Bag uses the Holiday Gift Bag icon. Each December snowfall has a 15% chance to drop a bag (0.15% per defeated enemy, 15% per milestone). Open collected bags year-round from Inventory → Crates.
 
-Every bag gives exactly three independent randomized items (never rolling another Jolly Gift Bag). Credits (150–350 per currency roll) and Star Gems (2–4 per currency roll) are possible rolls alongside obtainable ships, gear, consumables, and materials. Higher rarities have less weight (`common: 1, rare: 0.65, epic: 0.35, legendary: 0.16, mythical: 0.07, godly: 0.025, exclusive: 0.02`). Stockings and crafting permits keep their dedicated sources.
+Every bag gives exactly three independent randomized items (never rolling another Jolly Gift Bag). Credits (150–350 per currency roll) and Star Gems (2–4 per currency roll) are possible rolls alongside obtainable ships, gear, consumables, and materials. Higher rarities have less weight (`common: 1, rare: 0.65, epic: 0.35, legendary: 0.16, mythical: 0.07, godly: 0.025, exclusive: 0.02`). Stockings, crafting permits and the VIP Pass Voucher keep their dedicated sources.
+
+### VIP Pass Voucher
+
+An Exclusive item. Claim one per save from the Pilot Profile at Level 15 or above. Redeem it from Inventory → Items to unlock Premium Shop Access for free. If Premium Shop Access is already owned, the voucher unlocks VIP Shopper instead. If both perks are already owned, the voucher stays in inventory.
 
 ## Trails
 
@@ -176,8 +180,8 @@ The Trails Update starts 28 November 2026 at 10:53 p.m. AEDT. Trails are cosmeti
 | --- | --- | --- |
 | Wisp Trail | Rare | 0.6% per enemy defeated |
 | Rocket Trail | Epic | Merchant, 1,500 Credits |
-| Bubble Trail | Exclusive | Premium Shop, 45 Star Gems |
-| Rainbow Trail | Exclusive | Premium Shop, 80 Star Gems |
+| Bubble Trail | Exclusive | Premium Shop, 80 Star Gems |
+| Rainbow Trail | Exclusive | Premium Shop, 140 Star Gems |
 | Christmas Trail | Legendary | Jolly Gift Bag / 100% Snowman milestone |
 
 ## Alien Chest and Alien Token
@@ -262,7 +266,7 @@ The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlo
 
 - **12:17 AM, Combat:** Manual and automatic wave skip require at least 60% of the current wave's scheduled enemies to be killed. Remaining enemies from skipped waves still spawn alongside the new wave. Boss waves must be cleared. Boost or item slots use keys 1–3. Settings lets you choose Hull or Health labels. Snowman freeze lasts eight seconds with a one-second window before it can be reapplied. Alien ships regenerate 3 percentage points of energy per second to their full capacity. UFO regenerates 2.5 percentage points per second all the way to its 300% cap and has three engine slots. Standard ships regenerate 0.75 percentage points per second to full capacity. Crate drop odds scale from 35% of their rate at wave 1 to full odds at wave 30 (`0.12%` base regular enemy rate, `50%` Smoke Ninja, up to `65%` lead boss). Pilot XP requirements follow the quadratic curve `75 + 35×(L−1) + 8×(L−1)²`, per-kill XP scales as `round(2 + 0.15×wave)` (`round(30 + 15×tier + 0.5×wave)` for bosses), and leveling up heals 15% max hull (minimum 15).
 - **12:20 AM, Rewards and Admin:** Claim All collects ready Battle Pass rewards. Run reward lists show Credits, Star Gems, crates, upgrades, then other items. Admin can spawn up to 512 items per action and can repeat the action. Sealed Alien Chests are available through the Admin inventory grant.
-- **12:23 AM, Profile and shops:** Unlock the Premium Shop at Pilot Level 5 for 2,500 Credits. VIP Shopper costs 10,000 Credits at Level 10 and gives 30% off Premium Shop prices, with a minimum charge of 1 Star Gem per purchase. Boost Overdrive starts at 120 Star Gems. The profile displays your highest-ranked ship, level and XP, wallet, purchased access, and tracked lifetime enemies killed, waves cleared, and rounds won.
+- **12:23 AM, Profile and shops:** Unlock the Premium Shop at Pilot Level 5 for 5,000 Credits. VIP Shopper costs 12,500 Credits at Level 10 and gives 75% off Star Gem prices in the Premium Shop, with a minimum charge of 1 Star Gem per purchase. Boost Overdrive starts at 300 Star Gems. The profile displays your highest-ranked ship, level and XP, wallet, purchased access, and tracked lifetime enemies killed, waves cleared, and rounds won.
 - **12:26 AM, Hangar:** Inventory lists each spaceship copy individually and lets you favorite individual copies. The Index separates Normal and Alienated ships.
 
 ## Alien Siege Defense • 30 November 2026, 12:30 AM AEDT
@@ -288,7 +292,7 @@ The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlo
 ## Christmas 2026
 
 - The Christmas event runs from midnight AEDT on 1 December 2026 until midnight AEDT on 1 January 2027. Alien Event's ended banner disappears at noon AEDT on 1 December.
-- A **Snowball** is crafted only in the Crafter, using nine Snowflakes. Use one or all available Snowballs in Build the Snowman. Christmas milestone waves award 27 Snowflakes before the usual escape adjustment, alongside existing seasonal drops. The giant snowman grows from the bottom up, using 50 Snowballs for each of its three sections. Completing it takes 150 Snowballs, made from 1,350 Snowflakes.
+- A **Snowball** is crafted only in the Crafter, using nine Snowflakes. Use one Snowball at a time in Build the Snowman until 50% progress (75 Snowballs), then use one or all available Snowballs. Christmas milestone waves award 27 Snowflakes before the usual escape adjustment, alongside existing seasonal drops. The giant snowman grows from the bottom up, using 50 Snowballs for each of its three sections. Completing it takes 150 Snowballs, made from 1,350 Snowflakes.
 - Each reached snowman milestone has its own Claim button. Claim All Rewards collects every reached milestone that has not been claimed. Milestones already paid out in older saves are marked claimed. Standard 10% milestones award one Jolly Gift Bag. At 25% and 75% the reward includes two bags, at 50% it includes five, and at 100% it includes ten, the Godly **Snowman** spaceship, and Christmas Trail.
 - **Santa** is Mythical with 215 hull, 484 movement speed, five base damage, a 0.185-second firing interval, and three engines. The Christmas Stocking has a 1.5% chance to give Santa. Its Sleigh Ride automatically spends 50% energy when a hostile enemy is on screen, moves at 340 speed, and actively steers toward enemies for 6 seconds across an 8-second flight, dealing 12× base shot damage (minimum 80) to each enemy touched at most once per second. An occupied Ultimate slot or alienation disables Sleigh Ride.
 - **Alien Crafter** is an Exclusive item automatically awarded on every completion of Alien Battle Pass quest 10, including prior clears and replays. Right-click the item in Inventory and select Use to permanently unlock the Alien Recipes tab in the Crafter. The item remains in Inventory and its action then reads Already used. Earned Alien Event rewards can still be collected from Pilot Profile after the event ends.

@@ -783,8 +783,38 @@
       return true;
     }
 
+    canClaimVipVoucher() {
+      return this.canVisitBase() && !this.run?.practice && !this.profile.vipVoucherClaimed &&
+        this.profile.bestPilotLevel >= AG.VIP_VOUCHER_LEVEL && Number.isSafeInteger(this.itemCount('vipPassVoucher') + 1);
+    }
+
+    claimVipVoucher() {
+      if (!this.canClaimVipVoucher()) return false;
+      this.profile.vipVoucherClaimed = true;
+      this.addItem('vipPassVoucher', 1);
+      this.discoverItem('vipPassVoucher', false);
+      this.save();
+      this.notify('loot', { type: 'vipPassVoucher', amount: 1 });
+      this.notify('celebration');
+      return true;
+    }
+
+    vipVoucherAccess() {
+      return !this.profile.premiumShopAccess ? 'premiumShopAccess' : !this.profile.vipShopAccess ? 'vipShopAccess' : '';
+    }
+
+    useVipVoucher() {
+      const key = this.vipVoucherAccess();
+      if (!key || !this.canVisitBase() || this.run?.practice || !this.itemCount('vipPassVoucher')) return '';
+      this.profile.materials.vipPassVoucher--;
+      this.profile[key] = true;
+      this.save();
+      this.notify('celebration');
+      return key;
+    }
+
     discountedGemPrice(price, now = this.now()) {
-      return AG.economyLive(now) && this.profile.vipShopAccess ? Math.max(1, Math.ceil(price * .7)) : price;
+      return AG.economyLive(now) && this.profile.vipShopAccess ? Math.ceil(price / 4) : price;
     }
 
     gemPurchasePrice(key, price) {

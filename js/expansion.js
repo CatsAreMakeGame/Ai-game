@@ -10,8 +10,9 @@
     energyCore: { name: 'Energy Core', rarity: 'mythical', glyph: '◉', description: 'Redeem it for Supernova in Quests, or use it to fill your energy and regenerate 6 hull per second for 15 seconds.' },
     alienCore: { name: 'Alien Energy Core', rarity: 'mythical', icon: 'icons/game-icons/items/alien_energy_core.svg', glyph: '◆', description: 'A 50% reward on every Alien Siege Defense victory. Quest 15 consumes one each time you complete the Alien Battle Pass.' },
     alienPermit: { name: 'Alien Crafter', rarity: 'exclusive', icon: 'icons/game-icons/items/xeno_crafter_permit.svg', glyph: '◆', description: 'Use once to permanently unlock Alien Recipes in the Crafter.' },
+    vipPassVoucher: { name: 'VIP Pass Voucher', rarity: 'exclusive', icon: 'icons/game-icons/vector-icons/ui/vip-shopper.png', glyph: '◆', description: 'Redeem to unlock Premium Shop access, or VIP Shopper if you already have Premium Shop access. Earn one from your Pilot Profile at level ' + AG.VIP_VOUCHER_LEVEL + '.' },
     snowball: { name: 'Snowball', rarity: 'common', icon: 'icons/game-icons/items/snowball.svg', glyph: '❄', description: 'Crafted from nine Snowflakes. Spend it to build the giant Christmas snowman.' },
-    snowflake: { name: 'Snowflake', rarity: 'common', glyph: '❄', description: 'Craft five into a Snow Crystal, or use one in flight for a 10% combat stat boost for 8 seconds. Energy is unaffected.' },
+    snowflake: { name: 'Snowflake', rarity: 'common', glyph: '❄', description: 'Craft a Snow Crystal with four Snowflakes and a Snowball, or use a Snowflake in flight for a 10% combat stat boost for 8 seconds. Energy is unaffected.' },
     slime: { name: 'Slime', rarity: 'common', glyph: '●', description: 'Dropped by green Grunts. Used to craft a Slime Cannon.' },
     uranium: { name: 'Uranium Ore', rarity: 'epic', glyph: '◆', description: 'Found in green asteroids. Used to craft a Radioactive Smoke Bomb.' },
     alienCell: { name: 'Alien Cell', rarity: 'rare', description: 'Used in both Alien recipes.' },
@@ -20,7 +21,7 @@
   };
   const RECIPES = {
     snowball: { name: 'Snowball', event: true, available: game => AG.snowSeason(game.now()), output: 'snowball', pattern: Array(9).fill('snowflake') },
-    snowCrystal: { name: 'Snow Crystal', event: true, available: game => game.now() >= AG.SNOW_START, output: 'snowCrystal', pattern: ['', 'snowflake', '', 'snowflake', 'snowflake', 'snowflake', '', 'snowflake', ''] },
+    snowCrystal: { name: 'Snow Crystal', event: true, available: game => game.now() >= AG.SNOW_START, output: 'snowCrystal', pattern: ['', 'snowflake', '', 'snowflake', 'snowball', 'snowflake', '', 'snowflake', ''] },
     twinCannon: { name: 'Twin Cannon', output: 'twinCannon', gems: 10, pattern: ['nova', 'rocket', 'nova', '', 'quickload', '', '', '', ''], shift: true },
     tripleCannon: { name: 'Triple Cannon', output: 'tripleCannon', gems: 22, pattern: ['nova', 'nova', 'nova', '', 'salvoAmmo', '', '', '', ''], shift: true },
     slimeCannon: { name: 'Slime Cannon', output: 'slimeCannon', gems: 2, ingredients: ['cannon', 'rocket', 'slime'] },
@@ -309,7 +310,7 @@
       !Object.values(profile?.alienShips ?? {}).some(alien => alien.donor === ship.name));
     const tiers = Object.entries(rates).flatMap(([rarity, rate]) => {
       const items = Object.entries(ITEMS)
-        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'fieldChest', 'alienPermit', 'stocking', 'jollyGiftBag'].includes(id) &&
+        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'fieldChest', 'alienPermit', 'vipPassVoucher', 'stocking', 'jollyGiftBag'].includes(id) &&
           AG.itemAvailable(id, now) && (item.rarity ?? 'common') === rarity)
         .map(([id]) => id);
       for (const [id, ship] of newAliens) if (ship.rarity === rarity) items.push('giftAlien:' + id);
