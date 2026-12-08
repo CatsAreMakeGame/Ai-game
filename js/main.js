@@ -1194,7 +1194,8 @@
     const ship = [...unlocked].sort((a, b) => ranks.indexOf(AG.SHIPS[b].rarity) - ranks.indexOf(AG.SHIPS[a].rarity) ||
       AG.SHIPS[b].damage - AG.SHIPS[a].damage || AG.SHIPS[b].hull - AG.SHIPS[a].hull)[0];
     const identity = element('div', '', 'pilot-identity');
-    identity.append(AG.shipGraphic(ship), element('strong', AG.itemName(ship)), element('p', 'Pilot level ' + level));
+    identity.append(AG.shipGraphic(ship), element('strong', AG.itemName(ship)),
+      element('small', AG.formatFireRate(AG.SHIPS[ship].delay)), element('p', 'Pilot level ' + level));
     if (level < 50) {
       const xp = element('progress');
       xp.max = AG.xpForLevel(level, game.now());
@@ -1551,7 +1552,7 @@
       const stats = element('dl', '', 'index-stats');
       const slots = Object.keys(AG.SLOTS).filter(slot => AG.slotAvailable(ship, slot));
       for (const [name, value] of [['Hull', ship.hull], ['Speed', Math.round(ship.speed)], ['Damage', ship.damage],
-        ['Fire interval', Number(ship.delay.toFixed(3)) + ' s'], ['Energy', AG.energyCapacity(ship) + '%'], ['Upgrade slots', slots.length]]) {
+        ['Fire rate', AG.formatFireRate(ship.delay)], ['Fire interval', Number(ship.delay.toFixed(3)) + ' s'], ['Energy', AG.energyCapacity(ship) + '%'], ['Upgrade slots', slots.length]]) {
         stats.append(element('dt', name), element('dd', String(value)));
       }
       detail.append(close, art, element('h3', ship.name), rarity, stats);
@@ -1724,7 +1725,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 125 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 126 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {

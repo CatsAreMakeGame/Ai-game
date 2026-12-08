@@ -355,10 +355,11 @@
     const name = 'Alien ' + donor.name;
     const hull = Number((donor.hull * 1.15).toFixed(2));
     const damage = Number((donor.damage * 1.15).toFixed(3));
-    return { name, hull, damage, speed: donor.speed * 1.15, delay: donor.delay / 1.15,
+    const delay = donor.delay / 1.15;
+    return { name, hull, damage, speed: donor.speed * 1.15, delay,
       energyCapacity: AG.energyCapacity(donor), engines: donor.engines, frame: donor.frame, color: '#8ae86c', rarity: donor.rarity, alien: true, mindControl: false,
       donor: donor.name, donorRarity: donor.donorRarity ?? donor.rarity, donorDamage: donor.donorDamage ?? donor.damage,
-      description: hull + ' hull · ' + Math.round(donor.speed * 1.15) + ' speed · ' + damage + ' damage · ' + donor.engines + (donor.engines === 1 ? ' engine' : ' engines') };
+      description: hull + ' hull · ' + Math.round(donor.speed * 1.15) + ' speed · ' + damage + ' damage · ' + AG.formatFireRate(delay) + ' · ' + donor.engines + (donor.engines === 1 ? ' engine' : ' engines') };
   }
 
   Object.assign(Game.prototype, {

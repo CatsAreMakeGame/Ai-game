@@ -922,6 +922,9 @@
         if (!Audio) return false;
         if (!this.context || this.context.state === 'closed') {
           this.context = new Audio();
+          this.masterGain = this.context.createGain();
+          this.masterGain.gain.value = 1.2;
+          this.masterGain.connect(this.context.destination);
           this.context.addEventListener?.('statechange', this.onStateChange);
         }
         if (!this.running) await this.context.resume();
@@ -950,7 +953,7 @@
       voice.frequency.exponentialRampToValueAtTime(end, now + duration);
       gain.gain.setValueAtTime(volume, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-      voice.connect(gain).connect(context.destination);
+      voice.connect(gain).connect(this.masterGain);
       voice.start(now);
       voice.stop(now + duration);
     }

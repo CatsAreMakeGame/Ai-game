@@ -73,7 +73,7 @@
     const snowman = item.frame === 'snowman' ?
       ' · Homing snowballs freeze the strongest enemy for 8 seconds (2× damage) every 20th shot. Hull, speed, damage and fire rate are 1.4× during snowfall. Both passives work with a fitted Ultimate.' : '';
     if (item.alien) return item.hull + ' hull · ' + Math.round(item.speed) + ' speed · ' + item.damage +
-      ' damage · ' + item.engines + (item.engines === 1 ? ' engine' : ' engines') + ' · ' + AG.energyCapacity(item) + '% energy' + snowman;
+      ' damage · ' + AG.formatFireRate(item.delay) + ' · ' + item.engines + (item.engines === 1 ? ' engine' : ' engines') + ' · ' + AG.energyCapacity(item) + '% energy' + snowman;
     if (!SHIPS[id]) return item.description ?? '';
     const barrage = AG.contentActive() && !item.alien && item.barrage;
     return item.description + ' · ' + AG.energyCapacity(item) + '% energy' +
@@ -1066,7 +1066,7 @@
         const ship = SHIPS[id];
         const pick = button('', () => open('outfit', { ship: id, copy: profile.ship === id ? profile.shipCopy : 1, part: state.part }));
         pick.append(graphic(id), element('strong', AG.itemName(id)),
-          element('small', ship.alien ? 'Alienated · ' + titleCase(ship.rarity) : titleCase(ship.rarity)));
+          element('small', (ship.alien ? 'Alienated · ' : '') + titleCase(ship.rarity) + ' · ' + AG.formatFireRate(ship.delay)));
         itemHover(pick, id, false);
         decorateRarity(pick, ship);
         list.append(pick);
@@ -1194,7 +1194,7 @@
           const details = element('div', '', 'flagship-details');
           const stats = element('dl', '', 'flagship-stats');
           for (const [label, value] of [['Hull', ship.hull], ['Speed', ship.speed], ['Shot damage', ship.damage],
-            ['Shot interval', ship.delay + 's'], ['Engine mounts', ship.engines]]) {
+            ['Fire rate', AG.formatFireRate(ship.delay)], ['Shot interval', ship.delay + 's'], ['Engine mounts', ship.engines]]) {
             const stat = element('div');
             stat.append(element('dt', label), element('dd', String(value)));
             stats.append(stat);
@@ -1627,8 +1627,9 @@
         const vertical = Math.round(spec.speed * effects.speed * (1 + (effects.vectors - 1) * .2));
         return speed + ' speed · ' + (effects.vertical ? vertical + ' vertical speed' : 'Horizontal steering') +
           ' · ' + Number((spec.damage + effects.damage).toFixed(3)) + ' damage' +
+          ' · ' + AG.formatFireRate(spec.delay * (AG.balanceActive(game.now()) ? effects.barrelDelay : 1),
+            effects.barrels > 1 ? 'volleys/s' : 'shots/s') +
           (effects.barrels > 1 ? ' · ' + effects.barrels + ' projectiles per volley' : '') +
-          (effects.barrelDelay > 1 ? ' · ' + effects.barrelDelay + '× fire interval' : '') +
           (effects.missile ? ' · ' + (effects.missile === 'homing' ? 'Heat-Seeking Missile' : 'Blast Missile') : '') +
           (effects.slimeMounts.length ? ' · Slime Cannon' + (effects.slimeMounts.length > 1 ? ' ×' + effects.slimeMounts.length : '') : '') +
           (effects.smoke ? ' · ' + (effects.radioactive ? 'Radioactive Smoke' : 'Smoke') + (effects.smoke > 1 ? ' ×' + effects.smoke : '') : '') +
