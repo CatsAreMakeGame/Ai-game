@@ -1272,3 +1272,22 @@ body.is-site-locked main.console {
 .owner-review label { display: block; margin-bottom: 8px; }
 .owner-response { position: sticky; bottom: 0; z-index: 1; background: var(--panel, #102129); }
 .owner-response .admin-status:empty { display: none; }
+
+body.is-game-loading main.console { visibility: hidden; }
+.game-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: radial-gradient(ellipse at center, #173340, #08121a 72%);
+}
+.game-loading[hidden], .game-loading [hidden] { display: none; }
+.game-loading h1 { margin: 0; font-size: clamp(1.35rem, 5vw, 3rem); letter-spacing: .08em; }
+.game-loading h1 span { color: var(--lime); }
+.game-loading p { margin: 0; color: var(--muted); }
+.game-loading progress { width: min(270px, 72vw); height: 6px; }

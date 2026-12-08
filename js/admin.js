@@ -527,7 +527,7 @@
           await cloudAuth.sendOwnerGrant(recipient, request.grantId, { ...request, ownerCode: code.value });
           code.value = '';
           confirmation.value = '';
-          status.textContent = request.kind === 'clear' ? 'Reset queued for ' + recipient.username + '.' :
+          status.textContent = request.kind === 'clear' ? 'Account reset queued for ' + recipient.username + '.' :
             'Everything grant queued for ' + recipient.username + '.';
           status.textContent += ' It applies on sign-in or with Sync now from the main menu.';
         } else if (request.kind === 'spawn') {
@@ -632,6 +632,7 @@
     const details = element('p', '', 'panel-note');
     const owned = element('p', '', 'panel-note');
     const review = element('div', '', 'owner-review');
+    const resetWarning = element('p', '', 'panel-note');
     const actions = element('div', '', 'admin-actions');
     const inFlight = ['playing', 'intermission'].includes(game.state === 'paused' ? game.resumeState : game.state);
 
@@ -667,11 +668,11 @@
     function stageOwnerCommand(kind) {
       if (!recipient || busy || !canUse()) return;
       draft = { kind, grantId: crypto.randomUUID(), label: kind === 'clear' ?
-        'Permanently clear data for ' + recipient.username : 'Grant everything to ' + recipient.username };
+        'Permanently reset data for ' + recipient.username : 'Grant everything to ' + recipient.username };
       refresh();
     }
     const everything = button('Grant 999× everything + 1T Credits and Star Gems', () => stageOwnerCommand('everything'));
-    const clear = button('Clear saved game data', () => stageOwnerCommand('clear'));
+    const clear = button('Reset account', () => stageOwnerCommand('clear'));
     code.addEventListener('input', refresh);
     confirmation.addEventListener('input', refresh);
     username.addEventListener('keydown', event => {
@@ -690,6 +691,8 @@
       const privileged = resetting || draft?.kind === 'everything';
       codeLabel.hidden = !privileged;
       confirmationLabel.hidden = !resetting;
+      resetWarning.hidden = !resetting;
+      if (resetting) resetWarning.textContent = 'Reset all saved game data for ' + recipient.username + '? This cannot be undone.';
       confirm.hidden = !draft;
       confirm.disabled = busy || !draft || (privileged && !code.value) ||
         (resetting && confirmation.value.trim().toLowerCase() !== recipient?.username.toLowerCase());
@@ -724,7 +727,7 @@
       return category;
     }
     const recipientSection = section('Player', recipientRow, details);
-    review.append(codeLabel, confirmationLabel, confirm);
+    review.append(resetWarning, codeLabel, confirmationLabel, confirm);
     if (resetOnly) {
       group.append(recipientSection, section('Reset save',
         element('p', 'Clears saved progress, inventory, and settings. The account stays registered.', 'panel-note'), clear));
@@ -735,6 +738,8 @@
         section('Inventory', itemFields, owned, actions),
         section('Pilot levels', levelActions),
         section('Owner commands', everything),
+        section('Reset account',
+          element('p', 'Clears the selected player’s saved progress, inventory, and settings. The account stays registered.', 'panel-note'), clear),
         section('Testing options', customLabel, testingPanel));
     }
     const response = element('div', '', 'owner-response');

@@ -5,22 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=owner-boosts-reset-1">
-  <script defer src="js/data.js?v=owner-boosts-reset-1"></script>
-  <script defer src="js/game.js?v=owner-boosts-reset-1"></script>
-  <script defer src="js/expansion.js?v=owner-boosts-reset-1"></script>
-  <script defer src="js/quests.js?v=owner-boosts-reset-1"></script>
-  <script defer src="js/christmas.js?v=owner-boosts-reset-1"></script>
-  <script defer src="js/flight-view.js?v=owner-boosts-reset-1"></script>
-  <script defer src="js/admin.js?v=owner-boosts-reset-1"></script>
-  <script defer src="js/armory.js?v=owner-boosts-reset-1"></script>
-  <script defer src="js/changelog.js?v=owner-boosts-reset-1"></script>
-  <script defer src="js/save-storage.js?v=owner-boosts-reset-1"></script>
-  <script defer src="js/cloud-config.js?v=owner-boosts-reset-1"></script>
-  <script defer src="js/cloud-auth.js?v=owner-boosts-reset-1"></script>
-  <script defer src="js/main.js?v=owner-boosts-reset-1"></script>
+  <link rel="stylesheet" href="css/style.css?v=loading-account-reset-1">
+  <script defer src="js/data.js?v=loading-account-reset-1"></script>
+  <script defer src="js/game.js?v=loading-account-reset-1"></script>
+  <script defer src="js/expansion.js?v=loading-account-reset-1"></script>
+  <script defer src="js/quests.js?v=loading-account-reset-1"></script>
+  <script defer src="js/christmas.js?v=loading-account-reset-1"></script>
+  <script defer src="js/flight-view.js?v=loading-account-reset-1"></script>
+  <script defer src="js/admin.js?v=loading-account-reset-1"></script>
+  <script defer src="js/armory.js?v=loading-account-reset-1"></script>
+  <script defer src="js/changelog.js?v=loading-account-reset-1"></script>
+  <script defer src="js/save-storage.js?v=loading-account-reset-1"></script>
+  <script defer src="js/cloud-config.js?v=loading-account-reset-1"></script>
+  <script defer src="js/cloud-auth.js?v=loading-account-reset-1"></script>
+  <script defer src="js/main.js?v=loading-account-reset-1"></script>
 </head>
-<body>
+<body class="is-game-loading">
+  <section id="game-loading" class="game-loading" aria-labelledby="game-loading-title">
+    <h1 id="game-loading-title">ALIEN<span>/SHOOTER</span></h1>
+    <p id="game-loading-status" role="status">Loading game…</p>
+    <progress id="game-loading-progress" aria-label="Loading game"></progress>
+    <button id="game-loading-retry" class="primary" type="button" hidden>Reload game</button>
+    <noscript><p>Enable JavaScript to play Alien Shooter.</p></noscript>
+  </section>
   <div id="site-lock" class="site-lock" role="dialog" aria-modal="true" aria-labelledby="site-lock-title" hidden>
     <form id="site-lock-form" class="site-lock-card">
       <h1 id="site-lock-title">ALIEN<span>/SHOOTER</span></h1>
@@ -34,7 +41,7 @@
       <button class="primary" type="submit">Unlock game</button>
     </form>
   </div>
-  <main class="console">
+  <main class="console" inert>
     <header class="top">
       <a class="brand" href="./index.html" aria-label="Alien Shooter home"><span id="brand-ship" class="mark" aria-hidden="true"></span> ALIEN<span class="brand-end">/SHOOTER</span></a>
       <div class="console-actions">

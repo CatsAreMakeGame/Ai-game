@@ -64,6 +64,8 @@
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
   });
   const $ = id => document.getElementById(id);
+  const loading = $('game-loading');
+  const loadingStatus = $('game-loading-status');
   async function waitForSiteUnlock() {
     if (AG.updateUnlocked()) return;
     const lock = $('site-lock');
@@ -85,6 +87,7 @@
     };
     updateLockTimer();
     document.body.classList.add('is-site-locked');
+    loading.hidden = true;
     lock.hidden = false;
     input.focus();
     await new Promise(resolve => {
@@ -93,6 +96,7 @@
         form.removeEventListener('submit', onSubmit);
         if (err) err.textContent = '';
         lock.hidden = true;
+        loading.hidden = false;
         document.body.classList.remove('is-site-locked');
         resolve();
       };
@@ -114,11 +118,13 @@
     });
   }
   await waitForSiteUnlock();
+  loadingStatus.textContent = 'Preparing the flight deck…';
   const canvas = $('sky');
   const view = new AG.FlightView(canvas);
   const audio = new AG.FlightAudio(syncAudio);
   const storage = await AG.openSaveStorage();
   const cloudAuth = AG.createCloudAuth(storage, { canReceiveGrants: () => AG.game?.canVisitBase() && !AG.game.testing });
+  loadingStatus.textContent = 'Loading saved progress…';
   await cloudAuth.init();
   const game = new AG.Game(storage, notify);
   setInterval(checkForRelease, 15000);
@@ -1718,7 +1724,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 124 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 125 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {
@@ -2311,6 +2317,9 @@
   $('brand-ship').append(AG.shipGraphic('scout'));
   refreshRecord();
   syncAudio();
+  loading.hidden = true;
+  document.querySelector('main.console').inert = false;
+  document.body.classList.remove('is-game-loading');
   const guestBrandNew = cloudAuth.getState().mode === 'guest' &&
     game.profile.bestScore === 0 && game.profile.credits === 0 && game.profile.unlocked.length === 1;
   let authChoice = '';
@@ -2323,4 +2332,16 @@
     open('tutorial', false);
   }
   requestAnimationFrame(frame);
-})();
+})().catch(error => {
+  console.error('Alien Shooter startup failed.', error);
+  const loading = document.getElementById('game-loading');
+  if (!loading) return;
+  document.body.classList.add('is-game-loading');
+  loading.hidden = false;
+  document.querySelector('main.console').inert = true;
+  document.getElementById('game-loading-status').textContent = 'The game could not load.';
+  document.getElementById('game-loading-progress').hidden = true;
+  const retry = document.getElementById('game-loading-retry');
+  retry.hidden = false;
+  retry.addEventListener('click', () => location.reload());
+});
