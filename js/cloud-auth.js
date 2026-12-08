@@ -44,9 +44,13 @@
   const removalPrefix = 'remove-';
 
   function applyOwnerGrant(profile, { kind, item, amount }) {
+    if (typeof item === 'string') item = item.trim();
     if (kind === 'set' && typeof item === 'string' && item.startsWith(removalPrefix)) {
       kind = 'remove';
       item = item.slice(removalPrefix.length);
+    } else if ((kind === 'item' || kind === 'set') && Number.isSafeInteger(amount) && amount < 0) {
+      kind = 'remove';
+      amount = -amount;
     }
     if (kind === 'level') {
       profile.bestPilotLevel = AG.clamp((profile.bestPilotLevel ?? 1) + amount, 1, 50);
