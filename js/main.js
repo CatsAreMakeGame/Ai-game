@@ -127,6 +127,14 @@
   loadingStatus.textContent = 'Loading saved progress…';
   await cloudAuth.init();
   const game = new AG.Game(storage, notify);
+  let appliedUiScale;
+  function syncUiScale() {
+    const percent = game.profile.uiScale ?? 100;
+    if (percent === appliedUiScale) return;
+    appliedUiScale = percent;
+    document.documentElement.style.setProperty('--ui-scale', percent / 100);
+  }
+  syncUiScale();
   setInterval(checkForRelease, 15000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
@@ -462,13 +470,21 @@
   });
 
   function renderHUD(now) {
+    syncUiScale();
+    const snowmanClock = $('snowman-end-clock');
+    if (snowmanClock) setText(snowmanClock, 'Ends in ' + snowmanTimeLeft(game.now()));
     while (sideNotices.length && sideNotices[0].until <= now) sideNotices.shift().node.remove();
     syncAccountButton();
     if (!$('home').hidden) {
       const ufoRelease = AG.releaseAt('ufoUpdate');
-      const untilUfo = ufoRelease - Date.now();
+      const untilUfo = ufoRelease - game.now();
       $('ufo-update-banner').hidden = untilUfo <= -86400000;
-      if (!$('ufo-update-banner').hidden) setText($('ufo-update-clock'), untilUfo > 0 ? 'Starts in ' + AG.timeRemaining(untilUfo) : 'Now live');
+      $('ufo-update-banner').classList.toggle('is-live', untilUfo <= 0);
+      if (!$('ufo-update-banner').hidden) {
+        const clock = $('ufo-update-clock');
+        clock.dateTime = new Date(ufoRelease).toISOString();
+        setText(clock, untilUfo > 0 ? 'Starts in ' + AG.timeRemaining(untilUfo) : 'Now live');
+      }
       const credits = game.credits;
       const gems = game.profile.gems;
       $('pilot-profile').hidden = !AG.economyLive(game.now());
@@ -485,11 +501,7 @@
       $('alien-event-callout').hidden = !alienLive;
       $('christmas-event-callout').hidden = !christmasLive;
       const seasonBanner = $('season-event-banner');
-      seasonBanner.hidden = !christmasLive && wallTime >= AG.EVENT_END + 12 * 3600000;
-      const seasonIcon = christmasLive ? 'christmas-tree.png' : 'alien.png';
-      const seasonIconPath = 'icons/game-icons/vector-icons/events/' + seasonIcon;
-      if ($('season-event-icon').getAttribute('src') !== seasonIconPath) $('season-event-icon').src = seasonIconPath;
-      setText($('season-event-name'), christmasLive ? 'Christmas Event' : 'Alien Event');
+      seasonBanner.hidden = christmasLive || wallTime >= AG.EVENT_END + 12 * 3600000;
       const eventLocked = !alienLive || !AG.alienPassActive(wallTime);
       $('alien-event-open').disabled = eventLocked;
       const passCountdown = $('alien-event-opens');
@@ -531,14 +543,9 @@
           hours + 'h ' + minutes + 'm' + (left <= 43200 ? ' ' + left % 60 + 's' : '');
         setText(release, 'Starts in ' + clock);
       }
-      const target = christmasLive ? AG.SNOW_END : AG.EVENT_END;
-      const seconds = Math.max(0, Math.ceil((target - wallTime) / 1000));
-      const days = Math.floor(seconds / 86400);
-      const hours = Math.floor(seconds / 3600) % 24;
-      const minutes = Math.floor(seconds / 60) % 60;
-      const time = christmasLive && days ? days + 'd ' + hours + 'h' :
-        [days + 'd', hours + 'h', minutes + 'm', seconds % 60 + 's'].join(' ');
-      setText($('event-time'), christmasLive ? 'Ends in ' + time : seconds ? time + ' left' : 'Event ended');
+      if (!seasonBanner.hidden) {
+        setText($('event-time'), wallTime < AG.EVENT_END ? AG.timeRemaining(AG.EVENT_END - wallTime) + ' left' : 'Event ended');
+      }
     }
     for (const [id, entry] of loot) {
       if (entry.until > now) continue;
@@ -1140,6 +1147,12 @@
     list.addEventListener('scroll', () => { eventArmory.passScroll = list.scrollLeft; }, { passive: true });
   }
 
+  function snowmanTimeLeft(now) {
+    const ms = Math.max(0, AG.SNOW_END - now);
+    const days = Math.floor(ms / 86400000);
+    return days ? days + 'd ' + Math.floor(ms / 3600000) % 24 + 'h' : AG.timeRemaining(ms);
+  }
+
   function renderChristmasEvent(title) {
     setText(title, 'Build the Snowman');
     const built = game.profile.snowmanSnowballs;
@@ -1151,7 +1164,10 @@
     const claimable = game.unclaimedSnowmanMilestones();
     const summary = element('div', '', 'snowman-summary');
     const percentText = percent.toLocaleString(undefined, { maximumFractionDigits: 1 });
-    summary.append(element('strong', percentText + '% built'), element('span', built + ' / ' + total + ' Snowballs used'));
+    const countdown = element('time', 'Ends in ' + snowmanTimeLeft(game.now()), 'snowman-end-clock');
+    countdown.id = 'snowman-end-clock';
+    countdown.dateTime = new Date(AG.SNOW_END).toISOString();
+    summary.append(element('strong', percentText + '% built'), element('span', built + ' / ' + total + ' Snowballs used'), countdown);
 
     const scene = element('div', '', 'snowman-scene');
     const view = element('div', '', 'snowman-view');
@@ -1700,7 +1716,7 @@
     AG.hideItemTooltip();
     const buttonIndex = [...body.querySelectorAll('button')].indexOf(document.activeElement);
     const priorScroll = overlay.scrollTop;
-    const panelScroll = panel.scrollTop;
+    const panelScroll = body.scrollTop;
     const partsScroll = body.querySelector('.outfit-parts')?.scrollTop;
     overlay.hidden = panel.hidden = false;
     $('home').hidden = true;
@@ -1850,6 +1866,29 @@
       body.append(button('Back', dismiss));
     } else if (panelKind === 'uiSettings') {
       setText(title, 'UI Settings');
+      const scaleRow = element('div', '', 'ui-scale-setting');
+      const scaleLabel = element('label', 'UI scale');
+      scaleLabel.htmlFor = 'ui-scale-input';
+      const scale = element('input');
+      scale.id = 'ui-scale-input';
+      scale.type = 'range';
+      scale.min = '75';
+      scale.max = '125';
+      scale.step = '5';
+      scale.value = String(game.profile.uiScale);
+      const scaleValue = element('output', '');
+      scaleValue.setAttribute('for', scale.id);
+      function previewScale() {
+        game.profile.uiScale = scale.valueAsNumber;
+        scaleValue.value = scale.value + '%';
+        syncUiScale();
+      }
+      scale.addEventListener('input', previewScale);
+      scale.addEventListener('change', () => game.save());
+      const resetScale = button('Reset scale', () => { scale.value = '100'; previewScale(); game.save(); });
+      previewScale();
+      scaleRow.append(scaleLabel, scale, scaleValue, resetScale);
+      body.append(scaleRow);
       const side = element('label', 'In-game boost buttons ');
       const select = element('select');
       for (const [id, name] of [['right', 'Right'], ['left', 'Left']]) {
@@ -1977,7 +2016,7 @@
       (candidate && !candidate.disabled ? candidate : $('close')).focus({ preventScroll: true });
       const restoreScroll = () => {
         overlay.scrollTop = priorScroll;
-        panel.scrollTop = panelScroll;
+        body.scrollTop = panelScroll;
         const parts = body.querySelector('.outfit-parts');
         if (parts && partsScroll !== undefined) parts.scrollTop = partsScroll;
       };
@@ -1987,6 +2026,7 @@
       });
     } else {
       overlay.scrollTop = 0;
+      body.scrollTop = 0;
     }
   }
 

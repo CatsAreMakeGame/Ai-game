@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=ufo-boxing-index-1">
-  <script defer src="js/data.js?v=ufo-boxing-index-1"></script>
+  <link rel="stylesheet" href="css/style.css?v=ufo-schedule-ui-fit-1">
+  <script defer src="js/data.js?v=ufo-schedule-ui-fit-1"></script>
   <script defer src="js/game.js?v=ufo-boxing-index-1"></script>
   <script defer src="js/expansion.js?v=ufo-boxing-index-1"></script>
   <script defer src="js/ufo.js?v=ufo-boxing-index-1"></script>
@@ -19,7 +19,7 @@
   <script defer src="js/save-storage.js?v=volume-fire-rate-1"></script>
   <script defer src="js/cloud-config.js?v=volume-fire-rate-1"></script>
   <script defer src="js/cloud-auth.js?v=nexus-core-unlock-1"></script>
-  <script defer src="js/main.js?v=ufo-boxing-index-1"></script>
+  <script defer src="js/main.js?v=ufo-schedule-ui-fit-1"></script>
 </head>
 <body class="is-game-loading">
   <section id="game-loading" class="game-loading" aria-labelledby="game-loading-title">
@@ -96,8 +96,12 @@
               <div><img src="icons/game-icons/vector-icons/currencies/star-gems.png" alt=""><span>Star Gems</span><strong id="home-gems">0</strong></div>
             </aside>
           </div>
+          <aside id="ufo-update-banner" class="ufo-update-banner" hidden>
+            <img src="icons/game-icons/spaceships/normal/event/ufo.svg" alt="">
+            <div><strong>UFO Update</strong><time id="ufo-update-clock"></time></div>
+            <span class="ufo-banner-stars" aria-hidden="true">✦</span>
+          </aside>
           <div class="home-events">
-          <aside id="ufo-update-banner" class="ufo-update-banner" hidden><strong>UFO Update</strong><span id="ufo-update-clock"></span></aside>
           <aside id="scheduled-update-banner" class="update-banner scheduled-update-banner" hidden>
             <img id="scheduled-update-icon" class="menu-icon" alt="">
             <div><strong id="scheduled-update-name"></strong><small id="scheduled-update-clock" class="computer-status"></small></div>
