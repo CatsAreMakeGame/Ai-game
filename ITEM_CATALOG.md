@@ -67,7 +67,7 @@ Twin Cannon adds a 1.1× shot interval multiplier and Triple Cannon adds a 1.2×
 
 | Boost | Rarity | Duration | Effect | Dedicated enemy drop |
 | --- | --- | --- | --- | --- |
-| Quickload Cache | epic | 10 s | Adds one extra projectile per volley for 10 seconds. Stacks with cannon upgrades and Salvo Cache. Also used to craft Twin Cannon. | 0.45% |
+| Quickload Cache | epic | 10 s | Adds two extra projectiles per volley for 10 seconds. Stacks with cannon upgrades and Salvo Cache. Also used to craft Twin Cannon. | 0.45% |
 | Salvo Cache | legendary | 12 s | Adds three extra projectiles per volley for 12 seconds. Stacks with cannon upgrades and Quickload Cache. Also used to craft Triple Cannon. | 0.18% |
 | Hull repair | common | Instant | Restores up to 35 hull. | — |
 | Rapid fire | rare | 10 s | Fires faster for 10 seconds. | — |
