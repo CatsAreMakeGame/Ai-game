@@ -159,6 +159,7 @@
   let abandonedRewards = [];
   let alienEventTab = 'pass';
   let indexShip = '';
+  let shipIndexSort = 'catalogue';
   const eventArmory = { inventoryTab: 'items', alienEventView: true, grid: Array(9).fill(null) };
   let rewardTab = 'milestone';
   let modeForRewards = '';
@@ -464,6 +465,10 @@
     while (sideNotices.length && sideNotices[0].until <= now) sideNotices.shift().node.remove();
     syncAccountButton();
     if (!$('home').hidden) {
+      const ufoRelease = AG.releaseAt('ufoUpdate');
+      const untilUfo = ufoRelease - Date.now();
+      $('ufo-update-banner').hidden = untilUfo <= -86400000;
+      if (!$('ufo-update-banner').hidden) setText($('ufo-update-clock'), untilUfo > 0 ? 'Starts in ' + AG.timeRemaining(untilUfo) : 'Now live');
       const credits = game.credits;
       const gems = game.profile.gems;
       $('pilot-profile').hidden = !AG.economyLive(game.now());
@@ -562,8 +567,30 @@
     const boss = active && run.enemies.find(enemy => (run.practice ? AG.BOSSES[enemy.type] : enemy.type === AG.mainBoss(run.wave, run.mode) && !enemy.escort) && enemy.y > 65 && !enemy.allied);
     $('boss').hidden = !boss;
     renderActiveBoosts(active ? run : null);
-    $('ship-ability').hidden = !active || !(run.ship.ability || run.ship.sleigh || run.ship.alien || ((game.testing || AG.contentActive()) && run.ship.barrage));
+    $('ufo-actions').hidden = !active || !run.ufo;
+    canvas.classList.toggle('ufo-targeting', active && Boolean(run.ufo?.targetMode));
+    $('ship-ability').hidden = !active || !(run.ufo || run.ship.ability || run.ship.sleigh || run.ship.alien || ((game.testing || AG.contentActive()) && run.ship.barrage));
     if (!active) return;
+    if (run.ufo) {
+      const { ufo, ship, energy } = run;
+      const spec = ship.ufo;
+      const shooter = ufo.mode === 'shooter';
+      const disabled = Boolean(panelKind) || !game.canUseUfo();
+      const multiplier = game.ufoStatMultiplier();
+      setText($('ship-ability'), 'UFO · ' + Number(multiplier.toFixed(1)) + '× stats' + (ufo.plasma ? ' · Plasma firing' : ''));
+      setText($('ufo-mode'), (shooter ? 'Shooter' : 'Beam') + ' (E)');
+      $('ufo-mode').setAttribute('aria-pressed', String(shooter));
+      $('ufo-mode').disabled = disabled;
+      $('ufo-shield').setAttribute('aria-pressed', String(ufo.shield > 0));
+      $('ufo-shield').disabled = disabled || (!ufo.shield && energy <= 1e-8);
+      $('ufo-shield').title = 'Toggle with right-click · costs 3% energy per second';
+      $('ufo-tractor').setAttribute('aria-pressed', String(ufo.targetMode));
+      $('ufo-tractor').disabled = disabled || (!ufo.targetMode && (game.state !== 'playing' || energy + 1e-8 < spec.tractor.cost));
+      setText($('ufo-tractor'), ufo.targetMode ? 'Select an enemy (1)' : 'Tractor beam (1)');
+      $('ufo-plasma').disabled = disabled || Boolean(ufo.plasma) ||
+        energy + 1e-8 < (shooter ? spec.plasma.pulseCost : spec.plasma.energyPerSecond * spec.plasma.tick);
+      setText($('ufo-plasma'), (shooter ? 'Plasma pulse' : 'Plasma laser') + ' (2)');
+    }
     if (run.ship.ability && !run.ship.alien) {
       const state = !game.nativeUltimateEnabled() ? 'Disabled by fitted ultimate' : run.aegisShield > 0 ? Number(run.aegisShield.toFixed(1)) + ' shield' : run.aegisCooldown > 0 ? Math.ceil(run.aegisCooldown) + 's' : 'Ready';
       setText($('ship-ability'), run.ship.ability.name + ' · ' + state);
@@ -603,7 +630,7 @@
     $('target-control').hidden = !effects.missile;
     $('target-mode').disabled = Boolean(panelKind);
     if ($('target-mode').value !== run.targetMode) $('target-mode').value = run.targetMode;
-    $('laser-toggle').hidden = !effects.laser;
+    $('laser-toggle').hidden = !effects.laser || Boolean(run.ufo);
     $('laser-toggle').disabled = Boolean(panelKind) || !['playing', 'intermission'].includes(game.state) || run.energy + 1e-8 < 1;
     $('laser-toggle').setAttribute('aria-pressed', String(game.laserActive()));
     $('laser-toggle').title = 'Right-click or hold ' + game.profile.bindings.laser.toUpperCase();
@@ -623,6 +650,7 @@
     for (let i = 0; i < 3; i++) {
       const id = game.profile.boostSlots[i];
       const slot = $('flight-boost-' + i);
+      slot.hidden = Boolean(run.ufo);
       const ready = game.boostSlotOpen(i);
       slot.disabled = Boolean(panelKind) || !ready || !id || !game.canUseBoost(id);
       const cooldown = game.itemCooldownsSkipped() ? 0 : id === 'snowCrystal' ? run.snowCooldown : id === 'goldenTrident' ? (run.wave === 50 ? 0 : run.tridentCooldown) : id === 'alienSerum' ? run.serumCooldown : (run.shieldCooldowns[id] ?? 0);
@@ -658,7 +686,7 @@
     setText($('hull-value'), Number(run.player.hp.toFixed(1)) + '/' + Number(maxHull.toFixed(1)));
     const boostShieldHp = ['shield', 'fortress'].reduce((total, id) =>
       total + (run.boosts[id] ? (run.shieldHp[id] ?? AG.BOOSTS[id].shieldHp) : 0), 0);
-    const aegisHp = game.nativeUltimateEnabled() ? run.aegisShield : 0;
+    const aegisHp = (game.nativeUltimateEnabled() ? run.aegisShield : 0) + (run.ufo?.shield ?? 0);
     setText($('shield-hp'), 'Shield ' + Number((boostShieldHp + aegisHp).toFixed(1)));
     setText($('level'), 'LV ' + run.level);
     setText($('score'), run.score.toLocaleString());
@@ -1540,9 +1568,38 @@
       return [id + '-alien', owned ?? AG.createAlien(ship)];
     });
     const entries = [...available, ...alienated];
-    const separated = AG.hangarLive(now);
+    const sortable = AG.ufoUpdateActive(now);
+    const primary = ship => sortable && ship.ufo ? ship.ufo.shooter : { damage: ship.damage, interval: ship.delay };
+    const dps = ship => { const gun = primary(ship); return gun.damage / gun.interval; };
+    const scores = { dps, hull: ship => ship.hull, speed: ship => ship.speed };
+    if (sortable && shipIndexSort !== 'catalogue') {
+      const scales = Object.values(scores).map(score => [score, Math.max(...entries.map(([, ship]) => score(ship)))]);
+      const overall = ship => scales.reduce((total, [score, top]) => total + score(ship) / top, 0);
+      const sortScore = shipIndexSort === 'overall' ? overall : scores[shipIndexSort];
+      entries.sort(([, a], [, b]) => sortScore(b) - sortScore(a) || a.name.localeCompare(b.name));
+    }
+    const separated = AG.hangarLive(now) && (!sortable || shipIndexSort === 'catalogue');
     const layout = element('div', '', 'index-layout');
     const catalogue = element('div', '', 'index-catalogue');
+    if (sortable) {
+      const label = element('label', 'Sort ships', 'index-sort');
+      const sort = element('select');
+      sort.id = 'ship-index-sort';
+      for (const [value, name] of [['catalogue', 'Catalogue order'], ['dps', 'DPS · highest first'],
+        ['hull', 'Hull · highest first'], ['overall', 'Overall · best first']]) {
+        const option = element('option', name);
+        option.value = value;
+        sort.append(option);
+      }
+      sort.value = shipIndexSort;
+      sort.addEventListener('change', () => {
+        shipIndexSort = sort.value;
+        drawPanel(true);
+        $('ship-index-sort').focus({ preventScroll: true });
+      });
+      label.append(sort);
+      catalogue.append(label);
+    }
     const list = element('div', '', 'index-list');
     const selected = entries.find(([id]) => id === indexShip);
     const closeDetails = () => { const last = indexShip; indexShip = ''; drawPanel();
@@ -1555,7 +1612,7 @@
       control.setAttribute('aria-pressed', String(indexShip === id));
       control.style.setProperty('--rarity', AG.RARITIES[ship.rarity]);
       control.append(AG.shipGraphic(id, ship), element('span', ship.name));
-      (ship.alien ? alienList : list).append(control);
+      (separated && ship.alien ? alienList : list).append(control);
     }
     if (separated) {
       catalogue.append(element('h3', 'Normal'), list, element('h3', 'Alienated'), alienList);
@@ -1571,12 +1628,14 @@
       rarity.style.color = AG.RARITIES[ship.rarity];
       const stats = element('dl', '', 'index-stats');
       const slots = Object.keys(AG.SLOTS).filter(slot => AG.slotAvailable(ship, slot));
-      for (const [name, value] of [['Hull', ship.hull], ['Speed', Math.round(ship.speed)], ['Damage', ship.damage],
-        ['Fire rate', AG.formatFireRate(ship.delay)], ['Fire interval', Number(ship.delay.toFixed(3)) + ' s'], ['Energy', AG.energyCapacity(ship) + '%'], ['Upgrade slots', slots.length]]) {
+      const gun = primary(ship);
+      for (const [name, value] of [['Hull', ship.hull], ['Speed', Math.round(ship.speed)], ['Damage', gun.damage],
+        ['Fire rate', AG.formatFireRate(gun.interval)], ['Fire interval', Number(gun.interval.toFixed(3)) + ' s'],
+        ...(sortable ? [['DPS', Number(dps(ship).toFixed(2))]] : []), ['Energy', AG.energyCapacity(ship) + '%'], ['Upgrade slots', slots.length]]) {
         stats.append(element('dt', name), element('dd', String(value)));
       }
       detail.append(close, art, element('h3', ship.name), rarity, stats);
-      if (ship.specialAbilityCount) detail.append(AG.specialAbilityLabel(ship.specialAbilityCount));
+      if (ship.specialAbilityCount && (sortable || !ship.ufo)) detail.append(AG.specialAbilityLabel(ship.specialAbilityCount));
       detail.append(element('p', ship.engines + (ship.engines === 1 ? ' engine' : ' engines') + ' · 2 wing · 1 weapon · 2 ability · 1 Ultimate', 'panel-note'));
       const abilities = [];
       const limits = [];
@@ -1603,6 +1662,14 @@
       if (ship.enemyFrame) abilities.push('Enemy-style rounds (460 speed) and reduced enemy detection range.' + (ship.frame === 'enemySmokeNinja' ? ' Leaves passive smoke.' : ''));
       if (id === 'ufo') {
         abilities.push('Regenerates 2.5% energy per second up to 300%.');
+        if (sortable) {
+          abilities.push('Beam · 2 damage every 0.1s. Press E for straight-firing shots: 6.25 damage every 0.25s.',
+            'Energy shield · Right-click to toggle. Absorbs 3× current hull and spends 3% energy per second.',
+            'Tractor beam (1) · Pick an enemy to pull in and stun for 3s. Costs 40% energy.',
+            'Plasma cannon (2) · Beam mode: up to 3s, 100 DPS at range and 150 close up, for 40% energy per second. Shooter mode: a 400-damage pulse, or 600 close up, for 150% energy.',
+            'At 100%, 200%, and 300% energy, hull, speed, attack damage, and primary firing rate scale to 1.2×, 1.4×, and 1.6×.');
+          limits.push('The UFO uses its own abilities in place of boost slots.');
+        }
         limits.push('The UFO cannot be alienated.');
       }
       for (const [heading, lines] of [['Abilities', abilities], ['Weaknesses and limits', limits]]) {
@@ -2082,6 +2149,14 @@
     syncAudio();
   });
 
+  for (const [id, action] of [['ufo-mode', 'toggleUfoMode'], ['ufo-shield', 'toggleUfoShield'],
+    ['ufo-tractor', 'toggleUfoTractor'], ['ufo-plasma', 'fireUfoPlasma']]) {
+    $(id).addEventListener('click', () => {
+      if (!panelKind) game[action]();
+      canvas.focus({ preventScroll: true });
+    });
+  }
+
   function trackAim(event) {
     if (!game.run || panelKind) return;
     const box = canvas.getBoundingClientRect();
@@ -2091,11 +2166,12 @@
     return point;
   }
   canvas.addEventListener('contextmenu', event => {
-    if (!panelKind && ['playing', 'intermission'].includes(game.state) && game.upgradeEffects().laser) event.preventDefault();
+    if (!panelKind && ['playing', 'intermission'].includes(game.state) && (game.run.ufo || game.upgradeEffects().laser)) event.preventDefault();
   });
   canvas.addEventListener('pointerdown', event => {
     if (event.button !== 0 || pointerId !== null || panelKind || !['playing', 'intermission'].includes(game.state)) return;
     const point = trackAim(event);
+    if (game.run.ufo?.targetMode) { game.selectUfoTractor(point); return; }
     if ((event.pointerType === 'mouse' || mindAim || game.run.serumAim) && game.mindControl(point)) { mindAim = false; return; }
     if (mindAim || game.run.serumAim) return;
     pointerId = event.pointerId;
@@ -2105,7 +2181,8 @@
   canvas.addEventListener('pointerdown', event => {
     if (event.button !== 2 || panelKind) return;
     trackAim(event);
-    game.laserInput('toggle');
+    if (game.run?.ufo) game.toggleUfoShield();
+    else game.laserInput('toggle');
   });
   canvas.addEventListener('pointerleave', () => {
     if (hoveredDrop) AG.hideItemTooltip();
@@ -2142,7 +2219,14 @@
     const key = event.key.toLowerCase();
     if (['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName) && key !== 'escape') return;
     const bindings = game.profile.bindings;
-    if (AG.combatLive(game.now()) && !panelKind && /^[1-3]$/.test(key) && ['playing', 'intermission'].includes(game.state)) {
+    if (!panelKind && game.canUseUfo() && ['e', '1', '2', '3'].includes(key)) {
+      event.preventDefault();
+      if (!event.repeat) {
+        if (key === 'e') game.toggleUfoMode();
+        else if (key === '1') game.toggleUfoTractor();
+        else if (key === '2') game.fireUfoPlasma();
+      }
+    } else if (AG.combatLive(game.now()) && !panelKind && /^[1-3]$/.test(key) && ['playing', 'intermission'].includes(game.state)) {
       event.preventDefault();
       const index = Number(key) - 1;
       const id = game.profile.boostSlots[index];
@@ -2203,7 +2287,7 @@
   let contentLive = AG.contentActive();
   let eveningReleaseState = '';
 
-  const crateSaleState = now => [AG.launchDealsActive(now), AG.enemyCrateDealActive(now)].join(':');
+  const crateSaleState = now => [AG.launchDealsActive(now), AG.enemyCrateDealActive(now), AG.boxingDaySaleActive(now)].join(':');
   let crateSales = crateSaleState(game.now());
   let balanceLive = AG.balanceActive();
   const cosmeticShopState = time => [
@@ -2219,7 +2303,7 @@
     if ((panelKind === 'alienEvent' && !AG.eventActive(game.now())) ||
         (panelKind === 'christmasEvent' && !AG.snowSeason(game.now()))) showHome();
     const scheduleState = [AG.qolActive, AG.alienRevampActive, AG.combatLive, AG.rewardsLive, AG.economyLive, AG.hangarLive,
-      AG.siegeModeAvailable, AG.snowSeason]
+      AG.siegeModeAvailable, AG.snowSeason, AG.ufoUpdateActive]
       .map(released => released(game.now())).join(':');
     if (eveningReleaseState && scheduleState !== eveningReleaseState && panelKind) drawPanel(true);
     eveningReleaseState = scheduleState;
@@ -2237,7 +2321,7 @@
     const sale = crateSaleState(game.now());
     if (sale !== crateSales) {
       crateSales = sale;
-      if (panelKind === 'shop' && armory.shopTab === 'crates' && !contentChanged) drawPanel(true);
+      if (panelKind === 'shop' && !contentChanged) drawPanel(true);
     }
     if (wallTime >= nextCosmeticCheck) {
       const current = cosmeticShopState(game.now());

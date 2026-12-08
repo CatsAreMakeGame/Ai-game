@@ -145,6 +145,7 @@
         enemies: [], carryWaves: [], shots: [], hostile: [], drops: [],
         missiles: [], missileIn: 0, barrage: null, sleighs: [], sleighDraining: false, sleighChargeCount: 0, sleighChargeSlow: 0,
         targetMode: 'nearest', energy: 0, energyCap: AG.energyCapacity(ship), energyOverdrive: false, overdriveTick: 0, overdriveSuppressed: false,
+        ufo: ship.ufo && AG.ufoUpdateActive(this.now()) ? AG.createUfoState() : null,
         laser: { held: false, toggled: false, tick: 0, aim: null }
       };
       if (beginFirst) this.beginWave(1);
@@ -627,7 +628,8 @@
       const run = this.run;
       if (includeTestDamage && this.testing && run.testDamage != null) return run.testDamage;
       return Math.min(Number.MAX_SAFE_INTEGER,
-        (run.ship.damage * this.snowmanMultiplier() + (includeNose ? this.upgradeEffects().damage : 0)) * 2 ** this.boostCount('doubleDamage') * this.snowflakeMultiplier());
+        ((run.ufo ? run.ship.ufo.shooter.damage : run.ship.damage) * this.snowmanMultiplier() +
+          (includeNose ? this.upgradeEffects().damage : 0)) * this.ufoStatMultiplier() * 2 ** this.boostCount('doubleDamage') * this.snowflakeMultiplier());
     }
 
     shipLoadout(ship, copy = ship === this.profile.ship ? this.profile.shipCopy : 1) {
@@ -823,15 +825,19 @@
       return !AG.economyLive(now) || this.profile.premiumShopAccess;
     }
 
+    shopAccessPrice(key, now = this.now()) {
+      return AG.SHOP_ACCESS[key]?.cost * (AG.boxingDaySaleActive(now) ? .75 : 1);
+    }
+
     canBuyShopAccess(key) {
       const info = AG.SHOP_ACCESS[key];
       return Boolean(info && AG.economyLive(this.now()) && this.canVisitBase() && !this.run?.practice &&
-        !this.profile[key] && this.profile.bestPilotLevel >= info.level && this.credits >= info.cost);
+        !this.profile[key] && this.profile.bestPilotLevel >= info.level && this.credits >= this.shopAccessPrice(key));
     }
 
     buyShopAccess(key) {
       if (!this.canBuyShopAccess(key)) return false;
-      this.profile.credits -= AG.SHOP_ACCESS[key].cost;
+      this.profile.credits -= this.shopAccessPrice(key);
       this.profile[key] = true;
       this.save();
       return true;
@@ -868,7 +874,9 @@
     }
 
     discountedGemPrice(price, now = this.now()) {
-      return AG.economyLive(now) && this.profile.vipShopAccess ? Math.ceil(price * (1 - AG.VIP_GEM_DISCOUNT)) : price;
+      const vip = AG.economyLive(now) && this.profile.vipShopAccess;
+      const sale = AG.boxingDaySaleActive(now);
+      return vip || sale ? Math.ceil(price * (vip ? 1 - AG.VIP_GEM_DISCOUNT : 1) * (sale ? .75 : 1)) : price;
     }
 
     gemPurchasePrice(key, price) {
@@ -1146,6 +1154,7 @@
     }
 
     canUseBoost(type) {
+      if (this.run?.ufo && !this.canVisitBase()) return false;
       if (type === 'alienSerum' || type === 'energyCore' || type === 'snowflake') {
         const run = this.run;
         if (!run || run.practice || run.player.hp <= 0 || !this.itemCount(type)) return false;
@@ -1419,7 +1428,7 @@
       const player = this.run.player;
       player.invulnerable -= dt;
       const effects = this.upgradeEffects();
-      const speed = this.run.ship.speed * this.snowmanMultiplier() * effects.speed * (1 + .4 * this.overdriveStacks()) * this.snowflakeMultiplier() * (this.laserActive() ? .45 : 1);
+      const speed = this.run.ship.speed * this.ufoStatMultiplier() * this.snowmanMultiplier() * effects.speed * (1 + .4 * this.overdriveStacks()) * this.snowflakeMultiplier() * (this.laserActive() ? .45 : 1);
       const vertical = effects.vertical;
       const verticalBoost = 1 + Math.max(0, effects.vectors - 1) * .2;
       let x = 0;
@@ -1461,6 +1470,7 @@
       this.updateSleigh(dt);
       this.updateSlime(dt);
       this.updateAsteroids(dt);
+      this.updateUfo(dt);
       this.tickBoosts(dt);
       const playerHealth = run.player;
       const regenDelay = playerHealth.regenDelay ?? 5;
@@ -1549,16 +1559,21 @@
       if (this.profile.auto && this.canSkip() && (AG.combatLive(this.now()) || run.spawned / run.total >= AUTO_SKIP_AT)) this.skip();
     }
 
+    primaryProjectileCount(fittedBarrels) {
+      const extra = ['quickload', 'salvoAmmo'].reduce((total, id) =>
+        total + (this.boostCount(id) ? BOOSTS[id].barrels : 0), 0);
+      return fittedBarrels + extra;
+    }
+
     firePrimary(dt, barrageWasFiring) {
       const run = this.run;
+      if (run.ufo) { this.fireUfoPrimary(dt); return; }
       const { player, ship } = run;
       player.fireIn -= dt;
       if (player.fireIn <= 0 && !barrageWasFiring && !run.barrage && !this.laserActive()) {
         const damage = this.shotDamage();
         const { barrels: fittedBarrels, barrelDelay: upgradeBarrelDelay } = this.upgradeEffects();
-        const boostBarrels = ['quickload', 'salvoAmmo'].reduce((total, id) =>
-          total + (this.boostCount(id) ? BOOSTS[id].barrels : 0), 0);
-        const barrels = fittedBarrels + boostBarrels;
+        const barrels = this.primaryProjectileCount(fittedBarrels);
         const enemyRounds = AG.balanceActive(this.now()) && Boolean(AG.SHIPS[run.shipId]?.enemyFrame);
         const barrelDelay = AG.balanceActive(this.now()) ? upgradeBarrelDelay : 1;
         const snowball = ship.frame === 'snowman';
@@ -1594,6 +1609,7 @@
         enemy.coreTime = Math.max(0, (enemy.coreTime ?? 0) - dt);
         enemy.ghostTime = Math.max(0, (enemy.ghostTime ?? 0) - dt);
         if (enemy.allied) { this.actAsAlly(enemy, dt); continue; }
+        if (this.updateUfoStun(enemy, dt)) continue;
         if (enemy.frozen > 0) {
           enemy.frozen = Math.max(0, enemy.frozen - dt);
           if (enemy.kingLaser) this.updateAlienKingLaser(enemy, dt);
@@ -1957,7 +1973,7 @@
 
     laserActive() {
       const run = this.run;
-      return ['playing', 'intermission'].includes(this.state) && run.energy + 1e-8 >= 1 && this.upgradeEffects().laser &&
+      return ['playing', 'intermission'].includes(this.state) && !run.ufo && run.energy + 1e-8 >= 1 && this.upgradeEffects().laser &&
         (run.laser.held || run.laser.toggled);
     }
 
@@ -2347,7 +2363,10 @@
         } else {
           const hit = run.enemies.findIndex(enemy => !enemy.allied && touches(shot, enemy));
           if (hit >= 0) {
-            this.hitEnemy(hit, shot.damage, 'shot', shot.x);
+            const target = run.enemies[hit];
+            const closePulse = shot.ufoShot === 'pulse' &&
+              Math.abs(target.y - shot.launchY) <= run.ship.ufo.plasma.closeRange;
+            this.hitEnemy(hit, closePulse ? shot.closeDamage : shot.damage, 'shot', shot.x);
             return false;
           }
         }
@@ -2406,6 +2425,11 @@
       if (damage > 0) player.regenDelay = 5;
       if ((this.testing && (AG.qolActive(this.now()) ? this.testingInvulnerable : run.godMode)) || (!damageOverTime && player.invulnerable > 0) || damage <= 0) return;
       if (!bypassShields) {
+        if (run.ufo?.shield > 0) {
+          const absorbed = Math.min(damage, run.ufo.shield);
+          run.ufo.shield -= absorbed;
+          damage -= absorbed;
+        }
         for (const type of ['fortress', 'shield']) {
           if (!boosts[type] || damage <= 0) continue;
           const available = run.shieldHp[type] ?? BOOSTS[type].shieldHp;
@@ -2569,7 +2593,7 @@
     }
 
     maxHull() {
-      return this.run.ship.hull * this.snowmanMultiplier() * this.snowflakeMultiplier();
+      return this.run.ship.hull * (this.run.ufo?.hullMultiplier ?? 1) * this.snowmanMultiplier() * this.snowflakeMultiplier();
     }
 
     startSnowfall() {

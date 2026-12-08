@@ -104,7 +104,7 @@
   ITEMS.alienToken.icon = 'icons/game-icons/items/alien_token.svg';
   ITEMS.alienEgg.icon = 'icons/game-icons/items/alien_egg.svg?v=classic-restored';
   const clone = value => JSON.parse(JSON.stringify(value));
-  const checkpointKeys = ['level', 'xp', 'score', 'energy', 'shieldHp', 'shieldCooldowns', 'escaped', 'deployed', 'serumCooldown', 'total', 'spawned', 'resolved', 'killed', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'sleighs', 'sleighDraining', 'sleighChargeCount', 'sleighChargeSlow', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown', 'tridentWave50Used', 'tridentWave50Queued'];
+  const checkpointKeys = ['level', 'xp', 'score', 'energy', 'ufo', 'shieldHp', 'shieldCooldowns', 'escaped', 'deployed', 'serumCooldown', 'total', 'spawned', 'resolved', 'killed', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'sleighs', 'sleighDraining', 'sleighChargeCount', 'sleighChargeSlow', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown', 'tridentWave50Used', 'tridentWave50Queued'];
   const eventActive = (time = Date.now()) => time < EVENT_END;
   const siegeModeAvailable = (time = Date.now()) => eventActive(time) && AG.siegeLive(time);
   const mainBoss = (wave, mode) => wave >= 10 && wave % 10 === 0 ?
@@ -406,6 +406,10 @@
         if (this.run.boosts[type]?.length && this.run.shieldHp[type] === undefined) this.run.shieldHp[type] = BOOSTS[type].shieldHp;
       }
       this.run.energy = clamp(this.run.energy, 0, this.run.energyCap);
+      if (this.run.ufo) {
+        this.run.ufo.targetMode = false;
+        this.syncUfoHull();
+      }
       this.run.tendrils = (saved.anchors ?? []).map(anchor => ({ ...anchor, captures: new Map() }));
       if (this.run.loadout.ability3 && !this.run.loadout.ability1) this.run.loadout.ability1 = this.run.loadout.ability3;
       else if (this.run.loadout.ability3 && !this.run.loadout.ability2) this.run.loadout.ability2 = this.run.loadout.ability3;
@@ -695,7 +699,7 @@
     },
 
     canEnergyOverdrive() {
-      return !!this.run && this.run.energy <= this.run.energyCap + 1e-8 &&
+      return !!this.run && !this.run.ufo && this.run.energy <= this.run.energyCap + 1e-8 &&
         !this.run.ship.alien && !this.hasSingularityBarrage() && !(this.run.ship.sleigh && this.nativeUltimateEnabled()) && !this.upgradeEffects().laser;
     },
 

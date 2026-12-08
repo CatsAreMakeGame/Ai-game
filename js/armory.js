@@ -75,6 +75,10 @@
     if (item.alien) return item.hull + ' hull · ' + Math.round(item.speed) + ' speed · ' + item.damage +
       ' damage · ' + AG.formatFireRate(item.delay) + ' · ' + item.engines + (item.engines === 1 ? ' engine' : ' engines') + ' · ' + AG.energyCapacity(item) + '% energy' + snowman;
     if (!SHIPS[id]) return item.description ?? '';
+    if (item.ufo && AG.ufoUpdateActive(AG.game?.now())) {
+      return item.hull + ' hull · ' + Math.round(item.speed) + ' speed · 300% energy · 6.25 damage at 4 shots/s in Shooter mode. ' +
+        'E switches modes, right-click toggles shield, 1 aims Tractor Beam, and 2 fires Plasma Cannon.';
+    }
     const barrage = AG.contentActive() && !item.alien && item.barrage;
     return item.description + ' · ' + AG.energyCapacity(item) + '% energy' +
       snowman + (item.ability ? ' · ' + item.ability.name + ' requires an empty Ultimate slot.' : '') +
@@ -1074,7 +1078,8 @@
   }
 
   function shopAccessCard(game, key, element, button, refresh) {
-    const { name, level, cost } = AG.SHOP_ACCESS[key];
+    const { name, level } = AG.SHOP_ACCESS[key];
+    const cost = game.shopAccessPrice(key);
     const vip = key === 'vipShopAccess';
     const section = element('section', '', 'shop-access-card' + (vip ? ' shop-access-vip' : ''));
     const header = element('header', '', 'shop-access-head');
@@ -1362,6 +1367,19 @@
       body.append(headings, reserve);
       footer();
     } else if (kind === 'shop') {
+      if (AG.boxingDaySaleActive(game.now())) {
+        const sale = element('aside', '', 'boxing-day-sale');
+        const remaining = element('span');
+        function updateSale() { remaining.textContent = 'Ends in ' + AG.timeRemaining(AG.BOXING_DAY_END - game.now()); }
+        updateSale();
+        sale.append(element('strong', 'Boxing Day sale · 25% off'), remaining);
+        body.append(sale);
+        const timer = setInterval(() => {
+          if (!sale.isConnected) clearInterval(timer);
+          else if (!AG.boxingDaySaleActive(game.now())) { clearInterval(timer); refresh(); }
+          else updateSale();
+        }, 1000);
+      }
       if (!game.canAccessPremium()) {
         body.append(shopAccessCard(game, 'premiumShopAccess', element, button, refresh));
         footer();

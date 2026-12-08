@@ -45,7 +45,13 @@ window.AG = (() => {
     return [id, { name, hull, speed, delay, damage, engines, frame, color, rarity, price,
       description: hull + ' hull · ' + speed + ' speed · ' + damage + ' damage · ' + formatFireRate(delay) + ' · ' + engines + (engines === 1 ? ' engine' : ' engines') }];
   }));
-  SHIPS.ufo.specialAbilityCount = 4;
+  SHIPS.ufo.specialAbilityCount = 2;
+  SHIPS.ufo.ufo = {
+    beam: { interval: .1, damage: 2 }, shooter: { interval: .25, damage: 6.25 },
+    shieldHull: 3, shieldDrain: 3, tractor: { cost: 40, seconds: 3 },
+    plasma: { tick: .1, seconds: 3, energyPerSecond: 40, closeRange: 150, beamDps: 100,
+      beamCloseDps: 150, pulseCost: 150, pulseDamage: 400, pulseCloseDamage: 600 }
+  };
   Object.assign(SHIPS.supernova, {
     gemPrice: 200,
     ability: { name: 'Nova Aegis', interval: 20, startInterval: 12, capacity: 50 }
@@ -79,7 +85,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 24, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-12-08-quickload-eight-shots-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-12-08-ufo-boxing-index-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00","ufoUpdate":"2026-12-08T22:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -88,6 +94,7 @@ window.AG = (() => {
   const qolActive = (now = Date.now()) => now >= releaseAt('qualityOfLife');
   const alienRevampActive = (now = Date.now()) => now >= releaseAt('alienEventRevamp');
   const updateLive = (key, now = Date.now()) => now >= releaseAt(key);
+  const ufoUpdateActive = now => updateLive('ufoUpdate', now);
   const combatLive = now => updateLive('combatBalance', now);
   const rewardsLive = now => updateLive('rewardsRefresh', now);
   const economyLive = now => updateLive('pilotEconomy', now);
@@ -272,6 +279,9 @@ window.AG = (() => {
   const contentActive = (now = Date.now()) => now >= CONTENT_START;
   const LAUNCH_DEALS_END = Date.parse('2026-11-29T00:00:00+11:00');
   const ENEMY_CRATE_DEAL_END = Date.parse('2026-12-01T00:00:00+11:00');
+  const BOXING_DAY_START = Date.parse('2026-12-26T00:00:00+11:00');
+  const BOXING_DAY_END = BOXING_DAY_START + 86400000;
+  const boxingDaySaleActive = (now = Date.now()) => now >= BOXING_DAY_START && now < BOXING_DAY_END;
   const enemyCrateDealActive = (now = Date.now()) => contentActive(now) && now < ENEMY_CRATE_DEAL_END;
   const SHIP_CRATE_OFFER_PRICE = CRATES.shipCrate.price / 4;
   const launchDealsActive = (now = Date.now()) => contentActive(now) && now < LAUNCH_DEALS_END;
@@ -613,6 +623,6 @@ window.AG = (() => {
   }
 
   return { get ALIEN_PASS_START() { return releaseAt('battlePass'); }, releaseSchedule, releaseAt, alienPassActive,
-    qolActive, alienRevampActive, combatLive, rewardsLive, economyLive, hangarLive, siegeLive, hullText, REPAIR_DROP_MULTIPLIER, canAwardItem, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, ALIEN_EGG_DROP_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, enemyCrateDealActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, nextDailyReset, timeRemaining, CURRENCIES, CRATE_BUY_AMOUNTS, VIP_VOUCHER_CLAIM_ENABLED, VIP_VOUCHER_LEVEL, VIP_GEM_DISCOUNT, SUPERNOVA_SHOP_LISTED, SHOP_ACCESS, gemBasePrice, creditShipPrice, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, sleighEnergyDescription, formatFireRate, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, STACKED_TEST_PICKUP_MIN, MAX_TEST_PICKUP_COUNT, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
+    qolActive, alienRevampActive, ufoUpdateActive, combatLive, rewardsLive, economyLive, hangarLive, siegeLive, hullText, REPAIR_DROP_MULTIPLIER, canAwardItem, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, ALIEN_EGG_DROP_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, enemyCrateDealActive, boxingDaySaleActive, BOXING_DAY_END, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, nextDailyReset, timeRemaining, CURRENCIES, CRATE_BUY_AMOUNTS, VIP_VOUCHER_CLAIM_ENABLED, VIP_VOUCHER_LEVEL, VIP_GEM_DISCOUNT, SUPERNOVA_SHOP_LISTED, SHOP_ACCESS, gemBasePrice, creditShipPrice, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, sleighEnergyDescription, formatFireRate, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, STACKED_TEST_PICKUP_MIN, MAX_TEST_PICKUP_COUNT, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
     BOOSTS, UPGRADES, SUPPLIES, clamp, difficultyFor, siegeDifficulty, xpForLevel, readProfile };
 })();

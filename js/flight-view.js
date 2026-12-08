@@ -565,6 +565,18 @@
       }
       for (const shots of [run.shots, run.allyShots]) {
         for (const shot of shots) {
+          if (shot.ufoShot) {
+            const pulse = shot.ufoShot === 'pulse';
+            ctx.save();
+            ctx.shadowColor = '#78ff66';
+            ctx.shadowBlur = pulse ? 25 : 10;
+            ctx.fillStyle = '#82ff62';
+            ctx.beginPath();
+            ctx.ellipse(shot.x, shot.y, pulse ? 26 : 4, pulse ? 38 : 13, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            continue;
+          }
           if (shot.snowball) {
             if (shot.snowCrystal) polygon(ctx, [[shot.x, shot.y - 10], [shot.x + 7, shot.y], [shot.x, shot.y + 10], [shot.x - 7, shot.y]], shot.alienSnow ? '#96ff8e' : '#78ddff');
             else {
@@ -763,6 +775,23 @@
           ctx.fillStyle = '#ff5267';
           ctx.fillRect(enemy.x - 19, y, 38 * health, 4);
         }
+        if (enemy.ufoStun > 0 && run.ufo) {
+          ctx.save();
+          ctx.strokeStyle = '#89ff92';
+          ctx.lineWidth = 2;
+          if (enemy.ufoPull > 0) {
+            ctx.globalAlpha = .55;
+            ctx.beginPath();
+            ctx.moveTo(run.player.x, run.player.y - 15);
+            ctx.lineTo(enemy.x, enemy.y);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = .85;
+          ctx.beginPath();
+          ctx.arc(enemy.x, enemy.y, enemy.size + 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         if (enemy.frozen > 0) {
           disc(ctx, enemy.x, enemy.y, enemy.size, '#65bbff7a');
           ctx.font = 'bold 12px system-ui';
@@ -863,6 +892,31 @@
       for (const shot of run.missiles) this.missile(shot);
       if (game.laserActive()) this.beacon(game);
       const { player } = run;
+      if (run.ufo?.beamVisible || run.ufo?.plasma) {
+        const plasma = Boolean(run.ufo.plasma);
+        const beamWidth = plasma ? 50 : 28;
+        ctx.save();
+        const glow = ctx.createLinearGradient(player.x - beamWidth, 0, player.x + beamWidth, 0);
+        glow.addColorStop(0, '#72ff6200');
+        glow.addColorStop(.5, plasma ? '#d5ffafed' : '#82ff7bc0');
+        glow.addColorStop(1, '#72ff6200');
+        ctx.fillStyle = glow;
+        ctx.fillRect(player.x - beamWidth, 0, beamWidth * 2, Math.max(0, player.y - 12));
+        ctx.restore();
+      }
+      if (run.ufo?.shield > 0) {
+        ctx.save();
+        ctx.shadowColor = '#62ff79';
+        ctx.shadowBlur = 17;
+        ctx.strokeStyle = '#88ff9c';
+        ctx.fillStyle = '#49ff6029';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, 36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
       if (run.boosts.shield || run.boosts.fortress) {
         ctx.strokeStyle = '#8be8fb';
         ctx.lineWidth = 2;

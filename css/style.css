@@ -1310,3 +1310,12 @@ body.is-game-loading main.console { visibility: hidden; }
 .game-loading h1 span { color: var(--lime); }
 .game-loading p { margin: 0; color: var(--muted); }
 .game-loading progress { width: min(270px, 72vw); height: 6px; }
+
+.ufo-update-banner, .boxing-day-sale { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px;
+  padding: 6px 10px; border: 1px solid #457a54; background: #183427; color: #baffb7; border-radius: 8px; }
+.ufo-update-banner { width: fit-content; margin: 0 auto 5px; font-size: .8rem; }
+.boxing-day-sale { justify-content: space-between; margin-bottom: 10px; }
+.ufo-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.ufo-actions button { padding: 4px 8px; }
+.index-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 8px; }
+.stage canvas.ufo-targeting { cursor: crosshair; }
