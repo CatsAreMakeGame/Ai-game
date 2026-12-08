@@ -510,8 +510,19 @@
       if (!draft || busy || !canUse() || confirm.disabled) return;
       busy = true;
       const request = draft;
+      const target = recipient;
       refresh();
       try {
+        if (request.kind === 'set') {
+          const proceed = await AG.confirmAction({
+            title: 'Set inventory count?',
+            message: 'Are you sure you want to set ' + target.username + '’s ' + AG.itemName(request.item) +
+              ' count to ' + request.amount.toLocaleString() + '? This replaces their current count.',
+            action: 'Set count',
+            danger: true
+          });
+          if (!proceed || !canUse() || draft !== request || recipient !== target) return;
+        }
         if (request.kind === 'clear' || request.kind === 'everything') {
           await cloudAuth.sendOwnerGrant(recipient, request.grantId, { ...request, ownerCode: code.value });
           code.value = '';
@@ -580,12 +591,27 @@
     customLabel.append(custom, element('span', 'Enable admin controls, custom crate buying and opening'));
 
     const picker = element('select');
-    const items = Object.keys(AG.ITEMS).filter(id => id !== 'fieldChest' && AG.itemAvailable(id, game.now()));
-    for (const id of items.sort((a, b) => AG.itemName(a).localeCompare(AG.itemName(b)))) {
-      const option = element('option', AG.itemName(id));
-      option.value = id;
-      picker.append(option);
+    const itemGroups = [
+      ['Currencies', AG.CURRENCIES], ['Spaceships', AG.SHIPS], ['Upgrades', AG.UPGRADES],
+      ['Boosts', AG.BOOSTS], ['Crates & bundles', AG.CRATES], ['Items', AG.MATERIALS], ['Trails', AG.TRAILS]
+    ];
+    const grouped = new Set();
+    const now = game.now();
+    function appendOptions(label, ids) {
+      const eligible = ids.filter(id => !grouped.has(id) && id !== 'fieldChest' && AG.itemAvailable(id, now));
+      if (!eligible.length) return;
+      const options = element('optgroup');
+      options.label = label;
+      for (const id of eligible.sort((a, b) => AG.itemName(a).localeCompare(AG.itemName(b)))) {
+        const option = element('option', AG.itemName(id));
+        option.value = id;
+        options.append(option);
+        grouped.add(id);
+      }
+      picker.append(options);
     }
+    for (const [label, catalog] of itemGroups) appendOptions(label, Object.keys(catalog));
+    appendOptions('Other', Object.keys(AG.ITEMS));
     const type = element('label', 'Item');
     type.append(picker);
     const amount = element('input');
@@ -604,6 +630,8 @@
     const levelQuantity = element('label', 'Number of levels');
     levelQuantity.append(levels);
     const details = element('p', '', 'panel-note');
+    const owned = element('p', '', 'panel-note');
+    const review = element('div', '', 'owner-review');
     const actions = element('div', '', 'admin-actions');
     const inFlight = ['playing', 'intermission'].includes(game.state === 'paused' ? game.resumeState : game.state);
 
@@ -666,8 +694,11 @@
       confirm.disabled = busy || !draft || (privileged && !code.value) ||
         (resetting && confirmation.value.trim().toLowerCase() !== recipient?.username.toLowerCase());
       if (draft) confirm.textContent = draft.label;
-      details.textContent = self ? 'Pilot level ' + game.profile.bestPilotLevel + ' · Owned ' +
-        game.itemCount(picker.value).toLocaleString() : recipient ? 'Selected ' + recipient.username : 'Select a username first.';
+      details.textContent = recipient ? 'Selected ' + recipient.username +
+        (self ? ' · Pilot level ' + game.profile.bestPilotLevel : '') : 'Select a username first.';
+      owned.hidden = !self || !picker.value;
+      if (!owned.hidden) owned.textContent = 'Owned ' + game.itemCount(picker.value).toLocaleString();
+      review.hidden = !draft;
     }
     username.addEventListener('input', () => {
       status.textContent = '';
@@ -684,13 +715,31 @@
     actions.append(give, remove, set, spawn);
     const levelActions = element('div', '', 'admin-actions');
     levelActions.append(levelQuantity, down, up);
-    if (resetOnly) {
-      group.append(recipientRow, details, element('p', 'Clears saved progress, inventory, and settings. The account stays registered.', 'panel-note'),
-        clear, codeLabel, confirmationLabel, confirm, status);
-    } else {
-      group.append(recipientRow, customLabel, testingPanel, type, quantity, details, actions, levelActions, everything, codeLabel, confirm, status);
+    function section(title, ...children) {
+      const category = element('section', '', 'admin-category owner-category');
+      category.append(element('h3', title));
+      const content = element('div', '', 'admin-group');
+      content.append(...children);
+      category.append(content);
+      return category;
     }
-    body.append(group, button('Back', dismiss));
+    const recipientSection = section('Player', recipientRow, details);
+    review.append(codeLabel, confirmationLabel, confirm);
+    if (resetOnly) {
+      group.append(recipientSection, section('Reset save',
+        element('p', 'Clears saved progress, inventory, and settings. The account stays registered.', 'panel-note'), clear));
+    } else {
+      const itemFields = element('div', '', 'owner-item-fields');
+      itemFields.append(type, quantity);
+      group.append(recipientSection,
+        section('Inventory', itemFields, owned, actions),
+        section('Pilot levels', levelActions),
+        section('Owner commands', everything),
+        section('Testing options', customLabel, testingPanel));
+    }
+    const response = element('div', '', 'owner-response');
+    response.append(review, status);
+    body.append(group, response, button('Back', dismiss));
     refresh();
   }
 

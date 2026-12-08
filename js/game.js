@@ -2534,8 +2534,8 @@
         this.recordQuest('pickups');
         if (drop.type === 'gem') run.stats.gems += drop.amount;
         const boost = BOOSTS[drop.type];
-        const usesOnPickup = boost && drop.enemyDrop && !boost.pickupChance && !boost.storePickup && !boost.snowfall && !boost.coreWeapon;
-        if (drop.type !== 'fieldChest' && (!qol || !usesOnPickup)) {
+        const usesOnPickup = boost && drop.enemyDrop;
+        if (drop.type !== 'fieldChest' && !usesOnPickup) {
           const totals = run.stats.drops ??= {};
           totals[drop.type] = Math.min(Number.MAX_SAFE_INTEGER, (totals[drop.type] ?? 0) + drop.amount);
         }
@@ -2556,7 +2556,10 @@
           this.notify('upgrade', 'Chest opened');
         } else if (usesOnPickup) {
           this.discoverItem(drop.type, true);
-          for (let i = 0; i < drop.amount; i++) this.applyBoost(drop.type);
+          for (let i = 0; i < drop.amount; i++) {
+            if (!boost.coreWeapon) this.applyBoost(drop.type);
+            else if (this.canFireCoreWeapon()) this.fireCoreWeapon();
+          }
           this.notify('loot', { type: drop.type, amount: drop.amount });
           this.save();
         } else if (this.grantItem(drop.type, drop.amount, true) && drop.type === 'alienToken' && AG.alienRevampActive(this.now())) {

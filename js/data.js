@@ -76,7 +76,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 24, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-12-08-crate-reel-time-labels-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-12-08-owner-boosts-reset-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -220,7 +220,8 @@ window.AG = (() => {
       { rarity: 'godly', weight: 1.5, items: ['beacon'] }
     ] },
     boostBundle: { name: 'Boost Bundle', rarity: 'rare', glyph: '▣', bundle: [5, 16],
-      pool: ['heal', 'rapidFire', 'doubleDamage', 'shield', 'overdrive', 'nanites'], description: 'Contains 5–16 boosts across several types.' },
+      pool: ['heal', 'rapidFire', 'doubleDamage', 'shield', 'overdrive', 'nanites'],
+      bonus: { quickload: .15, salvoAmmo: .06 }, description: 'Contains 5–16 boosts, with a chance for bonus ammo caches.' },
     upgradeBundle: { name: 'Upgrade Bundle', rarity: 'epic', glyph: '▣', bundle: [2, 4],
       pool: ['booster', 'wings', 'cannon', 'rocket', 'nova', 'rail', 'fusion', 'carbon'], description: 'Contains 2–4 upgrades across several types.' }
   };
@@ -277,6 +278,29 @@ window.AG = (() => {
     timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit'
   });
   const updateGiftDay = now => giftCalendar.format(now);
+  let resetDay = '';
+  let nextResetAt = 0;
+  function nextDailyReset(now) {
+    const day = updateGiftDay(now);
+    if (day === resetDay) return nextResetAt;
+    // Find the first minute of the next calendar day, including 23- and 25-hour days.
+    const minute = 60000;
+    let low = Math.floor(now / minute);
+    let high = low + 27 * 60;
+    while (high - low > 1) {
+      const mid = Math.floor((low + high) / 2);
+      if (updateGiftDay(mid * minute) === day) low = mid;
+      else high = mid;
+    }
+    resetDay = day;
+    nextResetAt = high * minute;
+    return nextResetAt;
+  }
+  function timeRemaining(milliseconds) {
+    const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+    const hours = Math.floor(seconds / 3600);
+    return (hours ? hours + 'h ' : '') + Math.floor(seconds / 60) % 60 + 'm ' + seconds % 60 + 's';
+  }
   const VIP_VOUCHER_CLAIM_ENABLED = false;
   const VIP_VOUCHER_LEVEL = 15;
   const VIP_GEM_DISCOUNT = .5;
@@ -579,6 +603,6 @@ window.AG = (() => {
   }
 
   return { get ALIEN_PASS_START() { return releaseAt('battlePass'); }, releaseSchedule, releaseAt, alienPassActive,
-    qolActive, alienRevampActive, combatLive, rewardsLive, economyLive, hangarLive, siegeLive, hullText, REPAIR_DROP_MULTIPLIER, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, ALIEN_EGG_DROP_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, enemyCrateDealActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, CRATE_BUY_AMOUNTS, VIP_VOUCHER_CLAIM_ENABLED, VIP_VOUCHER_LEVEL, VIP_GEM_DISCOUNT, SUPERNOVA_SHOP_LISTED, SHOP_ACCESS, gemBasePrice, creditShipPrice, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
+    qolActive, alienRevampActive, combatLive, rewardsLive, economyLive, hangarLive, siegeLive, hullText, REPAIR_DROP_MULTIPLIER, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, ALIEN_EGG_DROP_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, enemyCrateDealActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, nextDailyReset, timeRemaining, CURRENCIES, CRATE_BUY_AMOUNTS, VIP_VOUCHER_CLAIM_ENABLED, VIP_VOUCHER_LEVEL, VIP_GEM_DISCOUNT, SUPERNOVA_SHOP_LISTED, SHOP_ACCESS, gemBasePrice, creditShipPrice, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
     BOOSTS, UPGRADES, SUPPLIES, clamp, difficultyFor, siegeDifficulty, xpForLevel, readProfile };
 })();

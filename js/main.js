@@ -77,7 +77,6 @@
       if (!timerEl || !Number.isFinite(reopenMs)) return;
       const opensAt = new Date(reopenMs);
       timerEl.dateTime = opensAt.toISOString();
-      timerEl.title = 'Opens ' + changelogTime.format(opensAt) + ' AEDT';
       const left = Math.max(0, Math.ceil((reopenMs - Date.now()) / 1000));
       const text = left <= 0
         ? 'Opening soon'
@@ -371,11 +370,21 @@
     const retirement = game.now() >= AG.SNOW_START;
     const available = game.canClaimQuestSupernova();
     const key = [daily.day, unlocked, completed, daily.claimed.join(','), JSON.stringify(daily.progress), retirement, available, game.itemCount('energyCore'), game.profile.questSupernovaTime].join('|');
-    if (key === questPanelSignature) { rotateQuestCrateIcon(drawer); return; }
+    const now = game.now();
+    const resetText = 'Resets in ' + AG.timeRemaining(AG.nextDailyReset(now) - now);
+    if (key === questPanelSignature) {
+      const reset = drawer.querySelector('[data-quest-reset]');
+      if (reset && reset.textContent !== resetText) reset.textContent = resetText;
+      rotateQuestCrateIcon(drawer);
+      return;
+    }
     questPanelSignature = key;
     const scroll = drawer.scrollTop;
     const close = button('Close', () => drawer.close());
-    drawer.replaceChildren(element('h2', 'Quests'), close, element('p', completed + '/30 completed · ' + unlocked + ' unlocked', 'panel-note'));
+    const reset = element('p', resetText, 'panel-note');
+    reset.dataset.questReset = '';
+    drawer.replaceChildren(element('h2', 'Quests'), close,
+      element('p', completed + '/30 completed · ' + unlocked + ' unlocked', 'panel-note'), reset);
     const claimAll = button('Claim All', () => { if (game.claimAllQuests()) renderQuestPanel(); }, { primary: true, disabled: completed <= daily.claimed.filter(id => id <= completed).length });
     const actions = element('div', '', 'quest-actions');
     const viewReward = button('View reward', () => {
@@ -477,7 +486,6 @@
       if (eventLocked) {
         const opensAt = new Date(AG.ALIEN_PASS_START);
         passCountdown.dateTime = opensAt.toISOString();
-        passCountdown.title = 'Opens ' + changelogTime.format(opensAt) + ' Australian Eastern time';
         const left = Math.max(0, Math.ceil((AG.ALIEN_PASS_START - wallTime) / 1000));
         const units = [Math.floor(left / 3600) + 'h', Math.floor(left / 60) % 60 + 'm', left % 60 + 's'];
         setText(passCountdown, 'Opens in ' + units.slice(left >= 3600 ? 0 : 1).join(' '));
@@ -1710,7 +1718,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 123 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 124 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {

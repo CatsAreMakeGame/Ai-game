@@ -6,11 +6,11 @@
   const ADMIN_PRESET_SHIPS = ['supernova', 'singularity', 'snowman'];
   const EVENT_END = Date.parse('2026-12-01T00:00:00+11:00');
   const MATERIALS = {
-    alienToken: { name: 'Alien Token', rarity: 'godly', glyph: '◈', description: 'Redeem one of each eligible Star Gem shop option free per Australian Eastern calendar day for 72 hours. Skips daily gift timers and bypasses each eligible shop cooldown once per day. Supernova retirement still applies.' },
+    alienToken: { name: 'Alien Token', rarity: 'godly', glyph: '◈', description: 'Redeem one of each eligible Star Gem shop option free per daily reset for 72 hours. Skips daily gift timers and bypasses each eligible shop cooldown once per day. Supernova retirement still applies.' },
     energyCore: { name: 'Energy Core', rarity: 'mythical', glyph: '◉', description: 'Redeem it for Supernova in Quests, or use it to fill your energy and regenerate 6 hull per second for 15 seconds.' },
     alienCore: { name: 'Alien Energy Core', rarity: 'mythical', icon: 'icons/game-icons/items/alien_energy_core.svg', glyph: '◆', description: 'A 50% reward on every Alien Siege Defense victory. Quest 15 consumes one each time you complete the Alien Battle Pass.' },
     alienPermit: { name: 'Alien Crafter', rarity: 'exclusive', icon: 'icons/game-icons/items/xeno_crafter_permit.svg', glyph: '◆', description: 'Use once to permanently unlock Alien Recipes in the Crafter.' },
-    vipPassVoucher: { name: 'VIP Pass Voucher', rarity: 'exclusive', icon: 'icons/game-icons/vector-icons/ui/vip-shopper.png', glyph: '◆', description: 'Redeem to unlock Premium Shop access, or VIP Shopper if you already have Premium Shop access.' + (AG.VIP_VOUCHER_CLAIM_ENABLED ? ' Earn one from your Pilot Profile at level ' + AG.VIP_VOUCHER_LEVEL + '.' : '') },
+    vipPassVoucher: { name: 'VIP Pass Voucher', rarity: 'exclusive', icon: 'icons/game-icons/items/vip_pass_voucher.svg', glyph: '◆', description: 'Redeem to unlock Premium Shop access, or VIP Shopper if you already have Premium Shop access.' + (AG.VIP_VOUCHER_CLAIM_ENABLED ? ' Earn one from your Pilot Profile at level ' + AG.VIP_VOUCHER_LEVEL + '.' : '') },
     snowball: { name: 'Snowball', rarity: 'common', icon: 'icons/game-icons/items/snowball.svg', glyph: '❄', description: 'Crafted from nine Snowflakes. Spend it to build the giant Christmas snowman.' },
     snowflake: { name: 'Snowflake', rarity: 'common', glyph: '❄', description: 'Craft a Snow Crystal with four Snowflakes and a Snowball, or use a Snowflake in flight for a 10% combat stat boost for 8 seconds. Energy is unaffected.' },
     slime: { name: 'Slime', rarity: 'common', glyph: '●', description: 'Dropped by green Grunts. Used to craft a Slime Cannon.' },
@@ -241,6 +241,10 @@
           });
         }
       }
+    }
+    for (const [id, chance] of Object.entries(spec.bonus ?? {})) {
+      const amount = binomial(count, chance, random);
+      if (amount) rewards[id] = (rewards[id] ?? 0) + amount;
     }
     return rewards;
   }

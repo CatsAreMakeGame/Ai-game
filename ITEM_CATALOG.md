@@ -77,7 +77,7 @@ Twin Cannon adds a 1.1× shot interval multiplier and Triple Cannon adds a 1.2×
 | Fortress Shield | legendary | 20 s | Absorbs up to 260 damage for 20 seconds (0.55s i-frames on full absorb). 5-second reactivation cooldown. | — |
 | Nanite Repair | epic | Instant | Restores up to 90 hull. | — |
 
-Fortress Shield is stocked by Alien Battle Pass quests 8 and 12, and by quest 14 from the Alien Event Revamp and can appear in Jolly Gift Bag bonus rolls. It can also roll as a regular-enemy boost pickup that activates immediately. Admin testing can grant stocked copies. Quickload Cache and Salvo Cache enemy drops store into Inventory for crafting or manual activation. Intermission Supplies sell Hull repair for 60 Credits and Rapid Fire+ for 150 Credits.
+Fortress Shield is stocked by Alien Battle Pass quests 8 and 12, and by quest 14 from the Alien Event Revamp and can appear in Jolly Gift Bag bonus rolls. It can also roll as a regular-enemy boost pickup that activates immediately. Admin testing can grant stocked copies. Quickload Cache and Salvo Cache activate immediately when dropped by enemies. Inventory copies for crafting or manual activation can come from Boost Bundles or Jolly Gift Bags. Intermission Supplies sell Hull repair for 60 Credits and Rapid Fire+ for 150 Credits.
 
 **Energy Overdrive** is a temporary flight effect. It starts when eligible ships reach full energy (disabled on Alien ships, Singularity during Barrage, Santa with active Sleigh Ride, and ships with Lightning Beacon). Energy drains at five percentage points per second and stops cleanly when 25% capacity remains. Reapplying the same timed boost extends its remaining duration without multiplying its effects. Different boosts can combine. Regular flight boosts and Energy Overdrive have separate icons.
 
@@ -107,7 +107,7 @@ Rates are for a single opening. Within each tier, the named results are equally 
 
 | Bundle | Rarity | Items per opening | Pool |
 | --- | --- | --- | --- |
-| Boost Bundle | rare | 5–16 | Hull repair, Rapid fire, Double damage, Shield, Overdrive, Nanite Repair |
+| Boost Bundle | rare | 5–16 plus bonuses | Hull repair, Rapid fire, Double damage, Shield, Overdrive, Nanite Repair. Separate bonus rolls can give one Quickload Cache (15%) or one Salvo Cache (6%), or both. |
 | Upgrade Bundle | epic | 2–4 | Auxiliary Booster, Swift Wings, Pulse Cannon, Blast Missile, Nova Emitter, Rail Lance, Fusion Drive, Carbon Wing |
 
 A Legendary-or-higher upgrade that appears in both the Upgrade Crate and Upgrade Bundle rolls once per bundle at one-third of its crate odds. Nova Emitter has one-third of its 3.5% Upgrade Crate chance in Upgrade Bundles. Bundle size is uniform in the listed range. Each bundle cycles through distinct rewards from its pool before allowing repeats. When opening crates individually, the spinning reveal reel guarantees 3–4 appearances of the crate’s top rarity during the spin and gives non-top wins a 15% chance of landing immediately beside an item of the crate’s highest rarity. When the adjacent roll misses, an additional tease can appear two slots away. The reel leaves the underlying reward odds unchanged. The Spaceship Crate's one-time launch offer ended at midnight AEDT on 29 November 2026. The 25% Enemy Crate promotion on packs of 1, 4 and 10 ends at midnight AEDT on 1 December 2026.
@@ -231,7 +231,7 @@ Credits are 500 times the recipe’s Star Gem cost.
 - **Boost Overdrive:** Immediately refills each expired supported boost from its own stocked reserves, including between waves.
 - **Alien Ship recipe:** Uses a Godly recipe outline. The crafted ship retains its original spaceship’s rarity.
 
-- **Enemy boost drops:** Standard combat boost drops activate on pickup for the current round (1.8% regular enemy rate, 14% boss rate). Consumables that require manual activation or targeting (`Quickload Cache`, `Salvo Cache`, `Gingerbread`, `Candy Cane`, `Snow Crystal`, `Golden Trident`) store in Inventory.
+- **Enemy boost drops:** Standard combat boost drops activate on pickup for the current round (1.8% regular enemy rate, 14% boss rate). All boost pickups dropped by enemies activate immediately, including Quickload Cache, Salvo Cache, Gingerbread and Candy Cane. Energy Cores and other separate items still enter Inventory. Boosts from crates, crafting and non-enemy sources can still be stored.
 - **Milestone payouts:** Multiply each milestone reward by the share of deployed enemies that did not escape and round down. Run finish rewards are calculated independently. From the Quality of Life Update, wave 10 adds one random upgrade and wave 20 adds two copies of one random upgrade, before the escaped-enemy adjustment. The pool is Swift Wings, Pulse Cannon and Blast Missile.
 - **Boost Overdrive shield exception:** Ignores the reactivation cooldown for depleted shields. Other Auto Boost variants respect it.
 

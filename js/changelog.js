@@ -85,7 +85,7 @@ window.AG.CHANGELOG = [
   ],
   [
     "2026-11-28T00:28:07Z",
-    "Move Asteroid Update launch to 12:15 AEDT",
+    "Reschedule the Asteroid Update launch",
     "https://github.com/CatsAreMakeGame/Ai-game/commit/35cc30448889dead1b5a2c70305654a6bd743bda"
   ],
   [
@@ -110,12 +110,12 @@ window.AG.CHANGELOG = [
   ],
   [
     "2026-11-27T17:10:20Z",
-    "Launch Asteroid Update at 11:30 Australian Eastern time",
+    "Launch Asteroid Update",
     "https://github.com/CatsAreMakeGame/Ai-game/commit/629df02bcd392435a14a432b1d231d1e6680d94c"
   ],
   [
     "2026-11-27T17:08:13Z",
-    "Move Asteroid Update launch to 11:30 AEST and add a one-time crate offer",
+    "Reschedule the Asteroid Update and add a one-time crate offer",
     "https://github.com/CatsAreMakeGame/Ai-game/commit/baa51642ff06f4b3e9759f20cad5307852169016"
   ],
   [

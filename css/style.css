@@ -1262,3 +1262,13 @@ body.is-site-locked main.console {
 .admin-category > h3 { margin: 0; color: #d6fa81; }
 .admin-category .admin-group + .admin-group { margin-top: 0; padding-top: 12px; border-top: 1px solid #2b5059; }
 .admin-category .admin-group > h4 { margin: 0 0 6px; font-size: 1rem; }
+
+.owner-item-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.owner-item-fields > :first-child { flex: 1 1 220px; min-width: 0; }
+.owner-item-fields select { width: 100%; }
+.owner-item-fields input { width: 9ch; }
+.owner-category .admin-actions { margin-top: 8px; }
+.owner-review { padding: 10px; background: #11292e; border: 1px solid #2b5059; border-radius: 10px; }
+.owner-review label { display: block; margin-bottom: 8px; }
+.owner-response { position: sticky; bottom: 0; z-index: 1; background: var(--panel, #102129); }
+.owner-response .admin-status:empty { display: none; }

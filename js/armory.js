@@ -813,9 +813,11 @@
   function renderUpdateGifts(game, state, element, button, refresh) {
     const section = element('section', '', 'update-gifts');
     section.setAttribute('aria-label', 'Free update gifts');
-    section.append(element('h3', 'Daily free gifts'), element('p', 'Resets at midnight Australian Eastern time.', 'panel-note'));
-    const steps = element('ol', '', 'gift-steps');
     const { day, claimed, nextAt } = game.updateGiftProgress();
+    const resetAt = AG.nextDailyReset(game.now());
+    const reset = element('p', 'Resets in ' + AG.timeRemaining(resetAt - game.now()), 'panel-note');
+    section.append(element('h3', 'Daily free gifts'), reset);
+    const steps = element('ol', '', 'gift-steps');
     AG.UPDATE_GIFTS.forEach(({ rewards }, index) => {
       const step = element('li', '', 'gift-step');
       if (index === claimed) step.classList.add('gift-current');
@@ -852,6 +854,7 @@
     const dayTimer = setInterval(() => {
       if (!section.isConnected) clearInterval(dayTimer);
       else if (AG.updateGiftDay(game.now()) !== day) { clearInterval(dayTimer); refresh(); }
+      else reset.textContent = 'Resets in ' + AG.timeRemaining(resetAt - game.now());
     }, 1000);
     return section;
   }
@@ -869,7 +872,7 @@
     const header = element('header', '', 'shop-access-head');
     const title = element('h3', name);
     const badge = element('img');
-    badge.src = 'icons/game-icons/vector-icons/' + (vip ? 'ui/vip-shopper.png' : MENU_ICONS.shop);
+    badge.src = vip ? 'icons/game-icons/items/vip_pass_voucher.svg' : 'icons/game-icons/vector-icons/' + MENU_ICONS.shop;
     badge.alt = '';
     const decor = element('span', '', 'shop-access-decor');
     for (const icon of vip ? ['vip-crown', 'shop-gift'] : ['gold-star', 'shop-gift']) {
@@ -1158,8 +1161,20 @@
       }
       if (AG.economyLive(game.now())) body.append(shopAccessCard(game, 'vipShopAccess', element, button, refresh));
       if (AG.alienTokenActive(game.now()) && profile.alienTokenUntil > game.now()) {
-        const expires = new Date(profile.alienTokenUntil).toLocaleString('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
-        body.append(element('p', 'Alien Token active until ' + expires + '. Free options reset at midnight Australian Eastern time.', 'panel-note'));
+        const tokenStatus = element('p', '', 'panel-note');
+        const resetAt = AG.nextDailyReset(game.now());
+        function updateTokenStatus() {
+          const now = game.now();
+          tokenStatus.textContent = 'Alien Token expires in ' + AG.timeRemaining(profile.alienTokenUntil - now) +
+            ' · Free options reset in ' + AG.timeRemaining(resetAt - now) + '.';
+        }
+        updateTokenStatus();
+        body.append(tokenStatus);
+        const timer = setInterval(() => {
+          if (!tokenStatus.isConnected) clearInterval(timer);
+          else if (game.now() >= Math.min(resetAt, profile.alienTokenUntil)) { clearInterval(timer); refresh(); }
+          else updateTokenStatus();
+        }, 1000);
       }
       const options = element('div', '', 'inventory-tabs');
       for (const [id, name] of [['flagship', 'Deals'], ['crates', 'Crates']]) {
