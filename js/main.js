@@ -151,7 +151,7 @@
   let accountError = '';
   let accountBusy = false;
   let pendingRemoteSync = false;
-  const armory = { inventoryTab: 'ships', shopTab: 'flagship', result: '', part: '', ship: '', ingredient: '', grid: Array(9).fill('') };
+  const armory = { inventoryTab: 'ships', shopTab: 'flagship', result: '', part: '', ship: '', grid: Array(9).fill(null) };
   const armoryPanels = ['hangar', 'shop', 'inventory', 'outfit', 'craft', 'recipes', 'merchant', 'shipPicker', 'autoBoost'];
   const panelHistory = [];
   let mindAim = false;
@@ -159,7 +159,7 @@
   let abandonedRewards = [];
   let alienEventTab = 'pass';
   let indexShip = '';
-  const eventArmory = { inventoryTab: 'items', alienEventView: true, grid: Array(9).fill('') };
+  const eventArmory = { inventoryTab: 'items', alienEventView: true, grid: Array(9).fill(null) };
   let rewardTab = 'milestone';
   let modeForRewards = '';
   let modeScroll = 0;
@@ -809,7 +809,12 @@
       drawPanel();
       return;
     }
-    if (kind === 'craft') { armory.grid.fill(''); armory.craftBatch = 1; armory.missing = []; armory.ingredient = ''; armory.ingredientScroll = 0; }
+    if (kind === 'craft') {
+      armory.grid.fill(null);
+      armory.missing = [];
+      armory.heldStack = null;
+      armory.ingredientScroll = 0;
+    }
     if ((armoryPanels.includes(kind) || kind === 'account' || kind === 'owner' || kind === 'ownerReset' || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
       const parent = panelHistory.pop();
       resetPanelDraft();

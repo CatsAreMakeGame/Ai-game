@@ -399,259 +399,378 @@
     animation.addEventListener('finish', showReward, { once: true });
   }
 
+  const craftStackLimit = id => SHIPS[id] ? 1 : 64;
+  const makeCraftStack = (id, count) => count > 0 ? { id, count } : null;
+
   function renderCraft({ game, state, element, button, body, refresh }) {
     const scope = state.alienEventView ? 'alien' : 'normal';
-    const split = AG.alienRevampActive(game.now());
-    const available = id => AG.itemAvailable(id, game.now()) ? game.itemCount(id) : 0;
-    const recipesAvailable = Object.entries(AG.RECIPES).filter(([, spec]) => AG.craftRecipeAvailable(spec, game, scope));
-    const parts = new Set(recipesAvailable.flatMap(([, recipe]) => recipe.pattern ?? recipe.ingredients));
-    const donors = split && scope === 'normal' ? [] : game.profile.unlocked;
-    const choices = [...new Set([...donors, ...parts])].filter(id =>
-      ITEMS[id] && (available(id) || state.ingredient === id) &&
+    const stock = id => AG.itemAvailable(id, game.now()) ? game.itemCount(id) : 0;
+    const recipes = Object.entries(AG.RECIPES).filter(([, spec]) => AG.craftRecipeAvailable(spec, game, scope));
+    const parts = recipes.flatMap(([, recipe]) => recipe.pattern ?? recipe.ingredients);
+    const donors = AG.alienRevampActive(game.now()) && scope === 'normal' ? [] : game.profile.unlocked;
+    const products = recipes.map(([key, recipe]) => recipe.output ?? ({ mind: 'alienMind', serum: 'alienSerum' })[key]);
+    const catalog = [...new Set([...donors, ...parts, ...products])].filter(id => ITEMS[id] &&
       (!SHIPS[id] || SHIPS[id].alien || AG.canAlienateShip(SHIPS[id])));
-    if (split && state.craftScope !== scope) {
-      state.grid = state.grid.map(id => choices.includes(id) ? id : '');
-      state.missing = [];
-      state.ingredient = '';
+    if (state.craftScope !== scope) {
       state.craftScope = scope;
-      state.craftBatch = 1;
+      state.grid.fill(null);
+      state.heldStack = null;
+      state.missing = [];
     }
-    const category = state.ingredientTab ?? (choices.some(id => SHIPS[id]) ? 'ships' : choices.some(id => UPGRADES[id]) ? 'upgrades' : 'items');
-    const categoryFor = id => SHIPS[id] ? 'ships' : UPGRADES[id] ? 'upgrades' : 'items';
-    const grid = element('div', '', 'craft-grid');
-    const ingredients = element('div', '', 'ingredient-bank');
     const missing = state.missing ??= [];
-    ingredients.addEventListener('scroll', () => { state.ingredientScroll = ingredients.scrollTop; });
+    const reserved = {};
+    function reconcile(stack) {
+      if (!stack?.id || !ITEMS[stack.id]) return null;
+      const { id } = stack;
+      const count = Math.min(stack.count, craftStackLimit(id), stock(id) - (reserved[id] ?? 0));
+      if (count > 0) reserved[id] = (reserved[id] ?? 0) + count;
+      return makeCraftStack(id, count);
+    }
+    state.grid = state.grid.map(reconcile);
+    state.heldStack = reconcile(state.heldStack);
+    const categoryFor = id => SHIPS[id] ? 'ships' : UPGRADES[id] ? 'upgrades' : 'items';
+    const bankIds = [...new Set([...catalog, state.heldStack?.id, ...state.grid.map(stack => stack?.id)])]
+      .filter(id => id && stock(id) > 0);
+    const category = state.ingredientTab ?? categoryFor(bankIds[0]);
     const layout = element('div', '', 'craft-layout');
+    const table = element('div', '', 'craft-table');
+    const grid = element('div', '', 'craft-grid');
+    grid.setAttribute('aria-label', 'Crafting grid');
+    const bank = element('div', '', 'craft-bank');
+    const ingredients = element('div', '', 'ingredient-bank');
     const cursor = element('span', '', 'craft-cursor');
     cursor.setAttribute('aria-hidden', 'true');
+    ingredients.addEventListener('scroll', () => { state.ingredientScroll = ingredients.scrollTop; });
     const listeners = new AbortController();
     state.stopCraftPointer = () => listeners.abort();
     let gesture;
 
-    function showCursor(id, point) {
-      if (cursor.dataset.ingredient !== id) {
-        cursor.dataset.ingredient = id;
-        cursor.replaceChildren(...(id ? [graphic(id, false)] : []));
+    function drawStack(node, stack, hover = true) {
+      node.replaceChildren();
+      if (stack) node.append(graphic(stack.id, hover), element('span', stack.count.toLocaleString(), 'craft-count'));
+    }
+
+    function showCursor(stack, point) {
+      const key = stack ? stack.id + ':' + stack.count : '';
+      if (cursor.dataset.stack !== key) {
+        cursor.dataset.stack = key;
+        drawStack(cursor, stack, false);
       }
-      cursor.hidden = !id || !point;
+      cursor.hidden = !stack || !point;
       if (!cursor.hidden) {
         cursor.style.left = point.x + 'px';
         cursor.style.top = point.y + 'px';
       }
     }
 
-    function drawSlot(tile, index, id, preview = false) {
-      const wanted = missing[index];
-      tile.replaceChildren();
-      tile.classList.toggle('craft-preview', preview);
-      tile.classList.toggle('missing-ingredient', !id && Boolean(wanted));
-      if (id && ITEMS[id]) tile.append(graphic(id, !preview));
-      else if (wanted) tile.append(graphic(wanted === 'alienShip' || wanted === 'donor' ? game.profile.ship : wanted));
-      tile.setAttribute('aria-label', 'Slot ' + (index + 1) + ' · ' +
-        (id ? AG.itemName(id) : wanted ? 'Missing ' + (wanted === 'alienShip' ? 'an Alien spaceship' : wanted === 'donor' ? 'an eligible spaceship' : AG.itemName(wanted)) : 'empty'));
+    const remaining = id => Math.max(0, stock(id) -
+      state.grid.reduce((total, stack) => total + (stack?.id === id ? stack.count : 0), 0) -
+      (state.heldStack?.id === id ? state.heldStack.count : 0));
+
+    function takeFromBank(id, split) {
+      if (state.heldStack?.id === id) {
+        state.heldStack = null;
+      } else {
+        const count = Math.min(remaining(id), craftStackLimit(id));
+        if (!count) return;
+        state.heldStack = makeCraftStack(id, split ? Math.ceil(count / 2) : count);
+      }
+      state.ingredientTab = categoryFor(id);
+      refresh();
     }
 
-    function place(index, id) {
-      const occupied = state.grid.filter((ingredient, position) => ingredient === id && position !== index).length;
-      if (id && (!choices.includes(id) || occupied >= available(id))) return;
-      state.grid[index] = id;
-      state.craftBatch = 1;
+    function clickSlot(index, split) {
+      const slot = state.grid[index];
+      const hand = state.heldStack;
+      if (!hand) {
+        if (!slot) return;
+        const taken = split ? Math.ceil(slot.count / 2) : slot.count;
+        state.heldStack = makeCraftStack(slot.id, taken);
+        state.grid[index] = makeCraftStack(slot.id, slot.count - taken);
+      } else if (!slot || slot.id === hand.id) {
+        const count = slot?.count ?? 0;
+        const moved = Math.min(split ? 1 : hand.count, craftStackLimit(hand.id) - count);
+        if (!moved) return;
+        state.grid[index] = makeCraftStack(hand.id, count + moved);
+        state.heldStack = makeCraftStack(hand.id, hand.count - moved);
+      } else if (!split) {
+        state.grid[index] = hand;
+        state.heldStack = slot;
+      } else return;
       delete missing[index];
       refresh();
     }
 
-    function startGesture(event, id, click) {
+    function drawSlot(index, stack, preview = false) {
+      const tile = grid.children[index];
+      const wanted = missing[index];
+      tile.classList.toggle('craft-preview', preview);
+      tile.classList.toggle('missing-ingredient', !stack && Boolean(wanted));
+      drawStack(tile, stack, !preview);
+      if (!stack && wanted) tile.append(graphic(['alienShip', 'donor'].includes(wanted) ? game.profile.ship : wanted));
+      const name = stack ? stack.count + ' × ' + AG.itemName(stack.id) : wanted ? 'Missing ' +
+        (wanted === 'alienShip' ? 'an Alien spaceship' : wanted === 'donor' ? 'an eligible spaceship' : AG.itemName(wanted)) : 'empty';
+      tile.setAttribute('aria-label', 'Slot ' + (index + 1) + ' · ' + name);
+    }
+
+    function readRecipe(slots) {
+      const ids = slots.map(stack => stack?.id ?? '');
+      const key = game.recipe(ids, scope);
+      const spec = AG.RECIPES[key];
+      const cost = AG.recipeCost(key);
+      const donor = key === 'control' ? game.controlRecipeShip(ids) : ids[4];
+      const output = spec?.output ?? ({ mind: 'alienMind', serum: 'alienSerum' })[key] ?? donor;
+      const limit = key ? Math.min(...slots.filter(Boolean).map(stack => stack.count),
+        cost.credits ? Math.floor(game.credits / cost.credits) : Infinity,
+        cost.gems ? Math.floor(game.profile.gems / cost.gems) : Infinity) : 0;
+      return { ids, key, output, limit };
+    }
+
+    function craft(quick) {
+      const { ids, key, output, limit } = readRecipe(state.grid);
+      if (!limit) return;
+      const hand = state.heldStack;
+      if (!quick && hand && (key === 'ship' || hand.id !== output || hand.count >= craftStackLimit(output))) {
+        state.result = 'Put down the held stack to take the crafting result.';
+        refresh();
+        return;
+      }
+      const amount = quick ? limit : 1;
+      let made = 0;
+      let id;
+      if (key === 'snowball' && amount > 1) {
+        if (game.craftSnowballs(amount)) { id = 'snowball'; made = amount; }
+      } else {
+        while (made < amount) {
+          const crafted = game.craft(ids, scope);
+          if (!crafted) break;
+          id = crafted;
+          made++;
+        }
+      }
+      if (!made) return;
+      state.grid = state.grid.map(stack => stack && makeCraftStack(stack.id, stack.count - made));
+      if (!quick) state.heldStack = makeCraftStack(id, (hand?.count ?? 0) + 1);
+      state.result = made.toLocaleString() + ' × ' + AG.itemName(id) + (key === 'control' ? ' upgraded with Mind Control.' : ' crafted.');
+      refresh();
+    }
+
+    const output = button('', event => craft(event.shiftKey));
+    output.classList.add('craft-output-slot');
+    const outputNote = element('span', '', 'craft-output-note');
+
+    function drawOutput(slots) {
+      const recipe = readRecipe(slots);
+      const { key, output: id, limit } = recipe;
+      const name = key === 'ship' ? 'Alien ' + AG.itemName(id) :
+        key === 'control' ? AG.itemName(id) + ' with Mind Control' : key ? AG.itemName(id) : '';
+      drawStack(output, key ? { id, count: 1 } : null);
+      output.setAttribute('aria-label', key ? 'Craft ' + name : 'Crafting output empty');
+      output.disabled = !limit;
+      outputNote.textContent = key ? name + ' · ' + recipeCostLabel(key) +
+        (limit > 1 ? ' · ' + limit + ' available' : '') : 'Output';
+      layout.toggleAttribute('data-match', Boolean(key));
+      if (key) layout.closest('.panel')?.style.setProperty('--craft-aura', RARITIES[recipeRarity(key, id)]);
+    }
+
+    function startGesture(event, source, click) {
       if (event.pointerType !== 'mouse' || event.button !== 0 || gesture) return;
       const point = { x: event.clientX, y: event.clientY };
       state.craftPointer = point;
-      gesture = { pointer: event.pointerId, source: event.currentTarget, id, click, point,
-        dragging: false, visited: new Set(), placed: new Set() };
+      gesture = { pointer: event.pointerId, target: event.currentTarget, source, click, point, visited: new Set() };
       layout.setPointerCapture(event.pointerId);
     }
 
-    function previewSlot(x, y) {
-      const tile = document.elementFromPoint(x, y)?.closest('[data-craft-slot]');
-      if (!tile || tile.parentElement !== grid) return;
-      const index = Number(tile.dataset.craftSlot);
-      const current = state.grid[index];
-      if ((current && current !== gesture.id) || gesture.visited.has(index)) return;
-      gesture.visited.add(index);
-      const used = state.grid.filter(id => id === gesture.id).length + gesture.placed.size;
-      if (!current && used < available(gesture.id)) {
-        gesture.placed.add(index);
-        drawSlot(tile, index, gesture.id, true);
-      }
-    }
-
-    function moveGesture(event) {
-      if (gesture?.pointer !== event.pointerId || !gesture.id) return;
+    function dragSlots(event) {
+      if (gesture?.pointer !== event.pointerId) return;
       const from = gesture.point;
       const dx = event.clientX - from.x;
       const dy = event.clientY - from.y;
       const distance = Math.hypot(dx, dy);
-      if (!gesture.dragging && distance < 5) return;
-      gesture.dragging = true;
+      if (!gesture.draft && distance < 5) return;
+      if (!gesture.draft) {
+        gesture.draft = state.grid.slice();
+        gesture.hand = state.heldStack;
+        const { bankId, slotIndex } = gesture.source;
+        if (!gesture.hand && bankId) gesture.hand = makeCraftStack(bankId, Math.min(remaining(bankId), craftStackLimit(bankId)));
+        if (!gesture.hand && slotIndex !== undefined) {
+          gesture.hand = gesture.draft[slotIndex];
+          gesture.draft[slotIndex] = null;
+        }
+      }
+      if (!gesture.hand) return;
       hideTooltip();
+      const { hand, draft, visited } = gesture;
+      const previousCount = visited.size;
       const steps = Math.max(1, Math.ceil(distance / 10));
-      for (let step = 0; step <= steps; step++) previewSlot(from.x + dx * step / steps, from.y + dy * step / steps);
+      for (let step = 0; step <= steps; step++) {
+        const tile = document.elementFromPoint(from.x + dx * step / steps, from.y + dy * step / steps)?.closest('[data-craft-slot]');
+        if (tile?.parentElement !== grid) continue;
+        const index = Number(tile.dataset.craftSlot);
+        const stack = draft[index];
+        if ((!stack || stack.id === hand.id) && (stack?.count ?? 0) < craftStackLimit(hand.id)) visited.add(index);
+      }
       gesture.point = { x: event.clientX, y: event.clientY };
+      if (gesture.preview && visited.size === previousCount) return;
+      const perSlot = Math.max(1, Math.floor(hand.count / Math.max(1, visited.size)));
+      const preview = draft.slice();
+      let left = hand.count;
+      for (const index of visited) {
+        const count = preview[index]?.count ?? 0;
+        const moved = Math.min(left, perSlot, craftStackLimit(hand.id) - count);
+        preview[index] = makeCraftStack(hand.id, count + moved);
+        left -= moved;
+      }
+      gesture.preview = preview;
+      gesture.left = makeCraftStack(hand.id, left);
+      preview.forEach((stack, index) => drawSlot(index, stack, stack !== state.grid[index]));
+      drawOutput(preview);
     }
 
-    function finishGesture(event, cancelled = false) {
+    function finishGesture(event, cancel = false) {
       if (gesture?.pointer !== event.pointerId) return;
-      const { pointer, source, id, click, dragging, visited, placed } = gesture;
+      const { pointer, target, click, draft, preview, left, visited } = gesture;
       gesture = undefined;
       if (layout.hasPointerCapture(pointer)) layout.releasePointerCapture(pointer);
-      if (cancelled) {
-        for (const index of placed) drawSlot(grid.children[index], index, state.grid[index]);
-      } else if (!dragging) {
-        if (source.contains(document.elementFromPoint(event.clientX, event.clientY))) click();
-      } else if (placed.size) {
-        for (const index of placed) {
-          state.grid[index] = id;
-          delete missing[index];
-        }
-        state.craftBatch = id === 'snowflake' && visited.size === state.grid.length &&
-          state.grid.every(part => part === id) ? Math.floor(available(id) / state.grid.length) : 1;
+      if (cancel || (draft && !visited.size)) {
+        state.grid.forEach((stack, index) => drawSlot(index, stack));
+        drawOutput(state.grid);
+      } else if (!draft) {
+        if (target.contains(document.elementFromPoint(event.clientX, event.clientY))) click();
+      } else if (preview && visited.size) {
+        for (const index of visited) delete missing[index];
+        state.grid = preview;
+        state.heldStack = left;
         refresh();
       }
-      showCursor(state.ingredient, state.craftPointer);
+      showCursor(state.heldStack, state.craftPointer);
     }
 
     layout.addEventListener('dragstart', event => event.preventDefault());
     layout.addEventListener('pointermove', event => {
       if (!(event.buttons & 1)) finishGesture(event);
-      else moveGesture(event);
+      else dragSlots(event);
     });
     layout.addEventListener('pointerup', event => {
       if (event.button !== 0) return;
       state.craftPointer = { x: event.clientX, y: event.clientY };
-      moveGesture(event);
+      dragSlots(event);
       finishGesture(event);
     });
     layout.addEventListener('lostpointercapture', event => finishGesture(event, true));
     layout.addEventListener('pointercancel', event => finishGesture(event, true));
     window.addEventListener('blur', () => {
-      if (gesture) finishGesture({ pointerId: gesture.pointer }, true);
       state.craftPointer = undefined;
-      showCursor(state.ingredient);
+      if (gesture) finishGesture({ pointerId: gesture.pointer }, true);
+      showCursor(state.heldStack);
     }, { signal: listeners.signal });
     body.addEventListener('pointermove', event => {
       if (event.pointerType !== 'mouse') return;
       state.craftPointer = { x: event.clientX, y: event.clientY };
-      showCursor(gesture?.dragging ? gesture.id : state.ingredient, state.craftPointer);
+      showCursor(gesture?.preview ? gesture.left : state.heldStack, state.craftPointer);
     }, { signal: listeners.signal });
     body.addEventListener('pointerleave', () => {
       state.craftPointer = undefined;
-      showCursor(state.ingredient);
+      showCursor(state.heldStack);
     }, { signal: listeners.signal });
 
-    state.grid.forEach((id, index) => {
-      const click = () => place(index, state.ingredient);
-      const tile = button('', click);
-      tile.dataset.craftSlot = index;
-      drawSlot(tile, index, id);
-      tile.addEventListener('pointerdown', event => startGesture(event, state.ingredient, click));
-      grid.append(tile);
-    });
-    for (const id of choices.filter(id => categoryFor(id) === category)) {
-      const remaining = available(id) - state.grid.filter(item => item === id).length;
-      const selected = state.ingredient === id;
-      const click = () => { state.ingredient = selected ? '' : id; refresh(); };
-      const option = button('', click, { disabled: !selected && remaining <= 0 });
-      option.setAttribute('aria-pressed', String(selected));
-      option.append(graphic(id), element('span', AG.itemName(id)), element('b', '×' + remaining));
-      option.addEventListener('pointerdown', event => startGesture(event, id, click));
-      ingredients.append(option);
+    function wireStack(control, source, click) {
+      control.addEventListener('pointerdown', event => startGesture(event, source, () => click(false)));
+      control.addEventListener('contextmenu', event => {
+        event.preventDefault();
+        if (!gesture) {
+          state.craftPointer = { x: event.clientX, y: event.clientY };
+          click(true);
+        }
+      });
     }
-    showCursor(state.ingredient, state.craftPointer);
-    const bank = element('div', '', 'craft-bank');
+
+    state.grid.forEach((stack, index) => {
+      const click = split => clickSlot(index, split);
+      const tile = button('', () => click(false));
+      tile.dataset.craftSlot = index;
+      grid.append(tile);
+      wireStack(tile, { slotIndex: index }, click);
+      drawSlot(index, stack);
+    });
     const tabs = element('div', '', 'inventory-tabs craft-tabs');
     for (const [id, label] of [['ships', 'Spaceships'], ['upgrades', 'Upgrades'], ['items', 'Items']]) {
       const tab = button(label, () => { state.ingredientTab = id; state.ingredientScroll = 0; refresh(); });
       tab.setAttribute('aria-pressed', String(category === id));
       tabs.append(tab);
     }
-    if (!ingredients.children.length) ingredients.append(element('p', 'No ingredients available in this tab.', 'panel-note'));
+    for (const id of bankIds.filter(id => categoryFor(id) === category)) {
+      const count = remaining(id);
+      const selected = state.heldStack?.id === id;
+      const click = split => takeFromBank(id, split);
+      const tile = button('', () => click(false), { disabled: !count && !selected });
+      tile.classList.add('craft-inventory-slot');
+      tile.setAttribute('aria-pressed', String(selected));
+      tile.setAttribute('aria-label', AG.itemName(id) + ' · ' + count + ' in inventory');
+      drawStack(tile, { id, count });
+      wireStack(tile, { bankId: id }, click);
+      ingredients.append(tile);
+    }
+    if (!ingredients.children.length) ingredients.append(element('p', 'No crafting items in this tab.', 'panel-note'));
+    const result = element('div', '', 'craft-output');
+    result.append(output, outputNote);
+    const arrow = element('span', '→', 'craft-arrow');
+    arrow.setAttribute('aria-hidden', 'true');
+    table.append(grid, arrow, result);
     bank.append(tabs, ingredients);
-    layout.append(grid, bank, cursor);
-    if (game.profile.bestPilotLevel >= 10 && recipesAvailable.length) {
+    layout.append(table, bank, cursor);
+    body.append(layout);
+    if (game.profile.bestPilotLevel >= 10 && recipes.length) {
       const controls = element('div', '', 'recipe-autofill');
-      const recipes = element('select');
-      recipes.setAttribute('aria-label', 'Recipe to autofill');
-      for (const [id, recipe] of recipesAvailable) {
+      const picker = element('select');
+      picker.setAttribute('aria-label', 'Recipe to autofill');
+      for (const [id, recipe] of recipes) {
         const option = element('option', recipe.name);
         option.value = id;
-        recipes.append(option);
+        picker.append(option);
       }
-      const preferred = state.autofillRecipe ?? 'ship';
-      recipes.value = recipesAvailable.some(([id]) => id === preferred) ? preferred : recipesAvailable[0][0];
+      picker.value = recipes.some(([id]) => id === state.autofillRecipe) ? state.autofillRecipe : recipes[0][0];
       const ships = element('select');
       ships.setAttribute('aria-label', 'Spaceship for recipe');
       function shipChoices() {
-        const mode = recipes.value;
-        const eligible = game.profile.unlocked.filter(id => mode === 'ship' ? AG.canAlienateShip(SHIPS[id]) : SHIPS[id].alien && !SHIPS[id].mindControl);
+        const mode = picker.value;
         ships.hidden = !['ship', 'control'].includes(mode);
         ships.replaceChildren();
-        for (const id of eligible) {
+        for (const id of game.profile.unlocked.filter(id => mode === 'ship' ? AG.canAlienateShip(SHIPS[id]) : SHIPS[id].alien && !SHIPS[id].mindControl)) {
           const option = element('option', AG.itemName(id));
           option.value = id;
           ships.append(option);
         }
-        ships.value = eligible.includes(state.autofillShip) ? state.autofillShip :
-          eligible.includes(game.profile.ship) ? game.profile.ship : eligible[0] ?? '';
+        ships.value = Array.from(ships.options).some(option => option.value === state.autofillShip) ?
+          state.autofillShip : Array.from(ships.options).some(option => option.value === game.profile.ship) ?
+            game.profile.ship : ships.options[0]?.value ?? '';
       }
-      recipes.addEventListener('change', () => { state.autofillRecipe = recipes.value; shipChoices(); });
+      picker.addEventListener('change', () => { state.autofillRecipe = picker.value; shipChoices(); });
       ships.addEventListener('change', () => { state.autofillShip = ships.value; });
       shipChoices();
-      controls.append(recipes, ships, button('Fill recipe', () => {
-        state.autofillRecipe = recipes.value;
-        state.autofillShip = ships.value;
-        const chosen = AG.RECIPES[recipes.value];
-        const pattern = chosen.pattern ?? chosen.ingredients;
+      controls.append(picker, ships, button('Fill recipe', () => {
+        const recipe = AG.RECIPES[picker.value];
         const allocated = {};
-        state.grid = Array(9).fill('');
-        state.craftBatch = 1;
+        state.grid.fill(null);
+        state.heldStack = null;
         state.missing = [];
-        pattern.forEach((part, index) => {
+        (recipe.pattern ?? recipe.ingredients).forEach((part, index) => {
           if (!part) return;
-          const id = part === 'donor' || part === 'alienShip' ? ships.value || part : part;
+          const id = ['donor', 'alienShip'].includes(part) ? ships.value || part : part;
           allocated[id] = (allocated[id] ?? 0) + 1;
-          if (allocated[id] <= available(id)) state.grid[index] = id;
+          if (allocated[id] <= stock(id)) state.grid[index] = makeCraftStack(id, 1);
           else state.missing[index] = id;
         });
         refresh();
       }));
       body.append(controls);
     }
-    const recipe = game.recipe(state.grid, scope);
-    const batch = recipe === 'snowball'
-      ? Math.max(1, Math.min(state.craftBatch ?? 1, Math.floor(available('snowflake') / AG.flakesPerBall))) : 1;
-    const label = recipe === 'ship' ? 'Consume ' + AG.itemName(state.grid[4]) + ' and craft Alien Ship' :
-      recipe === 'mind' ? 'Craft Alien Mind' : recipe === 'serum' ? 'Craft Alien Mind Serum' :
-        recipe === 'control' ? 'Add Mind Control' : recipe ? 'Craft ' + AG.RECIPES[recipe].name : 'Craft';
-    const { gems, credits } = AG.recipeCost(recipe);
-    if (recipe) {
-      const ship = recipe === 'control' ? game.controlRecipeShip(state.grid) : state.grid[4];
-      layout.dataset.match = '';
-      body.closest('.panel')?.style.setProperty('--craft-aura', RARITIES[recipeRarity(recipe, ship)]);
-    }
     const actions = element('div', '', 'home-actions');
-    actions.append(button(recipe ? label + ' · ' + recipeCostLabel(recipe) : label, () => {
-      const id = batch > 1 ? (game.craftSnowballs(batch) ? 'snowball' : '') : game.craft(state.grid, scope);
-      if (id) { state.grid.fill(''); state.craftBatch = 1; state.missing = []; }
-      state.result = id ? (batch > 1 ? batch.toLocaleString() + ' Snowballs' : AG.itemName(id)) + (recipe === 'control' ? ' gained Mind Control.' : ' added to Inventory.') : 'Check the ingredients in the grid.';
-      refresh();
-    }, { primary: true, disabled: !recipe || game.profile.gems < gems || game.credits < credits }), button('Clear grid', () => {
-      state.grid.fill(''); state.craftBatch = 1; state.missing = []; refresh();
-    }));
-    body.append(element('p', 'Hold left click and drag to fill slots. Click an ingredient to carry it, then click that ingredient again to put it back. Click a filled slot with an empty cursor to clear it.', 'panel-note'),
-      layout);
-    if (batch > 1) body.append(element('p', batch.toLocaleString() + ' Snowflakes in each slot · Yields ' +
-      batch.toLocaleString() + ' Snowballs', 'panel-note'));
-    if (recipe) body.append(recipeResult(recipe, recipe === 'control' ? game.controlRecipeShip(state.grid) : state.grid[4], element));
-    body.append(actions);
+    actions.append(button('Return held stack', () => { state.heldStack = null; refresh(); }, { disabled: !state.heldStack }),
+      button('Clear grid', () => { state.grid.fill(null); state.missing = []; refresh(); }));
+    body.append(actions, element('p', 'Left click to move a stack or drag to spread it. Right click to split a stack or place one. Shift-click the output to craft as many as the grid allows.', 'panel-note'));
+    drawOutput(state.grid);
+    showCursor(state.heldStack, state.craftPointer);
     ingredients.scrollTop = state.ingredientScroll ?? 0;
   }
 

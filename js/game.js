@@ -516,7 +516,7 @@
         this.run.shieldHp[type] = boost.shieldHp;
         this.run.shieldCooldowns[type] = boost.cooldown;
         this.run.boosts[type] = [boost.duration];
-        this.notify('upgrade', boost.name + ' online');
+        this.notify('upgrade', boost.name + ' activated');
         return;
       }
       if (BOOSTS[type].snowfall) {
@@ -526,7 +526,7 @@
       else {
         const remaining = (this.run.boosts[type] ?? []).reduce((sum, time) => sum + time, 0);
         this.run.boosts[type] = [remaining + BOOSTS[type].duration];
-        this.notify('upgrade', BOOSTS[type].name + ' online');
+        this.notify('upgrade', BOOSTS[type].name + ' activated');
       }
     }
 
