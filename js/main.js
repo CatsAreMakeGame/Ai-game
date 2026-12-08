@@ -60,7 +60,7 @@
     applyPendingRelease();
   }
   const changelogTime = new Intl.DateTimeFormat('en-AU', {
-    timeZone: 'Australia/Melbourne', day: '2-digit', month: '2-digit', year: 'numeric',
+    timeZone: 'Australia/Sydney', day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
   });
   const $ = id => document.getElementById(id);
@@ -477,7 +477,7 @@
       if (eventLocked) {
         const opensAt = new Date(AG.ALIEN_PASS_START);
         passCountdown.dateTime = opensAt.toISOString();
-        passCountdown.title = 'Opens ' + changelogTime.format(opensAt) + ' Melbourne time';
+        passCountdown.title = 'Opens ' + changelogTime.format(opensAt) + ' Australian Eastern time';
         const left = Math.max(0, Math.ceil((AG.ALIEN_PASS_START - wallTime) / 1000));
         const units = [Math.floor(left / 3600) + 'h', Math.floor(left / 60) % 60 + 'm', left % 60 + 's'];
         setText(passCountdown, 'Opens in ' + units.slice(left >= 3600 ? 0 : 1).join(' '));
@@ -1710,7 +1710,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 122 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 123 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {

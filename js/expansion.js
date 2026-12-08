@@ -6,7 +6,7 @@
   const ADMIN_PRESET_SHIPS = ['supernova', 'singularity', 'snowman'];
   const EVENT_END = Date.parse('2026-12-01T00:00:00+11:00');
   const MATERIALS = {
-    alienToken: { name: 'Alien Token', rarity: 'godly', glyph: '◈', description: 'Redeem one of each eligible Star Gem shop option free per Melbourne calendar day for 72 hours. Skips daily gift timers and bypasses each eligible shop cooldown once per day. Supernova retirement still applies.' },
+    alienToken: { name: 'Alien Token', rarity: 'godly', glyph: '◈', description: 'Redeem one of each eligible Star Gem shop option free per Australian Eastern calendar day for 72 hours. Skips daily gift timers and bypasses each eligible shop cooldown once per day. Supernova retirement still applies.' },
     energyCore: { name: 'Energy Core', rarity: 'mythical', glyph: '◉', description: 'Redeem it for Supernova in Quests, or use it to fill your energy and regenerate 6 hull per second for 15 seconds.' },
     alienCore: { name: 'Alien Energy Core', rarity: 'mythical', icon: 'icons/game-icons/items/alien_energy_core.svg', glyph: '◆', description: 'A 50% reward on every Alien Siege Defense victory. Quest 15 consumes one each time you complete the Alien Battle Pass.' },
     alienPermit: { name: 'Alien Crafter', rarity: 'exclusive', icon: 'icons/game-icons/items/xeno_crafter_permit.svg', glyph: '◆', description: 'Use once to permanently unlock Alien Recipes in the Crafter.' },

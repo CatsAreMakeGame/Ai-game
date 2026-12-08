@@ -110,7 +110,7 @@ window.AG.CHANGELOG = [
   ],
   [
     "2026-11-27T17:10:20Z",
-    "Launch Asteroid Update at 11:30 Melbourne time",
+    "Launch Asteroid Update at 11:30 Australian Eastern time",
     "https://github.com/CatsAreMakeGame/Ai-game/commit/629df02bcd392435a14a432b1d231d1e6680d94c"
   ],
   [

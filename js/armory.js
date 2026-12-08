@@ -268,16 +268,16 @@
         if (mythicalItems.length) return pick(mythicalItems);
         return pick(bestItems);
       };
-      const immediateChance = godlyItems.length ? .72 : mythicalItems.length ? .70 : .65;
-      if (random() < immediateChance) {
-        const primary = random() < .55 ? stopAt + 1 : stopAt - 1;
-        slots[primary] = pickChase();
-        protectedSlots.add(primary);
-        if (random() < .15) {
-          const secondary = primary === stopAt + 1 ? stopAt - 1 : stopAt + 1;
-          slots[secondary] = pickChase();
-          protectedSlots.add(secondary);
-        }
+      const adjacent = [stopAt - 1, stopAt + 1];
+      const nonChaseItems = lowerItems.filter(id => !chasePool.includes(id));
+      const adjacentPool = nonChaseItems.length ? nonChaseItems : lowerItems;
+      for (const index of adjacent) {
+        if (bestItems.includes(slots[index]) || chasePool.includes(slots[index])) slots[index] = pick(adjacentPool);
+        protectedSlots.add(index);
+      }
+      if (random() < .15) {
+        const primary = random() < .55 ? adjacent[1] : adjacent[0];
+        slots[primary] = pick(bestItems);
       } else if (random() < .45) {
         const offset = random() < .5 ? stopAt + 2 : stopAt - 2;
         slots[offset] = pickChase();
@@ -813,7 +813,7 @@
   function renderUpdateGifts(game, state, element, button, refresh) {
     const section = element('section', '', 'update-gifts');
     section.setAttribute('aria-label', 'Free update gifts');
-    section.append(element('h3', 'Daily free gifts'), element('p', 'Resets at midnight Melbourne time.', 'panel-note'));
+    section.append(element('h3', 'Daily free gifts'), element('p', 'Resets at midnight Australian Eastern time.', 'panel-note'));
     const steps = element('ol', '', 'gift-steps');
     const { day, claimed, nextAt } = game.updateGiftProgress();
     AG.UPDATE_GIFTS.forEach(({ rewards }, index) => {
@@ -1158,8 +1158,8 @@
       }
       if (AG.economyLive(game.now())) body.append(shopAccessCard(game, 'vipShopAccess', element, button, refresh));
       if (AG.alienTokenActive(game.now()) && profile.alienTokenUntil > game.now()) {
-        const expires = new Date(profile.alienTokenUntil).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', dateStyle: 'medium', timeStyle: 'short' });
-        body.append(element('p', 'Alien Token active until ' + expires + ' Melbourne time. Free options reset at midnight.', 'panel-note'));
+        const expires = new Date(profile.alienTokenUntil).toLocaleString('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+        body.append(element('p', 'Alien Token active until ' + expires + '. Free options reset at midnight Australian Eastern time.', 'panel-note'));
       }
       const options = element('div', '', 'inventory-tabs');
       for (const [id, name] of [['flagship', 'Deals'], ['crates', 'Crates']]) {
