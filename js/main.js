@@ -1193,13 +1193,15 @@
       ['Waves beaten', lifetime.waves], ['Rounds won', lifetime.wins]]) stats.append(element('dt', label), element('dd', count.toLocaleString()));
     body.append(identity, stats, element('h3', 'Shop access'));
     for (const key of Object.keys(AG.SHOP_ACCESS)) body.append(AG.shopAccessCard(game, key, element, button, () => drawPanel(true)));
-    const voucher = element('section', '', 'shop-access-card');
-    voucher.append(element('h3', 'VIP Pass Voucher'));
-    if (game.profile.vipVoucherClaimed) voucher.append(element('p', 'Level reward claimed.', 'panel-note'));
-    else voucher.append(element('p', 'Earn this one-time reward at Pilot Level ' + AG.VIP_VOUCHER_LEVEL + '. Redeem it in Inventory → Items.', 'panel-note'),
-      AG.menuIcon(button('Claim VIP Pass Voucher', () => { if (game.claimVipVoucher()) drawPanel(true); },
-        { primary: true, disabled: !game.canClaimVipVoucher() }), 'rewards'));
-    body.append(voucher);
+    if (AG.VIP_VOUCHER_CLAIM_ENABLED) {
+      const voucher = element('section', '', 'shop-access-card');
+      voucher.append(element('h3', 'VIP Pass Voucher'));
+      if (game.profile.vipVoucherClaimed) voucher.append(element('p', 'Level reward claimed.', 'panel-note'));
+      else voucher.append(element('p', 'Earn this one-time reward at Pilot Level ' + AG.VIP_VOUCHER_LEVEL + '. Redeem it in Inventory → Items.', 'panel-note'),
+        AG.menuIcon(button('Claim VIP Pass Voucher', () => { if (game.claimVipVoucher()) drawPanel(true); },
+          { primary: true, disabled: !game.canClaimVipVoucher() }), 'rewards'));
+      body.append(voucher);
+    }
     if (!AG.eventActive(game.now())) {
       const pass = game.alienPassProgress();
       if (pass.claimed.length < pass.completed) body.append(button('Claim earned Alien Event rewards', () => {
@@ -1708,7 +1710,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 121 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 122 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {

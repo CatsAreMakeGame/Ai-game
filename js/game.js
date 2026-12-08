@@ -784,7 +784,7 @@
     }
 
     canClaimVipVoucher() {
-      return this.canVisitBase() && !this.run?.practice && !this.profile.vipVoucherClaimed &&
+      return AG.VIP_VOUCHER_CLAIM_ENABLED && this.canVisitBase() && !this.run?.practice && !this.profile.vipVoucherClaimed &&
         this.profile.bestPilotLevel >= AG.VIP_VOUCHER_LEVEL && Number.isSafeInteger(this.itemCount('vipPassVoucher') + 1);
     }
 

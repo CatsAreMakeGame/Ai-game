@@ -170,7 +170,7 @@ Every bag gives exactly three independent randomized items (never rolling anothe
 
 ### VIP Pass Voucher
 
-An Exclusive item. Claim one per save from the Pilot Profile at Level 15 or above. Redeem it from Inventory → Items to unlock Premium Shop Access for free. If Premium Shop Access is already owned, the voucher unlocks VIP Shopper instead. If both perks are already owned, the voucher stays in inventory.
+An Exclusive item. The one-time Pilot Profile claim for reaching Level 15 is paused. Redeem it from Inventory → Items to unlock Premium Shop Access for free. If Premium Shop Access is already owned, the voucher unlocks VIP Shopper instead. If both perks are already owned, the voucher stays in inventory.
 
 ## Trails
 
