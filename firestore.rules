@@ -22,45 +22,7 @@ service cloud.firestore {
           && grant.state == 'pending' && grant.createdAt == request.time
           && grant.amount is int && grant.item is string
           && (grant.kind == 'level' && grant.item == '' && grant.amount in [-1, 1]
-            || grant.kind in ['item', 'set'] && grant.item.matches('^[a-zA-Z0-9_-]{1,60}{userId} {
-      allow get: if signedInAs(userId);
-    }
-    match /playerSessions/{userId} {
-      allow get: if signedInAs(userId);
-      allow create, update: if signedInAs(userId)
-        && request.resource.data.keys().hasOnly(['token', 'changedAt'])
-        && request.resource.data.token is string
-        && request.resource.data.token.matches('^[a-f0-9]{48}$')
-        && request.resource.data.changedAt == request.time;
-    }
-    match /players/{userId} {
-      function isOwner() {
-        return request.auth != null && request.auth.uid == userId;
-      }
-      function activeSession(save) {
-        let path = /databases/$(database)/documents/playerSessions/$(userId);
-        return exists(path)
-          ? save.sessionToken is string && save.sessionToken == get(path).data.token
-          : !('sessionToken' in save);
-      }
-      function validSave() {
-        let save = request.resource.data;
-        return save.keys().hasAll(['username', 'usernameLower', 'profileJson', 'saveTimestamp', 'updatedAt'])
-          && save.keys().hasOnly(['username', 'usernameLower', 'profileJson', 'saveTimestamp', 'updatedAt', 'sessionToken'])
-          && activeSession(save)
-          && save.username is string && save.username.matches('^[a-zA-Z0-9_-]{3,20}$')
-          && save.usernameLower is string && save.usernameLower == save.username.lower()
-          && save.profileJson is string && save.profileJson.size() > 0 && save.profileJson.size() <= 750000
-          && save.saveTimestamp is int && save.saveTimestamp >= 0
-          && save.updatedAt == request.time;
-      }
-      allow get: if isOwner();
-      allow create: if isOwner() && validSave();
-      allow update: if isOwner() && validSave() && request.resource.data.saveTimestamp > resource.data.saveTimestamp;
-    }
-  }
-}
-)
+            || grant.kind in ['item', 'set', 'remove'] && grant.item.matches('^[a-zA-Z0-9_-]{1,60}$')
             && grant.amount >= (grant.kind == 'set' ? 0 : 1) && grant.amount <= 1000000);
       }
       allow get: if signedInAs(recipient) || canGrant();

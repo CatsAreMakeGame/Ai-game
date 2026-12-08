@@ -549,7 +549,7 @@
       const itemText = count.toLocaleString() + ' × ' + (item ? AG.itemName(item) : '');
       const label = kind === 'level' ? (count === 1 ? 'Grant ' + who + ' 1 level' : 'Remove 1 level from ' + who) :
         kind === 'set' ? 'Set ' + who + ' inventory to ' + itemText :
-          kind === 'spawn' ? 'Spawn ' + itemText : 'Grant ' + who + ' ' + itemText;
+          kind === 'spawn' ? 'Spawn ' + itemText : kind === 'remove' ? 'Remove up to ' + itemText + ' from ' + who : 'Grant ' + who + ' ' + itemText;
       draft = { kind, item, amount: count, grantId: crypto.randomUUID(), label };
       status.textContent = '';
       refresh();
@@ -557,6 +557,7 @@
 
     const give = button('Give items', () => stage('item'));
     const set = button('Set owned quantity', () => stage('set'));
+    const remove = button('Remove items', () => stage('remove'));
     const spawn = button('Spawn pickup', () => stage('spawn'));
     const down = button('Level down', () => stage('level', -1));
     const up = button('Level up', () => stage('level', 1));
@@ -565,7 +566,7 @@
       username.disabled = busy;
       select.disabled = busy;
       picker.disabled = amount.disabled = busy;
-      give.disabled = set.disabled = down.disabled = up.disabled = busy || !recipient || (self && inFlight);
+      give.disabled = set.disabled = remove.disabled = down.disabled = up.disabled = busy || !recipient || (self && inFlight);
       spawn.disabled = busy || !self || !inFlight;
       confirm.hidden = !draft;
       confirm.disabled = busy || !draft;
@@ -584,7 +585,7 @@
     });
     const recipientRow = element('div', '', 'admin-actions');
     recipientRow.append(recipientLabel, select);
-    actions.append(give, set, spawn, down, up);
+    actions.append(give, remove, set, spawn, down, up);
     group.append(recipientRow, type, quantity, details, actions, confirm, status);
     body.append(group, button('Back', dismiss));
     refresh();

@@ -50,17 +50,44 @@
       return true;
     }
 
-    if (AG.BASE_SHIPS[item] || profile.alienShips?.[item]) {
+    if (!['item', 'set', 'remove'].includes(kind) || !Number.isSafeInteger(amount) ||
+        amount < (kind === 'set' ? 0 : 1) || amount > 1000000) return false;
+    const quantity = owned => kind === 'set' ? amount :
+      kind === 'remove' ? Math.max(0, owned - amount) : owned + amount;
+
+    if (Object.hasOwn(AG.BASE_SHIPS, item) || Object.hasOwn(profile.alienShips ?? {}, item)) {
       const unlocked = profile.unlocked ??= [];
       const copies = profile.copies ??= {};
       const owned = unlocked.includes(item) ? (copies[item] ?? 1) : 0;
-      const next = kind === 'set' ? amount : owned + amount;
-      if (!Number.isSafeInteger(next) || next < Math.max(1, owned)) return false;
-      if (!owned) unlocked.push(item);
-      copies[item] = next;
+      const next = quantity(owned);
+      if (!Number.isSafeInteger(next) || (owned > 0 && next === 0 && unlocked.length <= 1)) return false;
+      if (!owned && next > 0) unlocked.push(item);
+      if (next < owned) {
+        const loadouts = profile.copyLoadouts?.[item] ?? {};
+        for (const copy of Object.keys(loadouts)) {
+          if (Number(copy) > next) delete loadouts[copy];
+        }
+        if (Array.isArray(profile.favoriteShipCopies)) {
+          profile.favoriteShipCopies = profile.favoriteShipCopies.filter(key =>
+            !key.startsWith(item + ':') || Number(key.slice(item.length + 1)) <= next);
+        }
+        if (!next) {
+          unlocked.splice(unlocked.indexOf(item), 1);
+          if (profile.loadouts) delete profile.loadouts[item];
+          if (profile.copyLoadouts) delete profile.copyLoadouts[item];
+          if (Array.isArray(profile.favoriteShips)) profile.favoriteShips = profile.favoriteShips.filter(id => id !== item);
+        }
+        if (profile.checkpoint?.shipId === item) profile.checkpoint = null;
+        if (profile.ship === item && (!next || (profile.shipCopy ?? 1) > next)) {
+          if (!next) profile.ship = unlocked[0];
+          profile.shipCopy = 1;
+        }
+      }
+      if (next) copies[item] = next;
+      else delete copies[item];
     } else if (item === 'credit' || item === 'gem') {
       const field = item === 'credit' ? 'credits' : 'gems';
-      const next = kind === 'set' ? amount : (profile[field] ?? 0) + amount;
+      const next = quantity(profile[field] ?? 0);
       if (!Number.isSafeInteger(next)) return false;
       profile[field] = next;
     } else {
@@ -68,12 +95,30 @@
         ['trails', AG.TRAILS], ['crates', AG.CRATES]].find(([, catalog]) => Object.hasOwn(catalog, item))?.[0];
       if (!bucket) return false;
       const stock = profile[bucket] ??= {};
-      const next = kind === 'set' ? amount : (stock[item] ?? 0) + amount;
+      const owned = stock[item] ?? 0;
+      const next = quantity(owned);
       if (!Number.isSafeInteger(next)) return false;
       if (next) stock[item] = next;
       else delete stock[item];
+      if (next < owned) {
+        if (bucket === 'upgrades') {
+          const shipSpec = id => AG.BASE_SHIPS[id] ?? profile.alienShips?.[id];
+          for (const [ship, loadout] of Object.entries(profile.loadouts ?? {})) {
+            if (shipSpec(ship)) profile.loadouts[ship] = AG.fitLoadout(shipSpec(ship), loadout, stock);
+          }
+          for (const [ship, copies] of Object.entries(profile.copyLoadouts ?? {})) {
+            for (const [copy, loadout] of Object.entries(copies)) {
+              if (shipSpec(ship)) copies[copy] = AG.fitLoadout(shipSpec(ship), loadout, stock);
+            }
+          }
+        }
+        if (!next && profile.trail === item) profile.trail = '';
+        if (!next && Array.isArray(profile.boostSlots)) {
+          profile.boostSlots = profile.boostSlots.map(id => id === item ? '' : id);
+        }
+      }
     }
-    if (kind === 'item' || amount > 0) {
+    if (kind !== 'remove' && amount > 0) {
       const discoveries = profile.discoveries ??= [];
       if (!discoveries.includes(item)) discoveries.push(item);
     }
