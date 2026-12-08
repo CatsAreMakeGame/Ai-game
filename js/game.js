@@ -143,7 +143,8 @@
         stats: { bossKills: {}, gems: 0, rarest: null, lastHit: '', drops: {} }, allyShots: [], aegisCooldown: AG.contentActive(this.now()) ? (ship.ability?.startInterval ?? ship.ability?.interval ?? 0) : 0, aegisShield: 0, smoke: [], smokeIn: 0, enemySmoke: [], smokeDamageIn: .5, asteroids: [], asteroidField: null, asteroidDelay: null, snowfall: 0, snowCooldown: 0, snowShotCount: 0, slimeShots: [], slimeIn: 0,
         player: { x: WIDTH / 2, y: FLIGHT_LANE, size: 13, hp: ship.hull, invulnerable: 0, regenDelay: 5, fireIn: 0.15 },
         enemies: [], carryWaves: [], shots: [], hostile: [], drops: [],
-        missiles: [], missileIn: 0, barrage: null, sleigh: null, targetMode: 'nearest', energy: 0, energyCap: AG.energyCapacity(ship), energyOverdrive: false, overdriveTick: 0, overdriveSuppressed: false,
+        missiles: [], missileIn: 0, barrage: null, sleighs: [], sleighDraining: false, sleighChargeCount: 0, sleighChargeSlow: 0,
+        targetMode: 'nearest', energy: 0, energyCap: AG.energyCapacity(ship), energyOverdrive: false, overdriveTick: 0, overdriveSuppressed: false,
         laser: { held: false, toggled: false, tick: 0, aim: null }
       };
       if (beginFirst) this.beginWave(1);
@@ -1129,8 +1130,10 @@
         this.run.boosts[effect] = [(this.run.boosts[effect]?.[0] ?? 0) + (type === 'energyCore' ? 15 : 8)];
         if (type === 'energyCore') {
           if (this.run.player.healFlashes) this.run.player.healFlashes.core = false;
-          this.run.energy = this.run.energyCap;
-          this.tryEnergyOverdrive();
+          if (!this.run.sleighDraining) {
+            this.run.energy = this.run.energyCap;
+            this.tryEnergyOverdrive();
+          }
         } else this.repair(this.maxHull() - hull, false);
         this.recordQuest('boosts');
         this.save();
@@ -2022,31 +2025,61 @@
     updateSleigh(dt) {
       const run = this.run;
       const spec = run.ship.sleigh;
-      if (this.state !== 'playing' || !spec || !this.nativeUltimateEnabled() || run.practice) return;
-      const enhanced = AG.updateUnlocked ? AG.updateUnlocked() : true;
-      const speed = enhanced ? (spec.speed ?? 340) : 220;
-      const exitSpeed = enhanced ? (spec.exitSpeed ?? 420) : speed;
-      const activeDuration = enhanced ? spec.duration : 10;
-      const targetDuration = enhanced ? (spec.targetDuration ?? Math.max(1, spec.duration - 2)) : 0;
-      if (!run.sleigh) {
-        if (run.energy + 1e-8 < spec.energy) return;
-        const target = run.enemies.find(enemy => !enemy.allied && enemy.y >= 0 && enemy.y < HEIGHT && enemy.hp > 0);
-        if (!target) return;
-        run.energy = Math.max(0, run.energy - spec.energy);
-        run.sleigh = {
-          elapsed: 0,
-          lane: clamp(target.y, 55, HEIGHT - 65),
-          x: -104,
-          y: enhanced ? clamp(target.y, 45, HEIGHT - 55) : target.y,
-          vx: speed,
-          vy: 0,
-          facing: 1
-        };
-        run.sleighHits = new WeakMap();
-        this.notify('upgrade', spec.name + ' active');
+      if (!spec || !this.nativeUltimateEnabled() || run.practice) {
+        run.sleighDraining = false;
+        run.sleighChargeCount = 0;
+        run.sleighChargeSlow = 0;
+        if (run.sleighs.length) run.sleighs = [];
+        return;
       }
-      const sleigh = run.sleigh;
-      const hits = run.sleighHits ??= new WeakMap();
+
+      run.sleighs = run.sleighs.filter(sleigh => this.flySleigh(sleigh, dt));
+      if (run.sleighDraining) {
+        const before = run.energy;
+        run.energy = Math.max(0, before - spec.drainRate * dt);
+        for (let i = spec.thresholds.length - 1; i >= 0; i--) {
+          const threshold = spec.thresholds[i];
+          if (before > threshold + 1e-8 && run.energy <= threshold + 1e-8) this.summonSleigh();
+        }
+        if (run.energy <= 1e-8) {
+          run.energy = 0;
+          run.sleighDraining = false;
+          run.sleighChargeCount = 0;
+        }
+        return;
+      }
+      while (run.sleighChargeCount < spec.thresholds.length &&
+          run.energy + 1e-8 >= spec.thresholds[run.sleighChargeCount]) {
+        run.sleighChargeCount++;
+        this.summonSleigh();
+      }
+      if (run.energy + 1e-8 >= run.energyCap) {
+        run.energy = run.energyCap;
+        run.sleighDraining = true;
+      }
+    }
+
+    summonSleigh() {
+      const run = this.run;
+      const spec = run.ship.sleigh;
+      const target = run.enemies.find(enemy => !enemy.allied && enemy.y >= 0 && enemy.y < HEIGHT && enemy.hp > 0);
+      const lane = clamp(target?.y ?? HEIGHT / 3, 55, HEIGHT - 65);
+      run.sleighs.push({ elapsed: 0, lane, x: -104, y: lane, vx: spec.speed, vy: 0, facing: 1 });
+      run.sleighChargeSlow = spec.slowDuration;
+      this.notify('upgrade', spec.name + ' activated');
+    }
+
+    flySleigh(sleigh, dt) {
+      const run = this.run;
+      const spec = run.ship.sleigh;
+      const enhanced = AG.updateUnlocked ? AG.updateUnlocked() : true;
+      const speed = enhanced ? spec.speed : 220;
+      const exitSpeed = enhanced ? spec.exitSpeed : speed;
+      const activeDuration = enhanced ? spec.duration : 10;
+      const targetDuration = enhanced ? spec.targetDuration : 0;
+      const bySleigh = run.sleighHits ??= new WeakMap();
+      if (!bySleigh.has(sleigh)) bySleigh.set(sleigh, new WeakMap());
+      const hits = bySleigh.get(sleigh);
       sleigh.elapsed = Math.min(activeDuration, sleigh.elapsed + dt);
       if (!enhanced) {
         const progress = sleigh.elapsed / activeDuration;
@@ -2113,9 +2146,8 @@
         hits.set(enemy, sleigh.elapsed + 1);
         this.hitEnemy(i, Math.max(spec.damage, (spec.damageScale ?? 12) * this.shotDamage(false)), 'sleigh');
       }
-      if (sleigh.elapsed >= activeDuration - 1e-8 || (enhanced && sleigh.elapsed >= targetDuration && (sleigh.x < -120 || sleigh.x > WIDTH + 120))) {
-        run.sleigh = null;
-      }
+      return sleigh.elapsed < activeDuration - 1e-8 &&
+        (!enhanced || sleigh.elapsed < targetDuration || (sleigh.x >= -120 && sleigh.x <= WIDTH + 120));
     }
 
     hasSingularityBarrage() {

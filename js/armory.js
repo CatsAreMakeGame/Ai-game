@@ -78,7 +78,7 @@
     const barrage = AG.contentActive() && !item.alien && item.barrage;
     return item.description + ' · ' + AG.energyCapacity(item) + '% energy' +
       snowman + (item.ability ? ' · ' + item.ability.name + ' requires an empty Ultimate slot.' : '') +
-      (item.sleigh && !item.alien ? ' · ' + item.sleigh.name + ' activates at ' + item.sleigh.energy + '% energy' + (AG.updateUnlocked?.() ? ', targets enemies for ' + (item.sleigh.targetDuration ?? 6) + 's across an ' + item.sleigh.duration + 's flight' : ' for 10s') + '. Requires an empty Ultimate slot.' : '') +
+      (item.sleigh && !item.alien ? ' · ' + item.sleigh.name + ': ' + AG.sleighEnergyDescription(item.sleigh) + ' Requires an empty Ultimate slot.' : '') +
       (barrage ? ' · ' + barrage.name + ' fires ' + barrage.shots + ' shots at ' + barrage.energy + '% energy with at least half of the wave left. Requires an empty Ultimate slot.' : '');
   };
 

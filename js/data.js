@@ -48,7 +48,7 @@ window.AG = (() => {
     gemPrice: 200,
     ability: { name: 'Nova Aegis', interval: 20, startInterval: 12, capacity: 50 }
   });
-  SHIPS.santa.sleigh = { name: 'Sleigh Ride', energy: 50, duration: 8, targetDuration: 6, speed: 340, exitSpeed: 420, damage: 80, damageScale: 12 };
+  SHIPS.santa.sleigh = { name: 'Sleigh Ride', energyCap: 150, thresholds: [50, 100], drainRate: 10, slowDuration: 5, duration: 8, targetDuration: 6, speed: 340, exitSpeed: 420, damage: 80, damageScale: 12 };
   SHIPS.singularity.barrage = { name: 'Singularity Barrage', energy: 100, shots: 960, duration: 8, sweepPasses: 6, arcDegrees: 120, damageScale: 1.35 };
   const aegisCapacity = ship => contentActive() ? ship.hull * 1.5 : ship.ability?.capacity ?? 0;
   for (const id of ['enemyGrunt', 'enemyShooter', 'enemyDiver', 'enemyTank', 'enemySmokeNinja']) SHIPS[id].enemyFrame = true;
@@ -77,7 +77,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 24, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-12-08-nexus-core-unlock-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-12-08-santa-sleigh-cycle-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -201,11 +201,11 @@ window.AG = (() => {
     jollyGiftBag: { name: 'Jolly Gift Bag', rarity: 'legendary', glyph: '◆', gift: true,
       description: 'Contains three random items, including possible Credits, Star Gems, gear, or ships.' },
     stocking: { name: 'Christmas Stocking', rarity: 'legendary', glyph: '◆', stocking: true,
-      description: 'Contains a Jolly Gift Bag (20%), 8–18 Snowflakes (48%), 1–3 Snowballs (30.5%), or Santa (1.5%).' },
+      description: 'Contains a Jolly Gift Bag (20%), 8–18 Snowflakes (48%), 1–3 Snowballs (31.5%), or Santa (0.5%).' },
     shipCrate: { name: 'Spaceship Crate', rarity: 'epic', glyph: '▣', price: 10, outcomes: [
-      { rarity: 'rare', weight: 58, items: ['comet'] }, { rarity: 'epic', weight: 27, items: ['eclipse'] },
+      { rarity: 'rare', weight: 60, items: ['comet'] }, { rarity: 'epic', weight: 27, items: ['eclipse'] },
       { rarity: 'legendary', weight: 12, items: ['zenith'] },
-      { rarity: 'mythical', weight: 3, items: ['singularity'] }
+      { rarity: 'mythical', weight: 1, items: ['singularity'] }
     ] },
     enemyCrate: { name: 'Enemy Crate', rarity: 'epic', glyph: '▣', price: 8, outcomes: [
       { rarity: 'common', weight: 36, items: ['enemyGrunt'] },
@@ -329,7 +329,7 @@ window.AG = (() => {
     }
     if (contentActive(now) || !crate) return crate;
     if (id === 'shipCrate') return { ...crate, price: crateUnitPrice(id, now), outcomes: crate.outcomes.filter(tier => tier.rarity !== 'legendary')
-      .map(tier => tier.rarity === 'rare' ? { ...tier, weight: 76 } : tier) };
+      .map(tier => tier.rarity === 'rare' ? { ...tier, weight: 72 } : tier) };
     if (id !== 'upgradeCrate') return crate;
     return { ...crate, outcomes: crate.outcomes.map(tier =>
       tier.rarity === 'epic' ? { ...tier, items: tier.items.filter(item => item !== 'boostRelay') } : tier) };
@@ -583,6 +583,7 @@ window.AG = (() => {
       Object.values(SHIPS).find(base => !base.alien && base.name === ship.donor?.replace(/^(Alien )+/, '')) ??
       { rarity: ship.donorRarity ?? 'mythical' });
     if (ship.name === 'UFO') return 300;
+    if (ship.sleigh) return ship.sleigh.energyCap;
     if (ship.name === 'Snowman') return 115;
     if (ship.name === 'Supernova') return 120;
     return { common: 40, rare: 60, epic: 80, legendary: 100, mythical: 115, godly: 120 }[ship.rarity] ?? 40;
@@ -596,6 +597,12 @@ window.AG = (() => {
     return tier[0] + ' ' + (style === 'roman' ? ['I','II','III','IV'][tier[1] - 1] : tier[1]);
   }
 
+  function sleighEnergyDescription(spec) {
+    return 'Summons a sleigh at ' + spec.thresholds.join('% and ') + '% energy while charging and draining. At ' +
+      spec.energyCap + '% energy, drains ' + spec.drainRate + ' percentage points per second to 0%, then charges again. ' +
+      'Energy charges at half speed for ' + spec.slowDuration + 's after each summon.';
+  }
+
   function formatCurrency(amount) {
     for (const [value, suffix] of [[1e12, 't'], [1e9, 'b'], [1e6, 'm'], [1e3, 'k']]) {
       if (Math.abs(amount) >= value) return Number((amount / value).toFixed(2)).toString() + suffix;
@@ -604,6 +611,6 @@ window.AG = (() => {
   }
 
   return { get ALIEN_PASS_START() { return releaseAt('battlePass'); }, releaseSchedule, releaseAt, alienPassActive,
-    qolActive, alienRevampActive, combatLive, rewardsLive, economyLive, hangarLive, siegeLive, hullText, REPAIR_DROP_MULTIPLIER, canAwardItem, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, ALIEN_EGG_DROP_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, enemyCrateDealActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, nextDailyReset, timeRemaining, CURRENCIES, CRATE_BUY_AMOUNTS, VIP_VOUCHER_CLAIM_ENABLED, VIP_VOUCHER_LEVEL, VIP_GEM_DISCOUNT, SUPERNOVA_SHOP_LISTED, SHOP_ACCESS, gemBasePrice, creditShipPrice, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, formatFireRate, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
+    qolActive, alienRevampActive, combatLive, rewardsLive, economyLive, hangarLive, siegeLive, hullText, REPAIR_DROP_MULTIPLIER, canAwardItem, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, ALIEN_EGG_DROP_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, enemyCrateDealActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, nextDailyReset, timeRemaining, CURRENCIES, CRATE_BUY_AMOUNTS, VIP_VOUCHER_CLAIM_ENABLED, VIP_VOUCHER_LEVEL, VIP_GEM_DISCOUNT, SUPERNOVA_SHOP_LISTED, SHOP_ACCESS, gemBasePrice, creditShipPrice, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, sleighEnergyDescription, formatFireRate, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
     BOOSTS, UPGRADES, SUPPLIES, clamp, difficultyFor, siegeDifficulty, xpForLevel, readProfile };
 })();

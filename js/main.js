@@ -577,10 +577,11 @@
     }
     if (run.ship.sleigh && !run.ship.alien) {
       const spec = run.ship.sleigh;
-      const activeDuration = AG.updateUnlocked?.() ? spec.duration : 10;
-      const state = !game.nativeUltimateEnabled() ? 'Disabled by fitted ultimate' :
-        run.sleigh ? Math.max(0, activeDuration - run.sleigh.elapsed).toFixed(1) + 's riding' :
-        run.energy >= spec.energy ? 'Charged · waiting for enemies' : 'Charges at ' + spec.energy + '%';
+      const phase = run.sleighDraining ? 'Draining to 0%' : 'Charging to ' + (spec.thresholds[run.sleighChargeCount] ?? run.energyCap) +
+        '%' + (run.sleighChargeSlow > 0 ? ' at half speed' : '');
+      const activeSleighs = run.sleighs.length;
+      const state = !game.nativeUltimateEnabled() ? 'Ultimate slot occupied' : phase +
+        (activeSleighs ? ' · ' + activeSleighs + (activeSleighs === 1 ? ' sleigh active' : ' sleighs active') : '');
       setText($('ship-ability'), spec.name + ' · ' + state);
     }
     if (run.ship.alien) setText($('ship-ability'), run.tendrils.length + ' tendrils' + (run.ship.mindControl ? ' · Mind control ' + (run.mindCooldown > 0 ? Math.ceil(run.mindCooldown) + 's' : 'ready') : ''));
@@ -1588,9 +1589,10 @@
         limits.push('Nova Aegis requires an empty Ultimate slot and is lost on alienation.');
       }
       if (ship.sleigh) {
-        abilities.push(AG.updateUnlocked?.()
-          ? 'Sleigh Ride activates at ' + ship.sleigh.energy + '% energy, steers toward enemies for ' + (ship.sleigh.targetDuration ?? 6) + 's across an ' + ship.sleigh.duration + 's flight (340 speed), dealing ' + ship.sleigh.damageScale + '× base shot damage (min ' + ship.sleigh.damage + ') on contact, up to once per second per enemy.'
-          : 'Sleigh Ride activates at ' + ship.sleigh.energy + '% energy and flies across the screen over 10s, dealing ' + ship.sleigh.damageScale + '× base shot damage (min ' + ship.sleigh.damage + ') on contact, up to once per second per enemy.');
+        const spec = ship.sleigh;
+        abilities.push(AG.sleighEnergyDescription(spec) + ' Each sleigh steers toward enemies for ' + spec.targetDuration +
+          's during an ' + spec.duration + 's flight, dealing ' + spec.damageScale + '× base shot damage (minimum ' +
+          spec.damage + ') on contact, up to once per second per enemy.');
         limits.push('Sleigh Ride requires an empty Ultimate slot and is lost on alienation.');
       }
       if (ship.barrage) {

@@ -28,11 +28,11 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Supernova | godly | 245 | 508 | 0.165 | 6 | 3 | 120% | — |
 | UFO | legendary | 185 | 440 | 0.2 | 4.5 | 3 | 300% | — |
 | Snowman | godly | 220 | 488 | 0.185 | 5.5 | 3 | 115% | — |
-| Santa | mythical | 215 | 484 | 0.185 | 5 | 3 | 115% | — |
+| Santa | mythical | 215 | 484 | 0.185 | 5 | 3 | 150% | — |
 
 - **Supernova:** Removed from the Premium Shop. If relisted, the starting price is 200 Star Gems and the price and wait double after each purchase, starting with a one-hour wait. Available through Daily Quests. Owned ships stay playable. Nova Aegis starts with a 12-second cooldown and absorbs 1.5× max hull. Recharges 20 seconds after breaking. Requires an empty Ultimate slot. Alien variants cannot use Nova Aegis.
 - **Singularity:** Obtained from the Spaceship Crate. Barrage uses 100% energy if at least half of the wave remains. Fires 960 shots over 8 seconds in six passes over an 80° forward arc. Shots deal 1.35× base damage, benefit from boosts, and can hit three enemies or reflect off side walls. Rapid Fire at activation can raise the shot count up to 4×. A fitted Ultimate disables Barrage. The main gun pauses during Barrage.
-- **Santa:** Obtained from Christmas Stockings or Jolly Gift Bags. Sleigh Ride automatically spends 50% energy when a hostile enemy is on screen, moves at 340 speed and actively targets enemies for 6 seconds across an 8-second flight to deal 12× base shot damage (minimum 80) on contact, up to once per second to each enemy. An occupied Ultimate slot or alienation disables Sleigh Ride.
+- **Santa:** Obtained from Christmas Stockings or Jolly Gift Bags. Sleigh Ride summons a sleigh without spending energy at 50% and 100% on the way up to 150%. At 150%, energy drains by 10 percentage points per second and summons again at 100% and 50%. Charging resumes at 0%. After each summon, energy charges at half speed for five seconds. Sleighs can overlap. Each moves at 340 speed and targets enemies for 6 seconds of its 8-second flight, dealing 12× base shot damage (minimum 80) on contact, up to once per second per enemy. An occupied Ultimate slot or alienation disables Sleigh Ride.
 - **Alien variants:** Any obtainable regular ship except the UFO can be alienated once. Its rarity and energy cap carry over. Hull, movement speed, base damage, and firing rate are 1.15× the donor’s. Alien ships use tendrils (25% energy to extend, draining 0.5% energy per active tendril per second, dealing 60% base shot damage per tick minimum 2, and healing 35% of drained health) and can gain Mind Control by crafting (25-second cooldown; all allied enemy types fire). They lose the donor’s native ultimate.
 
 ## Upgrades
@@ -101,7 +101,7 @@ Rates are for a single opening. Within each tier, the named results are equally 
 
 | Crate | Rarity | Regular price | Results and per-item odds |
 | --- | --- | --- | --- |
-| Spaceship Crate | epic | 8 Star Gems | Comet 58%, Eclipse 27%, Zenith 12%, Singularity 3% |
+| Spaceship Crate | epic | 8 Star Gems | Comet 60%, Eclipse 27%, Zenith 12%, Singularity 1% |
 | Enemy Crate | epic | 6 Star Gems | Grunt 36%, Shooter 26%, Diver 18%, Tank 13%, Smoke Ninja 7% |
 | Upgrade Crate | rare | 6 Star Gems | Auxiliary Booster 13%, Swift Wings 13%, Pulse Cannon 13%, Blast Missile 13%, Rail Lance 11.25%, Fusion Drive 11.25%, Carbon Wing 11.25%, Boost Cycle 11.25%, Nova Emitter 1.5%, Lightning Beacon 1.5% |
 
@@ -295,10 +295,10 @@ The Alien Event menu opens on 29 November 2026 at 17:00 AEDT. Its 15 quests unlo
 - The Christmas event runs from midnight AEDT on 1 December 2026 until midnight AEDT on 1 January 2027. Alien Event's ended banner disappears at noon AEDT on 1 December.
 - A **Snowball** is crafted only in the Crafter, using nine Snowflakes. Use one Snowball at a time in Build the Snowman until 50% progress (75 Snowballs), then use one or all available Snowballs. Christmas milestone waves award 27 Snowflakes before the usual escape adjustment, alongside existing seasonal drops. The giant snowman grows from the bottom up, using 50 Snowballs for each of its three sections. Completing it takes 150 Snowballs, made from 1,350 Snowflakes.
 - Each reached snowman milestone has its own Claim button. Claim All Rewards collects every reached milestone that has not been claimed. Milestones already paid out in older saves are marked claimed. Standard 10% milestones award one Jolly Gift Bag. At 25% and 75% the reward includes two bags, at 50% it includes five, and at 100% it includes ten and the Godly **Snowman** spaceship.
-- **Santa** is Mythical with 215 hull, 484 movement speed, five base damage, a 0.185-second firing interval, and three engines. The Christmas Stocking has a 1.5% chance to give Santa. Its Sleigh Ride automatically spends 50% energy when a hostile enemy is on screen, moves at 340 speed, and actively steers toward enemies for 6 seconds across an 8-second flight, dealing 12× base shot damage (minimum 80) to each enemy touched at most once per second. An occupied Ultimate slot or alienation disables Sleigh Ride.
+- **Santa** is Mythical with 215 hull, 484 movement speed, five base damage, a 0.185-second firing interval, three engines, and a 150% energy cap. The Christmas Stocking has a 0.5% chance to give Santa.
 - **Alien Crafter** is an Exclusive item automatically awarded on every completion of Alien Battle Pass quest 10, including prior clears and replays. Right-click the item in Inventory and select Use to permanently unlock the Alien Recipes tab in the Crafter. The item remains in Inventory and its action then reads Already used. Earned Alien Event rewards can still be collected from Pilot Profile after the event ends.
 
-- **Christmas Stocking:** Legendary crate. Earn two every 5% of snowman progress through 50%, then three every 5% through 100%, for 50 total. During Christmas, enemies have a 0.6% base chance to drop a Stocking and a 0.15% chance to drop a Jolly Gift Bag. Each Stocking gives exactly one reward: a Jolly Gift Bag (20%), 8–18 Snowflakes (48%), 1–3 Snowballs (30.5%), or 1 Santa ship (1.5%).
+- **Christmas Stocking:** Legendary crate. Earn two every 5% of snowman progress through 50%, then three every 5% through 100%, for 50 total. During Christmas, enemies have a 0.6% base chance to drop a Stocking and a 0.15% chance to drop a Jolly Gift Bag. Each Stocking gives exactly one reward: a Jolly Gift Bag (20%), 8–18 Snowflakes (48%), 1–3 Snowballs (31.5%), or 1 Santa ship (0.5%).
 
 ## Cloud accounts and Guest mode
 

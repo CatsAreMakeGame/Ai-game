@@ -104,7 +104,7 @@
   ITEMS.alienToken.icon = 'icons/game-icons/items/alien_token.svg';
   ITEMS.alienEgg.icon = 'icons/game-icons/items/alien_egg.svg?v=classic-restored';
   const clone = value => JSON.parse(JSON.stringify(value));
-  const checkpointKeys = ['level', 'xp', 'score', 'energy', 'shieldHp', 'shieldCooldowns', 'escaped', 'deployed', 'serumCooldown', 'total', 'spawned', 'resolved', 'killed', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'sleigh', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
+  const checkpointKeys = ['level', 'xp', 'score', 'energy', 'shieldHp', 'shieldCooldowns', 'escaped', 'deployed', 'serumCooldown', 'total', 'spawned', 'resolved', 'killed', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'sleighs', 'sleighDraining', 'sleighChargeCount', 'sleighChargeSlow', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
   const eventActive = (time = Date.now()) => time < EVENT_END;
   const siegeModeAvailable = (time = Date.now()) => eventActive(time) && AG.siegeLive(time);
   const mainBoss = (wave, mode) => wave >= 10 && wave % 10 === 0 ?
@@ -281,7 +281,7 @@
   function stockingTotals(count, random) {
     const outcomes = [
       { weight: 20, items: ['jollyGiftBag'] }, { weight: 48, items: ['snowflake'] },
-      { weight: 30.5, items: ['snowball'] }, { weight: 1.5, items: ['santa'] }
+      { weight: 31.5, items: ['snowball'] }, { weight: .5, items: ['santa'] }
     ];
     const rewards = {};
     for (const [id, amount] of crateTotals({ outcomes }, count, random)) {
@@ -406,7 +406,14 @@
       if (!this.nativeUltimateEnabled()) {
         this.run.aegisShield = 0;
         this.run.barrage = null;
-        this.run.sleigh = null;
+      }
+      if (!this.run.ship.sleigh || !this.nativeUltimateEnabled()) {
+        this.run.sleighs = [];
+        this.run.sleighDraining = false;
+        this.run.sleighChargeCount = 0;
+        this.run.sleighChargeSlow = 0;
+      } else if (!Object.hasOwn(saved, 'sleighs') && saved.sleigh) {
+        this.run.sleighs = [saved.sleigh];
       }
       if (!this.upgradeEffects().vertical) this.run.player.y = HEIGHT - 58;
       // Older checkpoints had no break timer. Resume them at the next wave as before.
@@ -693,9 +700,13 @@
       return this.boostCount('overdrive') + Number(this.hasEnergyOverdriveBoost());
     },
 
-    gainEnergy(amount, ceiling = this.run.energyCap) {
+    gainEnergy(amount, ceiling = this.run.energyCap, duration = 0) {
       const run = this.run;
-      if (run.energyOverdrive || run.energy > run.energyCap) return;
+      if (run.sleighDraining || run.energyOverdrive || run.energy > run.energyCap) return;
+      if (run.sleighChargeSlow > 0) {
+        const slowedFraction = duration > 0 ? Math.min(duration, run.sleighChargeSlow) / duration : 1;
+        amount *= 1 - slowedFraction / 2;
+      }
       if (run.energy < ceiling) run.energy = Math.min(ceiling, run.energy + amount);
       this.tryEnergyOverdrive();
     },
@@ -748,8 +759,9 @@
         if (run.tendrils.length) run.energy = Math.max(0, run.energy - .5 * run.tendrils.length * dt);
         else if (AG.combatLive(now) && run.ship.frame === 'ufo') this.gainEnergy(2.5 * dt, run.energyCap);
         else if (AG.combatLive(now) && run.ship.alien) this.gainEnergy(3 * dt, run.energyCap);
-        else this.gainEnergy(.75 * dt, run.energyCap);
+        else this.gainEnergy(.75 * dt, run.energyCap, dt);
       }
+      run.sleighChargeSlow = Math.max(0, run.sleighChargeSlow - dt);
       if (run.energy <= 1e-8 && run.tendrils.length) while (this.retractTendril()) {}
       run.serumCooldown = Math.max(0, (run.serumCooldown ?? 0) - dt);
       if (run.ship.mindControl && run.mindCooldown > 0) {

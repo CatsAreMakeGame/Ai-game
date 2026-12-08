@@ -890,7 +890,7 @@
         ctx.stroke();
         ctx.restore();
       }
-      if (run.sleigh) this.drawSantaSleigh(run.sleigh);
+      for (const sleigh of run.sleighs) this.drawSantaSleigh(sleigh);
       this.drawTrail(run, AG.trailsActive(game.now()) ? game.profile.trail : '', dt);
       if (player.hp > 0 && (player.invulnerable <= 0 || Math.floor(player.invulnerable * 12) % 2 === 0)) {
         this.ship(player.x, player.y, run.ship.color, 0.84, run.shipId);
