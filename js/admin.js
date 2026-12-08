@@ -270,24 +270,19 @@
     const spawnPickup = run && button('Spawn item pickup', () => {
       const count = quantity();
       if (count === null) return;
-      const chest = item.value === 'fieldChest' || item.value === 'alienChest';
-      const unlimitedBatches = AG.rewardsLive(game.now());
-      const limit = unlimitedBatches ? 512 : Math.max(0, 512 - (run.adminSpawnedItems ?? 0));
-      if (qol && count > limit) {
-        feedback.textContent = unlimitedBatches ? 'Spawn up to 512 items at a time.' :
-          limit ? 'You can spawn ' + limit + ' more items this run.' : 'The 512-item limit for this run has been reached.';
+      if (count > AG.MAX_TEST_PICKUP_COUNT) {
+        feedback.textContent = 'Enter a quantity up to 10 billion.';
+        amount.focus();
         return;
       }
-      if (!qol && (chest || Object.hasOwn(AG.BOOSTS, item.value)) && count > 100) {
-        feedback.textContent = 'Spawn up to 100 chests or boosts at a time.';
+      if (!game.spawnTestPickups(item.value, count)) {
+        feedback.textContent = 'Could not spawn that pickup in this match.';
         return;
       }
-      if (qol && !unlimitedBatches) run.adminSpawnedItems = (run.adminSpawnedItems ?? 0) + count;
-      if (chest) {
-        for (let i = 0; i < count; i++) game.dropItem('fieldChest', run.player.x + (i % 7 - Math.min(count - 1, 6) / 2) * 35,
-          run.player.y - 100 - Math.floor(i / 7) * 28);
-      } else game.dropItem(item.value, run.player.x, run.player.y - 100, count);
-      feedback.textContent = AG.ITEMS[item.value].name + ' ×' + count.toLocaleString() + ' dropped in the flight lane.';
+      const name = AG.itemName(item.value);
+      feedback.textContent = count >= AG.STACKED_TEST_PICKUP_MIN
+        ? 'Spawned one ' + name + ' pickup carrying ×' + count.toLocaleString() + '.'
+        : 'Spawned ' + count.toLocaleString() + ' individual ' + name + ' pickups.';
     });
     if (spawnPickup) itemActions.push(spawnPickup);
     function syncItemActions() {
@@ -310,7 +305,7 @@
     });
     item.addEventListener('change', syncItemActions);
     syncItemActions();
-    if (qol) items.append(element('p', AG.rewardsLive(game.now()) ? 'Up to 512 spawned items per batch.' : 'Up to 512 spawned items per run.', 'panel-note'));
+    if (run) items.append(element('p', 'Up to 511 individual pickups. Quantities from 512 to 10 billion spawn as one pickup.', 'panel-note'));
     actions(items, ...itemActions);
     actions(items, button('Grant everything', () => { game.grantEverything(); refresh(); }, { primary: true }));
     items.append(feedback);
@@ -352,6 +347,17 @@
     }), button('Fresh test run', () => { game.start(); resumeFlight(); }));
 
     if (run) {
+      if (flight) {
+        const skipLabel = element('label', ' Insta Skip (one wave per second)');
+        const autoSkip = element('input');
+        autoSkip.type = 'checkbox';
+        autoSkip.checked = Boolean(run.testInstaSkip);
+        autoSkip.addEventListener('change', () => {
+          if (!game.setTestInstaSkip(autoSkip.checked)) autoSkip.checked = Boolean(run.testInstaSkip);
+        });
+        skipLabel.prepend(autoSkip);
+        wave.append(skipLabel);
+      }
       actions(wave, button('Clear wave', () => {
         for (const type of run.pending) if (AG.BOSSES[type]) game.spawn(type);
         run.pending.length = 0;
@@ -433,6 +439,32 @@
         energyInput.value = String(run.energyCap);
         status.textContent = 'Ship fully charged.';
       }));
+
+      if (flight) {
+        const boostTools = group(flightTools, 'Apply timed boost');
+        const boost = select(boostTools, 'Boost', Object.entries(AG.BOOSTS)
+          .filter(([, spec]) => spec.duration > 0)
+          .map(([id, spec]) => [id, spec.name])
+          .sort(([, first], [, second]) => first.localeCompare(second)));
+        const durationLabel = element('label', 'Boost duration (seconds)');
+        const duration = element('input');
+        duration.type = 'number';
+        duration.min = '0';
+        duration.step = 'any';
+        duration.value = String(AG.BOOSTS[boost.value].duration);
+        durationLabel.append(duration);
+        boostTools.append(durationLabel);
+        boost.addEventListener('change', () => { duration.value = String(AG.BOOSTS[boost.value].duration); });
+        actions(boostTools, button('Apply boost to ship', () => {
+          const seconds = duration.valueAsNumber;
+          if (!game.setTestBoost(boost.value, seconds)) {
+            status.textContent = 'Enter a positive duration while a test match is active.';
+            duration.focus();
+            return;
+          }
+          status.textContent = AG.BOOSTS[boost.value].name + ' activated for ' + seconds.toLocaleString() + ' seconds.';
+        }));
+      }
 
       const combat = group(flightTools, 'Enemy testing');
       const enemy = select(combat, 'Enemy type', Object.keys(AG.ENEMIES)

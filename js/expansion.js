@@ -104,7 +104,7 @@
   ITEMS.alienToken.icon = 'icons/game-icons/items/alien_token.svg';
   ITEMS.alienEgg.icon = 'icons/game-icons/items/alien_egg.svg?v=classic-restored';
   const clone = value => JSON.parse(JSON.stringify(value));
-  const checkpointKeys = ['level', 'xp', 'score', 'energy', 'shieldHp', 'shieldCooldowns', 'escaped', 'deployed', 'serumCooldown', 'total', 'spawned', 'resolved', 'killed', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'sleighs', 'sleighDraining', 'sleighChargeCount', 'sleighChargeSlow', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown'];
+  const checkpointKeys = ['level', 'xp', 'score', 'energy', 'shieldHp', 'shieldCooldowns', 'escaped', 'deployed', 'serumCooldown', 'total', 'spawned', 'resolved', 'killed', 'targetMode', 'boosts', 'aegisCooldown', 'aegisShield', 'mindCooldown', 'stats', 'drops', 'boostCycleOn', 'boostCycleDelay', 'cleared', 'activeSeconds', 'loadout', 'energyOverdrive', 'overdriveTick', 'overdriveSuppressed', 'controlSequence', 'enemySmoke', 'smokeDamageIn', 'asteroidDelay', 'asteroidField', 'asteroids', 'barrage', 'sleighs', 'sleighDraining', 'sleighChargeCount', 'sleighChargeSlow', 'snowfall', 'snowCooldown', 'snowShotCount', 'tridentCooldown', 'tridentWave50Used', 'tridentWave50Queued'];
   const eventActive = (time = Date.now()) => time < EVENT_END;
   const siegeModeAvailable = (time = Date.now()) => eventActive(time) && AG.siegeLive(time);
   const mainBoss = (wave, mode) => wave >= 10 && wave % 10 === 0 ?
@@ -265,7 +265,15 @@
       eventActive(now) ? ['alienCell', 'alienMind', 'alienSerum'] : [];
   }
 
-  function fieldChestRewards(random) {
+  function fieldChestRewards(random, count = 1) {
+    if (count > 1) {
+      const rewards = { credit: uniformLootTotal(12, 28, count, random) };
+      const gems = binomial(count, .03, random);
+      const tokens = binomial(count, AG.ALIEN_TOKEN_ODDS, random);
+      if (gems) rewards.gem = gems;
+      if (tokens) rewards.alienToken = tokens;
+      return rewards;
+    }
     const rewards = { credit: 12 + Math.floor(random() * 17) };
     if (random() < .03) rewards.gem = 1;
     if (random() < AG.ALIEN_TOKEN_ODDS) rewards.alienToken = 1;

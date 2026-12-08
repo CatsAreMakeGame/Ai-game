@@ -71,7 +71,7 @@
   const tooltipText = id => {
     const item = ITEMS[id];
     const snowman = item.frame === 'snowman' ?
-      ' · Homing snowballs freeze the strongest enemy for 8 seconds (2× damage) every 20th shot. Hull, speed, damage and fire rate are 1.4× during snowfall. Both passives work with a fitted Ultimate.' : '';
+      ' · Every 20th homing snowball deals 2× damage and can freeze an enemy once: 5s for the current wave’s main boss and 8s otherwise. Hull, speed, damage and fire rate are 1.4× during snowfall. Both passives work with a fitted Ultimate.' : '';
     if (item.alien) return item.hull + ' hull · ' + Math.round(item.speed) + ' speed · ' + item.damage +
       ' damage · ' + AG.formatFireRate(item.delay) + ' · ' + item.engines + (item.engines === 1 ? ' engine' : ' engines') + ' · ' + AG.energyCapacity(item) + '% energy' + snowman;
     if (!SHIPS[id]) return item.description ?? '';
@@ -333,7 +333,6 @@
       track.append(tile);
       if (winning) {
         winner = tile;
-        tile.append(element('b', '×' + result.amount.toLocaleString(), 'reel-quantity'));
       }
     });
     viewport.append(track, marker);
@@ -347,6 +346,7 @@
       revealed = true;
       animation?.cancel();
       track.style.transform = centered(winner);
+      winner.append(element('b', '×' + result.amount.toLocaleString(), 'reel-quantity'));
       winner.classList.add('reel-winner');
       dialog.classList.add('reel-revealed');
       message.textContent = AG.itemName(result.type) + ' ×' + result.amount.toLocaleString() + ' · ' + (item.rarity ?? 'common');

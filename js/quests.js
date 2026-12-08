@@ -330,12 +330,12 @@
 
     canFireCoreWeapon() {
       const run = this.run;
-      if (!AG.questsActive(this.now()) || this.state !== 'playing' || (!this.itemCooldownsSkipped() && run.tridentCooldown > 0)) return false;
+      if (!run || !AG.questsActive(this.now())) return false;
       if (run.wave === 50) {
-        const boss = this.coreBoss();
-        return Boolean(boss && boss.y >= 0 && !boss.coreCharged);
+        return ['playing', 'intermission'].includes(this.state) && !run.tridentWave50Used && !this.coreBoss()?.coreCharged;
       }
-      return run.enemies.some(enemy => !enemy.allied && enemy.type !== 'alienKing');
+      return this.state === 'playing' && (this.itemCooldownsSkipped() || !(run.tridentCooldown > 0)) &&
+        run.enemies.some(enemy => !enemy.allied && enemy.type !== 'alienKing');
     },
 
     fireCoreWeapon() {
@@ -343,6 +343,20 @@
       const run = this.run;
       run.tridentCooldown = 90;
       const boss = this.coreBoss();
+      if (run.wave === 50) {
+        run.tridentWave50Used = true;
+        if (!boss && run.pending.includes('nexus')) {
+          run.tridentWave50Queued = true;
+          this.notify('upgrade', 'Golden Trident armed for the Nexus Overlord');
+          return true;
+        }
+      }
+      this.releaseCoreWeapon(boss);
+      return true;
+    },
+
+    releaseCoreWeapon(boss) {
+      const run = this.run;
       const targets = run.enemies.filter(enemy => !enemy.allied && enemy.type !== 'alienKing');
       run.coreBeam = { x: run.player.x, y: run.player.y, targets, life: .85 };
       if (boss) {
@@ -365,7 +379,6 @@
         this.hitEnemy(index, damage, 'trident');
       }
       this.notify('upgrade', boss?.coreCharged ? 'Golden Trident · Energy Core exposed' : 'Golden Trident · Enemy health halved');
-      return true;
     },
 
     dropEnergyCore(enemy) {

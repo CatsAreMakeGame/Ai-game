@@ -6,6 +6,8 @@ window.AG = (() => {
   const LAST_WAVE = 50;
   const MAX_WAVE = 2147483647;
   const SUPPLY_LEVEL = 5;
+  const STACKED_TEST_PICKUP_MIN = 512;
+  const MAX_TEST_PICKUP_COUNT = 10_000_000_000;
   const AUTO_SKIP_AT = 0.6;
   const ICONS = {
     locked: 'icons/game-icons/vector-icons/ui/locked-supplies.png',
@@ -77,7 +79,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 24, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-12-08-santa-sleigh-cycle-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-12-08-combat-admin-pickups-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -123,13 +125,13 @@ window.AG = (() => {
     candyCane: { name: 'Candy Cane', rarity: 'rare', glyph: '✦', duration: 35, storePickup: true,
       description: 'Increases the speed of your projectiles by 30% for 35 seconds.' },
     goldenTrident: { name: 'Golden Trident', rarity: 'legendary', duration: 0, coreWeapon: true, glyph: '♆',
-      description: 'Halves current enemy health (90-second cooldown). On wave 50, use once to destroy the other enemies and expose the lead Nexus Overlord’s Energy Core, empowering it into a 5×-health raid boss.' },
+      description: 'Halves current enemy health (90-second cooldown). Use once at any time on wave 50, even during cooldown. If the Nexus Overlord has yet to appear, the Trident arms for its arrival. It destroys the other enemies and exposes the lead Nexus Overlord’s Energy Core, empowering it into a 5×-health raid boss.' },
     snowCrystal: { name: 'Snow Crystal', rarity: 'rare', duration: 0, snowfall: true,
       glyph: '❄', description: 'Summons snowfall from a boost slot. 60-second cooldown.' },
     quickload: { name: 'Quickload Cache', rarity: 'epic', duration: 10, barrels: 1, pickupChance: .0045,
-      glyph: 'Ⅱ', description: 'Adds one extra projectile per volley (up to 5) for 10 seconds. Also used to craft Twin Cannon.' },
-    salvoAmmo: { name: 'Salvo Cache', rarity: 'legendary', duration: 12, barrels: 2, pickupChance: .0018,
-      glyph: 'Ⅲ', description: 'Adds two extra projectiles per volley (up to 5) for 12 seconds. Also used to craft Triple Cannon.' },
+      glyph: 'Ⅱ', description: 'Adds one extra projectile per volley for 10 seconds. Stacks with cannon upgrades and Salvo Cache. Also used to craft Twin Cannon.' },
+    salvoAmmo: { name: 'Salvo Cache', rarity: 'legendary', duration: 12, barrels: 3, pickupChance: .0018,
+      glyph: 'Ⅲ', description: 'Adds three extra projectiles per volley for 12 seconds. Stacks with cannon upgrades and Quickload Cache. Also used to craft Triple Cannon.' },
     heal: { name: 'Hull repair', description: 'Restores up to 35 hull.', file: 'heal', color: '#71efad', glyph: '+', duration: 0 },
     rapidFire: { name: 'Rapid fire', description: 'Fires faster for 10 seconds.', file: 'rapid-fire', color: '#ffe177', glyph: '»', duration: 10 },
     doubleDamage: { name: 'Double damage', description: 'Doubles shot damage for 10 seconds.', file: 'double-damage', color: '#ffab83', glyph: '×', duration: 10 },
@@ -182,8 +184,8 @@ window.AG = (() => {
       boostRelay: { types: 5, capacity: 40, interval: .4 },
       description: 'Holds up to 40 each of five boost types, with 0.4 seconds between activations.' },
     boostOverdrive: { name: 'Boost Overdrive', slot: 'Ability', rarity: 'mythical', glyph: '▣', premium: 120,
-      boostRelay: { types: 5, capacity: 150, interval: 0 },
-      description: 'Holds up to 150 each of five boost types and activates eligible boosts without a delay.' }
+      boostRelay: { types: 3, capacity: 150, interval: 0 },
+      description: 'Holds up to 150 each of three boost types and activates eligible boosts without a delay.' }
   };
   const TRAILS = {
     wispTrail: { name: 'Wisp Trail', rarity: 'rare', glyph: '〰', description: 'Wisps of wind drift behind your ship.' },
@@ -611,6 +613,6 @@ window.AG = (() => {
   }
 
   return { get ALIEN_PASS_START() { return releaseAt('battlePass'); }, releaseSchedule, releaseAt, alienPassActive,
-    qolActive, alienRevampActive, combatLive, rewardsLive, economyLive, hangarLive, siegeLive, hullText, REPAIR_DROP_MULTIPLIER, canAwardItem, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, ALIEN_EGG_DROP_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, enemyCrateDealActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, nextDailyReset, timeRemaining, CURRENCIES, CRATE_BUY_AMOUNTS, VIP_VOUCHER_CLAIM_ENABLED, VIP_VOUCHER_LEVEL, VIP_GEM_DISCOUNT, SUPERNOVA_SHOP_LISTED, SHOP_ACCESS, gemBasePrice, creditShipPrice, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, sleighEnergyDescription, formatFireRate, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
+    qolActive, alienRevampActive, combatLive, rewardsLive, economyLive, hangarLive, siegeLive, hullText, REPAIR_DROP_MULTIPLIER, canAwardItem, isFlightItem, isRelayBoost, CHRISTMAS_DROPS, TRAILS, TRAILS_START, ALIEN_TOKEN_START, ALIEN_TOKEN_DURATION, ALIEN_TOKEN_ODDS, ALIEN_EGG_DROP_ODDS, WISP_TRAIL_ODDS, trailsActive, alienTokenActive, alienChestEvent, QUESTS_START, questsActive, SNOW_START, SNOW_END, snowSeason, BALANCE_START, balanceActive, aegisCapacity, crateUnitPrice, CONTENT_START, LAUNCH_DEALS_END, SHIP_CRATE_OFFER_PRICE, launchDealsActive, enemyCrateDealActive, PREMIUM_PURCHASE_COOLDOWN, updateGiftDay, nextDailyReset, timeRemaining, CURRENCIES, CRATE_BUY_AMOUNTS, VIP_VOUCHER_CLAIM_ENABLED, VIP_VOUCHER_LEVEL, VIP_GEM_DISCOUNT, SUPERNOVA_SHOP_LISTED, SHOP_ACCESS, gemBasePrice, creditShipPrice, UPDATE_GIFTS, contentActive, itemAvailable, liveCrate, merchantCatalog, formatCurrency, energyCapacity, sleighEnergyDescription, formatFireRate, itemName, slotAvailable, fitLoadout, SHIP_ORDER, MERCHANT, BOOST_LOCK, WIDTH, HEIGHT, LAST_WAVE, MAX_WAVE, TARGET_MODES, BOSSES, bossLineup, RARITIES, CRATES, ITEMS, SLOTS, SUPPLY_LEVEL, STACKED_TEST_PICKUP_MIN, MAX_TEST_PICKUP_COUNT, AUTO_SKIP_AT, ICONS, SHIPS, ENEMIES,
     BOOSTS, UPGRADES, SUPPLIES, clamp, difficultyFor, siegeDifficulty, xpForLevel, readProfile };
 })();

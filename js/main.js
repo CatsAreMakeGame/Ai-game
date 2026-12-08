@@ -625,7 +625,7 @@
       const slot = $('flight-boost-' + i);
       const ready = game.boostSlotOpen(i);
       slot.disabled = Boolean(panelKind) || !ready || !id || !game.canUseBoost(id);
-      const cooldown = game.itemCooldownsSkipped() ? 0 : id === 'snowCrystal' ? run.snowCooldown : id === 'goldenTrident' ? run.tridentCooldown : id === 'alienSerum' ? run.serumCooldown : (run.shieldCooldowns[id] ?? 0);
+      const cooldown = game.itemCooldownsSkipped() ? 0 : id === 'snowCrystal' ? run.snowCooldown : id === 'goldenTrident' ? (run.wave === 50 ? 0 : run.tridentCooldown) : id === 'alienSerum' ? run.serumCooldown : (run.shieldCooldowns[id] ?? 0);
       const caption = !ready ? 'Lv ' + [1, 5, 10][i] : cooldown > 0 ? Math.ceil(cooldown) + 's' : id ? '×' + game.itemCount(id) : 'Empty';
       if (slot.dataset.item !== (ready ? id : 'locked')) {
         slot.dataset.item = ready ? id : 'locked';
@@ -1599,7 +1599,7 @@
         abilities.push(ship.barrage.name + ' costs ' + ship.barrage.energy + '% energy.');
         limits.push('Requires an empty Ultimate slot and at least half of the wave remaining. Lost on alienation.');
       }
-      if (ship.frame === 'snowman') abilities.push('Homing snowballs; every 20th shot fires a freezing Snow Crystal (8s freeze, 2× damage). Snowfall boosts combat stats by 1.4×.');
+      if (ship.frame === 'snowman') abilities.push('Every 20th homing shot is a Snow Crystal with 2× damage. Each enemy can be frozen once, for 5s on the current main boss and 8s otherwise. Snowfall boosts combat stats by 1.4×.');
       if (ship.enemyFrame) abilities.push('Enemy-style rounds (460 speed) and reduced enemy detection range.' + (ship.frame === 'enemySmokeNinja' ? ' Leaves passive smoke.' : ''));
       if (id === 'ufo') {
         abilities.push('Regenerates 2.5% energy per second up to 300%.');

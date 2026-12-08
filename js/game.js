@@ -203,6 +203,39 @@
       return true;
     }
 
+    setTestInstaSkip(enabled) {
+      const state = this.state === 'paused' ? this.resumeState : this.state;
+      if (!this.testing || !this.run || this.run.practice || !['playing', 'intermission'].includes(state)) return false;
+      this.run.testInstaSkip = Boolean(enabled);
+      this.run.testInstaSkipElapsed = 0;
+      return true;
+    }
+
+    spawnPendingTogether(source = this.run) {
+      for (const type of source.pending.splice(0)) this.spawn(type, false, source);
+      if (source === this.run && source.wave === 50 && source.tridentWave50Queued) {
+        source.tridentWave50Queued = false;
+        this.releaseCoreWeapon(this.coreBoss());
+      }
+    }
+
+    updateTestInstaSkip(dt) {
+      const run = this.run;
+      if (!this.testing || !run.testInstaSkip || run.practice || run.wave >= this.waveLimit) return false;
+      run.testInstaSkipElapsed += dt;
+      if (run.testInstaSkipElapsed + 1e-8 >= 1) {
+        run.testInstaSkipElapsed = Math.max(0, run.testInstaSkipElapsed - 1);
+        const { wave, spawned, resolved, total, killed } = run;
+        for (const prior of run.carryWaves) this.spawnPendingTogether(prior);
+        run.carryWaves = [];
+        this.spawnPendingTogether();
+        this.beginWave(wave + 1, true);
+        this.spawnPendingTogether();
+        this.notify('skip', { wave, spawned, resolved, total, killed });
+      }
+      return true;
+    }
+
     finishWave() {
       const run = this.run;
       const credits = Math.min(Number.MAX_SAFE_INTEGER - this.profile.credits, 12 + Math.min(180, run.wave * 3));
@@ -515,12 +548,12 @@
       if (announce) this.notify('reward', repaired ? '+' + repaired + ' hull' : 'Hull already full');
     }
 
-    applyBoost(type) {
+    applyBoost(type, duration = BOOSTS[type].duration) {
       const boost = BOOSTS[type];
       if (boost.shieldHp) {
         this.run.shieldHp[type] = boost.shieldHp;
         this.run.shieldCooldowns[type] = boost.cooldown;
-        this.run.boosts[type] = [boost.duration];
+        this.run.boosts[type] = [duration];
         this.notify('upgrade', boost.name + ' activated');
         return;
       }
@@ -530,9 +563,19 @@
       } else if (BOOSTS[type].repair) this.repair(BOOSTS[type].repair);
       else {
         const remaining = (this.run.boosts[type] ?? []).reduce((sum, time) => sum + time, 0);
-        this.run.boosts[type] = [remaining + BOOSTS[type].duration];
+        this.run.boosts[type] = [remaining + duration];
         this.notify('upgrade', BOOSTS[type].name + ' activated');
       }
+    }
+
+    setTestBoost(type, seconds) {
+      const state = this.state === 'paused' ? this.resumeState : this.state;
+      if (!this.testing || !this.run || this.run.practice || !['playing', 'intermission'].includes(state) ||
+          !Object.hasOwn(BOOSTS, type) || !(BOOSTS[type].duration > 0) || !Number.isFinite(seconds) ||
+          seconds <= 0 || seconds > Number.MAX_SAFE_INTEGER) return false;
+      delete this.run.boosts[type];
+      this.applyBoost(type, seconds);
+      return true;
     }
 
     setTestDamage(amount) {
@@ -1424,6 +1467,7 @@
       playerHealth.regenDelay = Math.max(0, regenDelay - dt);
       if (regenDelay < dt) this.repair(this.maxHull() * .01 * (dt - regenDelay), false, 'passive');
       this.updateBoostRelay(dt);
+      const instaSkip = this.updateTestInstaSkip(dt);
       if (this.state === 'intermission') {
         const waitingForCore = run.wave === 50 && run.drops.some(drop => drop.type === 'energyCore');
         if (run.wave < this.waveLimit && !waitingForCore) {
@@ -1433,6 +1477,7 @@
         for (let i = run.enemies.length - 1; i >= 0; i--) {
           if (run.enemies[i].allied && !this.actAsAlly(run.enemies[i], dt, true)) run.enemies.splice(i, 1);
         }
+        if (run.asteroidField || run.asteroids.length) this.firePrimary(dt, barrageWasFiring);
         this.updatePlayerShots(dt);
         this.updateMissiles(dt);
         this.updateLaser(dt);
@@ -1440,7 +1485,9 @@
         run.breakTime -= dt;
         const waitingForLoot = run.drops.some(drop => (run.wave === 50 && drop.type === 'energyCore') ||
           (run.wave >= this.waveLimit && (drop.chestReward || drop.type === 'fieldChest')));
-        if (run.breakTime <= 0 && !waitingForLoot) {
+        const waitingForEvents = run.wave >= this.waveLimit &&
+          (run.asteroidDelay != null || run.asteroidField || run.asteroids.length > 0 || run.snowfall > 0);
+        if (run.breakTime <= 0 && !waitingForLoot && !waitingForEvents && !instaSkip) {
           if (run.wave >= this.waveLimit) this.finish('victory');
           else this.beginWave(run.wave + 1);
         }
@@ -1448,9 +1495,37 @@
       }
 
       run.activeSeconds += dt;
+      if (!instaSkip) this.updateWaveSpawns(dt);
+
+      const { player } = run;
+      this.firePrimary(dt, barrageWasFiring);
+
+      if (!this.laserActive()) {
+        this.launchMissile(dt);
+        this.launchSlime(dt);
+      }
+      this.updateAlien(dt);
+      this.moveEnemies(dt);
+      this.updateEnemySmoke(dt);
+      this.updateLaser(dt);
+      this.updateProjectiles(dt);
+      this.updateMissiles(dt);
+      this.collectDrops(dt);
+      if (player.hp <= 0) {
+        if (run.practice) this.fillPractice(run.practice);
+        else this.finish('gameover');
+      } else if (!(instaSkip && run.wave < this.waveLimit) &&
+          !run.pending.length && !run.carryWaves.length && !run.enemies.some(enemy => !enemy.allied)) {
+        if (run.practice) this.fillPractice(run.practice);
+        else this.finishWave();
+      }
+    }
+
+    updateWaveSpawns(dt) {
+      const run = this.run;
       run.spawnIn = Math.max(0, run.spawnIn - dt);
       if (run.wave === 50 && run.pending.length && run.spawnIn === 0) {
-        for (const type of run.pending.splice(0)) this.spawn(type);
+        this.spawnPendingTogether();
       } else if (run.pending.length && run.spawnIn === 0) {
         const bossBatch = !!BOSSES[run.pending[0]];
         const limit = bossBatch ? run.diff.bossPack : run.diff.pack;
@@ -1472,14 +1547,18 @@
       }
       run.carryWaves = run.carryWaves.filter(prior => prior.pending.length);
       if (this.profile.auto && this.canSkip() && (AG.combatLive(this.now()) || run.spawned / run.total >= AUTO_SKIP_AT)) this.skip();
+    }
 
+    firePrimary(dt, barrageWasFiring) {
+      const run = this.run;
       const { player, ship } = run;
       player.fireIn -= dt;
       if (player.fireIn <= 0 && !barrageWasFiring && !run.barrage && !this.laserActive()) {
         const damage = this.shotDamage();
         const { barrels: fittedBarrels, barrelDelay: upgradeBarrelDelay } = this.upgradeEffects();
-        const boostBarrels = (this.boostCount('salvoAmmo') ? 2 : 0) + (this.boostCount('quickload') ? 1 : 0);
-        const barrels = Math.min(5, fittedBarrels + boostBarrels);
+        const boostBarrels = ['quickload', 'salvoAmmo'].reduce((total, id) =>
+          total + (this.boostCount(id) ? BOOSTS[id].barrels : 0), 0);
+        const barrels = fittedBarrels + boostBarrels;
         const enemyRounds = AG.balanceActive(this.now()) && Boolean(AG.SHIPS[run.shipId]?.enemyFrame);
         const barrelDelay = AG.balanceActive(this.now()) ? upgradeBarrelDelay : 1;
         const snowball = ship.frame === 'snowman';
@@ -1495,25 +1574,6 @@
         player.fireIn = Math.max(.055,
           ship.delay * barrelDelay / (this.snowmanMultiplier() * this.snowflakeMultiplier()) * .55 ** this.boostCount('rapidFire') * .68 ** this.overdriveStacks());
         this.notify('fire');
-      }
-
-      if (!this.laserActive()) {
-        this.launchMissile(dt);
-        this.launchSlime(dt);
-      }
-      this.updateAlien(dt);
-      this.moveEnemies(dt);
-      this.updateEnemySmoke(dt);
-      this.updateLaser(dt);
-      this.updateProjectiles(dt);
-      this.updateMissiles(dt);
-      this.collectDrops(dt);
-      if (player.hp <= 0) {
-        if (run.practice) this.fillPractice(run.practice);
-        else this.finish('gameover');
-      } else if (!run.pending.length && !run.carryWaves.length && !run.enemies.some(enemy => !enemy.allied)) {
-        if (run.practice) this.fillPractice(run.practice);
-        else this.finishWave();
       }
     }
 
@@ -1536,11 +1596,9 @@
         if (enemy.allied) { this.actAsAlly(enemy, dt); continue; }
         if (enemy.frozen > 0) {
           enemy.frozen = Math.max(0, enemy.frozen - dt);
-          if (!enemy.frozen && AG.combatLive(this.now())) enemy.thawGrace = 1;
           if (enemy.kingLaser) this.updateAlienKingLaser(enemy, dt);
           continue;
         }
-        if (enemy.thawGrace > 0) enemy.thawGrace = Math.max(0, enemy.thawGrace - dt);
         if (enemy.grips > 0) continue;
         if (run.practice) {
           if (run.practice === 'moving') enemy.x = WIDTH / 2 + 245 * Math.sin(enemy.age * 1.6);
@@ -1787,7 +1845,6 @@
         field.left--;
         field.next += .23;
       }
-      if (!run.asteroids.length) return;
       run.asteroids = run.asteroids.filter(rock => {
         if (rock.hp <= 0) return false;
         rock.x += rock.vx * dt;
@@ -2208,7 +2265,7 @@
       const visible = enemy => enemy && !enemy.allied && enemy.y >= -enemy.size && enemy.hp > 0;
       const effectiveHp = enemy => enemy.hp + (enemy.coreShield ?? 0) + (enemy.formation === 'pair' && !enemy.shieldBroken ? shot.damage : 0);
       const canTarget = enemy => visible(enemy) &&
-        (shot.snowCrystal ? (!AG.combatLive(this.now()) || !(enemy.frozen > 0 || enemy.thawGrace > 0)) :
+        (shot.snowCrystal ? !enemy.snowCrystalFrozen && !(enemy.frozen > 0) :
           effectiveHp(enemy) > (reserved.get(enemy) ?? 0));
       let target = shot.target;
       const priority = shot.snowCrystal ? 'hp' : 'y';
@@ -2241,10 +2298,15 @@
       if (this.snowShotHitsAsteroid(shot, shot.vx * travel, shot.vy * travel)) return false;
       if (distance <= speed * dt + shot.size + target.size) {
         if (shot.snowCrystal) {
-          target.frozen = 8;
-          target.energyBlastCharge = null;
-          target.tendrilCharge = null;
-          run.hostile = run.hostile.filter(bullet => bullet.owner !== target);
+          if (!target.snowCrystalFrozen && !(target.frozen > 0)) {
+            const leadBoss = !target.escort && target.bornWave === run.wave &&
+              target.type === AG.mainBoss(run.wave, run.mode);
+            target.snowCrystalFrozen = true;
+            target.frozen = leadBoss ? 5 : 8;
+            target.energyBlastCharge = null;
+            target.tendrilCharge = null;
+            run.hostile = run.hostile.filter(bullet => bullet.owner !== target);
+          }
           this.hitEnemy(run.enemies.indexOf(target), shot.damage * 2, 'shot', target.x);
         } else {
           this.hitEnemy(run.enemies.indexOf(target), shot.damage, 'shot', target.x);
@@ -2473,6 +2535,30 @@
       }
     }
 
+    spawnTestPickups(type, count) {
+      const run = this.run;
+      const state = this.state === 'paused' ? this.resumeState : this.state;
+      if (!this.testing || !run || run.practice || !['playing', 'intermission'].includes(state) ||
+          !Object.hasOwn(AG.ITEMS, type) || !AG.itemAvailable(type, this.now()) || !AG.canAwardItem(this.profile, type) ||
+          !Number.isSafeInteger(count) || count < 1 || count > AG.MAX_TEST_PICKUP_COUNT ||
+          !Number.isSafeInteger(this.itemCount(type) + count)) return false;
+      if (count >= AG.STACKED_TEST_PICKUP_MIN) {
+        this.dropItem(type, run.player.x, run.player.y - 100, count);
+      } else {
+        const columns = Math.min(21, Math.ceil(Math.sqrt(count * 2)), count);
+        const rows = Math.ceil(count / columns);
+        const bottom = Math.max(70, run.player.y - 100);
+        const horizontalGap = 34;
+        const verticalGap = Math.min(28, (bottom - 22) / Math.max(1, rows - 1));
+        const width = (columns - 1) * horizontalGap;
+        const left = clamp(run.player.x - width / 2, 22, WIDTH - 22 - width);
+        for (let i = 0; i < count; i++) {
+          this.dropItem(type, left + (i % columns) * horizontalGap, bottom - Math.floor(i / columns) * verticalGap);
+        }
+      }
+      return true;
+    }
+
     dropItem(type, x, y, amount = 1, enemyDrop = false) {
       this.run.drops.push({ type, amount, x: clamp(x, 22, WIDTH - 22),
         y: clamp(y, 22, HEIGHT - 22), age: 0, size: 16, enemyDrop });
@@ -2599,7 +2685,7 @@
         const rank = id => ranks.indexOf(AG.ITEMS[id]?.rarity ?? 'common');
         if (!run.stats.rarest || rank(drop.type) > rank(run.stats.rarest)) run.stats.rarest = drop.type;
         if (drop.type === 'fieldChest') {
-          const rewards = AG.fieldChestRewards(this.random);
+          const rewards = AG.fieldChestRewards(this.random, drop.amount);
           const tokens = Object.entries(rewards);
           const center = clamp(drop.x, 94, WIDTH - 94);
           tokens.forEach(([type, amount], i) => {
