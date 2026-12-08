@@ -491,19 +491,29 @@
       return id;
     },
 
-    craft(grid, scope = 'normal') {
+    craftPlan(grid, scope = 'normal') {
       const recipe = this.recipe(grid, scope);
-      if (!recipe) return '';
+      if (!recipe) return { recipe, limit: 0 };
+      const output = RECIPES[recipe].output ?? ({ mind: 'alienMind', serum: 'alienSerum' })[recipe];
+      const { gems, credits } = recipeCost(recipe);
+      const ingredients = new Map();
+      for (const id of grid.filter(Boolean)) ingredients.set(id, (ingredients.get(id) ?? 0) + 1);
+      const materials = Array.from(ingredients, ([id, count]) => Math.floor(this.itemCount(id) / count));
+      const capacity = output ? Number.MAX_SAFE_INTEGER - this.itemCount(output) : 1;
+      const limit = Math.min(capacity, ...materials, gems ? Math.floor(this.profile.gems / gems) : Infinity,
+        credits ? Math.floor(this.credits / credits) : Infinity);
+      return { recipe, output, ingredients, gems, credits, limit };
+    },
+
+    craft(grid, scope = 'normal', count = 1) {
+      const { recipe, output, ingredients, gems, credits, limit } = this.craftPlan(grid, scope);
+      if (!Number.isSafeInteger(count) || count < 1 || count > limit) return '';
       const profile = this.profile;
       const donor = grid[4];
-      const output = RECIPES[recipe].output;
-      const { gems, credits } = recipeCost(recipe);
-      if (profile.gems < gems || profile.credits < credits) return '';
-      const pay = () => { profile.gems -= gems; profile.credits -= credits; };
+      const pay = () => { profile.gems -= gems * count; profile.credits -= credits * count; };
       if (output) {
-        if (!Number.isSafeInteger(this.itemCount(output) + 1)) return '';
         pay();
-        for (const part of grid.filter(Boolean)) this.itemStock(part)[part]--;
+        for (const [part, used] of ingredients) this.itemStock(part)[part] -= used * count;
         for (const [id, mounts] of Object.entries(profile.loadouts)) {
           profile.loadouts[id] = AG.fitLoadout(SHIPS[id], mounts, profile.upgrades);
         }
@@ -515,17 +525,8 @@
           }
           if (!Object.keys(copies).length) delete profile.copyLoadouts[id];
         }
-        this.grantItem(output);
+        this.grantItem(output, count);
         return output;
-      }
-      if (recipe === 'mind' || recipe === 'serum') {
-        const id = recipe === 'mind' ? 'alienMind' : 'alienSerum';
-        if (!Number.isSafeInteger(this.itemCount(id) + 1)) return '';
-        pay();
-        profile.materials.alienCell -= recipe === 'mind' ? 9 : 8;
-        if (recipe === 'serum') profile.materials.alienMind--;
-        this.grantItem(id);
-        return id;
       }
       if (recipe === 'control') {
         const id = this.controlRecipeShip(grid);

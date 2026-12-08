@@ -16,13 +16,13 @@ window.AG = (() => {
   // Hull, speed, shot interval, damage, engine mounts, silhouette, accent, rarity, price.
   const shipRows = {
     scout: ['Scout', 100, 450, .28, 1, 1, 'dart', '#d5fa74', 'common', 0],
-    falcon: ['Falcon', 105, 530, .22, 1.5, 2, 'swept', '#7ed6fb', 'rare', 700],
-    bastion: ['Bastion', 175, 380, .30, 2.5, 2, 'block', '#ffd080', 'rare', 1200],
-    wraith: ['Wraith', 115, 585, .20, 2, 2, 'split', '#bb8cff', 'rare', 1750],
-    tempest: ['Tempest', 140, 515, .22, 3, 2, 'crescent', '#73f2b0', 'epic', 3200],
-    solaris: ['Solaris', 160, 490, .23, 3.5, 3, 'delta', '#ff9474', 'epic', 5000],
-    leviathan: ['Leviathan', 250, 420, .26, 5.5, 3, 'hex', '#ffbe68', 'legendary', 8500],
-    aurora: ['Aurora', 185, 585, .19, 4.5, 3, 'arrow', '#83fff3', 'legendary', 12000],
+    falcon: ['Falcon', 105, 530, .22, 1.5, 2, 'swept', '#7ed6fb', 'rare', 900],
+    bastion: ['Bastion', 175, 380, .30, 2.5, 2, 'block', '#ffd080', 'rare', 1500],
+    wraith: ['Wraith', 115, 585, .20, 2, 2, 'split', '#bb8cff', 'rare', 2250],
+    tempest: ['Tempest', 140, 515, .22, 3, 2, 'crescent', '#73f2b0', 'epic', 4000],
+    solaris: ['Solaris', 160, 490, .23, 3.5, 3, 'delta', '#ff9474', 'epic', 6500],
+    leviathan: ['Leviathan', 250, 420, .26, 5.5, 3, 'hex', '#ffbe68', 'legendary', 10500],
+    aurora: ['Aurora', 185, 585, .19, 4.5, 3, 'arrow', '#83fff3', 'legendary', 15000],
     comet: ['Comet', 120, 615, .20, 2, 2, 'needle', '#6edaff', 'rare', null],
     eclipse: ['Eclipse', 155, 555, .20, 3.5, 3, 'fang', '#e0a1ff', 'epic', null],
     singularity: ['Singularity', 210, 595, .18, 5, 3, 'star', '#ff81bf', 'mythical', null],
@@ -77,7 +77,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 24, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-12-08-stacked-crafter-boost-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-12-08-craft-quantity-ship-costs-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -155,7 +155,7 @@ window.AG = (() => {
     carbon: { name: 'Carbon Wing', slot: 'Wings', rarity: 'epic', chance: .015, color: '#c597ff', glyph: '◀', speed: .32, description: 'Adds 32% movement speed.' },
     rail: { name: 'Rail Lance', slot: 'Weapon', rarity: 'epic', chance: .02, color: '#c597ff', glyph: '↑', damage: 3, description: 'Adds 3 damage to every shot.' },
     fusion: { name: 'Fusion Drive', slot: 'Engine', rarity: 'epic', chance: .012, color: '#c597ff', glyph: '☼', speed: .26, description: 'Adds 26% movement speed.' },
-    nova: { name: 'Nova Emitter', slot: 'Weapon', rarity: 'mythical', chance: .005, color: '#ff7ba7', glyph: '✹', damage: 5.5, description: 'Adds 5.5 damage to every shot.' },
+    nova: { name: 'Nova Emitter', slot: 'Weapon', rarity: 'mythical', chance: .002, color: '#ff7ba7', glyph: '✹', damage: 5.5, description: 'Adds 5.5 damage to every shot.' },
     rocket: { name: 'Blast Missile', slot: 'Weapon', rarity: 'rare', chance: .025, glyph: '◆', missile: 'blast',
       description: 'Launches toward a target’s current position every 1.5s for 2.5× shot damage in an area blast.' },
     seeker: { name: 'Heat-Seeking Missile', slot: 'Weapon', rarity: 'legendary', glyph: '➶', missile: 'homing',
@@ -216,8 +216,8 @@ window.AG = (() => {
     ] },
     upgradeCrate: { name: 'Upgrade Crate', rarity: 'rare', glyph: '▧', price: 8, outcomes: [
       { rarity: 'rare', weight: 52, items: ['booster', 'wings', 'cannon', 'rocket'] },
-      { rarity: 'epic', weight: 43, items: ['rail', 'fusion', 'carbon', 'boostRelay'] },
-      { rarity: 'mythical', weight: 3.5, items: ['nova'] },
+      { rarity: 'epic', weight: 45, items: ['rail', 'fusion', 'carbon', 'boostRelay'] },
+      { rarity: 'mythical', weight: 1.5, items: ['nova'] },
       { rarity: 'godly', weight: 1.5, items: ['beacon'] }
     ] },
     boostBundle: { name: 'Boost Bundle', rarity: 'rare', glyph: '▣', bundle: [5, 16],
@@ -541,7 +541,6 @@ window.AG = (() => {
       questSupernovaTime: readNumber('questSupernovaTime'),
       updateGifts: { version: 3, day: giftDay, claimed, nextAt },
       shipCrateOfferUsed: saved?.shipCrateOfferUsed === true,
-      allowRareCrateSkip: saved?.allowRareCrateSkip === true,
       bounties: (Array.isArray(saved?.bounties) ? saved.bounties : []).filter(id => Object.hasOwn(BOSSES, id)),
       boostSlots: Array.from({ length: 3 }, (_, i) => {
         const id = (saved?.boostSlots ?? saved?.favoriteBoosts)?.[i];

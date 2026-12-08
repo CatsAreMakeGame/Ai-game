@@ -301,7 +301,6 @@
     const { count, featured: result, rewards } = batch;
     const crate = AG.liveCrate(crateId, game.now());
     const item = ITEMS[result.type];
-    const protectedReveal = !game.profile.allowRareCrateSkip && ['mythical', 'godly'].includes(item.rarity);
     const dialog = element('dialog', '', 'crate-reveal');
     const title = element('h2', crate.name + (count > 1 ? ' ×' + count.toLocaleString() : ''));
     title.id = 'crate-reveal-title';
@@ -352,15 +351,12 @@
       dialog.classList.add('reel-revealed');
       message.textContent = AG.itemName(result.type) + ' ×' + result.amount.toLocaleString() + ' · ' + (item.rarity ?? 'common');
       summary.hidden = false;
-      next.textContent = 'Done';
       next.hidden = false;
+      next.focus({ preventScroll: true });
     }
-    const next = button('Skip animation', () => {
-      if (revealed) dialog.close();
-      else if (!protectedReveal) showReward();
-    }, { primary: true });
-    next.hidden = protectedReveal;
-    dialog.addEventListener('cancel', event => { if (!revealed && protectedReveal) event.preventDefault(); });
+    const next = button('Done', () => dialog.close(), { primary: true });
+    next.hidden = true;
+    dialog.addEventListener('cancel', event => { if (!revealed) event.preventDefault(); });
     dialog.append(title, viewport, message, next);
     const summary = element('section', '', 'reel-other');
     summary.hidden = true;
@@ -413,6 +409,7 @@
       (!SHIPS[id] || SHIPS[id].alien || AG.canAlienateShip(SHIPS[id])));
     if (state.craftScope !== scope) {
       state.craftScope = scope;
+      state.craftQuantity = 1;
       state.grid.fill(null);
       state.heldStack = null;
       state.missing = [];
@@ -489,13 +486,10 @@
         state.grid[index] = makeCraftStack(slot.id, slot.count - taken);
       } else if (!slot || slot.id === hand.id) {
         const count = slot?.count ?? 0;
-        const moved = Math.min(split ? 1 : hand.count, craftStackLimit(hand.id) - count);
+        const moved = Math.min(1, craftStackLimit(hand.id) - count);
         if (!moved) return;
         state.grid[index] = makeCraftStack(hand.id, count + moved);
         state.heldStack = makeCraftStack(hand.id, hand.count - moved);
-      } else if (!split) {
-        state.grid[index] = hand;
-        state.heldStack = slot;
       } else return;
       delete missing[index];
       refresh();
@@ -515,60 +509,70 @@
 
     function readRecipe(slots) {
       const ids = slots.map(stack => stack?.id ?? '');
-      const key = game.recipe(ids, scope);
-      const spec = AG.RECIPES[key];
-      const cost = AG.recipeCost(key);
+      const { recipe: key, output, limit } = game.craftPlan(ids, scope);
       const donor = key === 'control' ? game.controlRecipeShip(ids) : ids[4];
-      const output = spec?.output ?? ({ mind: 'alienMind', serum: 'alienSerum' })[key] ?? donor;
-      const limit = key ? Math.min(...slots.filter(Boolean).map(stack => stack.count),
-        cost.credits ? Math.floor(game.credits / cost.credits) : Infinity,
-        cost.gems ? Math.floor(game.profile.gems / cost.gems) : Infinity) : 0;
-      return { ids, key, output, limit };
+      return { ids, key, output: output ?? donor, limit };
     }
 
-    function craft(quick) {
-      const { ids, key, output, limit } = readRecipe(state.grid);
-      if (!limit) return;
-      const hand = state.heldStack;
-      if (!quick && hand && (key === 'ship' || hand.id !== output || hand.count >= craftStackLimit(output))) {
-        state.result = 'Put down the held stack to take the crafting result.';
-        refresh();
-        return;
-      }
-      const amount = quick ? limit : 1;
-      let made = 0;
-      let id;
-      if (key === 'snowball' && amount > 1) {
-        if (game.craftSnowballs(amount)) { id = 'snowball'; made = amount; }
-      } else {
-        while (made < amount) {
-          const crafted = game.craft(ids, scope);
-          if (!crafted) break;
-          id = crafted;
-          made++;
-        }
-      }
-      if (!made) return;
-      state.grid = state.grid.map(stack => stack && makeCraftStack(stack.id, stack.count - made));
-      if (!quick) state.heldStack = makeCraftStack(id, (hand?.count ?? 0) + 1);
-      state.result = made.toLocaleString() + ' × ' + AG.itemName(id) + (key === 'control' ? ' upgraded with Mind Control.' : ' crafted.');
+    function craft() {
+      const { ids, limit } = readRecipe(state.grid);
+      const amount = Math.min(quantity, limit);
+      if (!amount) return;
+      const id = game.craft(ids, scope, amount);
+      if (!id) return;
+      state.grid = state.grid.map(stack => stack && makeCraftStack(stack.id, stack.count - amount));
+      state.craftQuantity = 1;
+      state.result = amount.toLocaleString() + ' × ' + AG.itemName(id) + ' crafted.';
       refresh();
     }
 
-    const output = button('', event => craft(event.shiftKey));
+    const output = button('', craft);
     output.classList.add('craft-output-slot');
     const outputNote = element('span', '', 'craft-output-note');
+    const quantityControls = element('div', '', 'craft-quantity');
+    quantityControls.setAttribute('aria-label', 'Craft quantity');
+    quantityControls.setAttribute('role', 'group');
+    const amountLabel = element('output', '', 'craft-quantity-value');
+    amountLabel.setAttribute('aria-live', 'polite');
+    const decrease = button('↓', () => changeQuantity(-1));
+    const increase = button('↑', () => changeQuantity(1));
+    decrease.setAttribute('aria-label', 'Decrease craft quantity');
+    increase.setAttribute('aria-label', 'Increase craft quantity');
+    quantityControls.append(decrease, amountLabel, increase);
+    const craftButton = button('Craft', craft, { primary: true });
+    let quantity = 1;
+    let displayedLimit = 0;
 
-    function drawOutput(slots) {
-      const recipe = readRecipe(slots);
-      const { key, output: id, limit } = recipe;
+    function updateQuantity() {
+      amountLabel.textContent = quantity.toLocaleString();
+      decrease.disabled = quantity <= 1 || !displayedLimit;
+      increase.disabled = quantity >= displayedLimit;
+      craftButton.disabled = !displayedLimit;
+      craftButton.textContent = 'Craft ×' + quantity.toLocaleString();
+    }
+
+    function changeQuantity(delta) {
+      quantity = Math.max(1, Math.min(displayedLimit, quantity + delta));
+      state.craftQuantity = quantity;
+      updateQuantity();
+    }
+
+    function drawOutput(slots, preview = false) {
+      const { ids, key, output: id, limit } = readRecipe(slots);
+      const pattern = key ? ids.join('|') : '';
+      if (!preview && state.craftPattern !== pattern) {
+        state.craftPattern = pattern;
+        state.craftQuantity = 1;
+      }
       const name = key === 'ship' ? 'Alien ' + AG.itemName(id) :
         key === 'control' ? AG.itemName(id) + ' with Mind Control' : key ? AG.itemName(id) : '';
       drawStack(output, key ? { id, count: 1 } : null);
       output.setAttribute('aria-label', key ? 'Craft ' + name : 'Crafting output empty');
       output.disabled = !limit;
-      outputNote.textContent = key ? name + ' · ' + recipeCostLabel(key) +
-        (limit > 1 ? ' · ' + limit + ' available' : '') : 'Output';
+      outputNote.textContent = key ? name + ' · ' + recipeCostLabel(key) : 'Output';
+      displayedLimit = limit;
+      quantity = Math.max(1, Math.min(limit, state.craftQuantity ?? 1));
+      updateQuantity();
       layout.toggleAttribute('data-match', Boolean(key));
       if (key) layout.closest('.panel')?.style.setProperty('--craft-aura', RARITIES[recipeRarity(key, id)]);
     }
@@ -624,23 +628,25 @@
       gesture.preview = preview;
       gesture.left = makeCraftStack(hand.id, left);
       preview.forEach((stack, index) => drawSlot(index, stack, stack !== state.grid[index]));
-      drawOutput(preview);
+      drawOutput(preview, true);
     }
 
     function finishGesture(event, cancel = false) {
       if (gesture?.pointer !== event.pointerId) return;
-      const { pointer, target, click, draft, preview, left, visited } = gesture;
+      const { pointer, target, click, draft, preview, visited } = gesture;
       gesture = undefined;
       if (layout.hasPointerCapture(pointer)) layout.releasePointerCapture(pointer);
-      if (cancel || (draft && !visited.size)) {
+      if (cancel) {
         state.grid.forEach((stack, index) => drawSlot(index, stack));
         drawOutput(state.grid);
       } else if (!draft) {
         if (target.contains(document.elementFromPoint(event.clientX, event.clientY))) click();
-      } else if (preview && visited.size) {
-        for (const index of visited) delete missing[index];
-        state.grid = preview;
-        state.heldStack = left;
+      } else {
+        if (preview && visited.size) {
+          for (const index of visited) delete missing[index];
+          state.grid = preview;
+        }
+        state.heldStack = null;
         refresh();
       }
       showCursor(state.heldStack, state.craftPointer);
@@ -713,7 +719,7 @@
     }
     if (!ingredients.children.length) ingredients.append(element('p', 'No crafting items in this tab.', 'panel-note'));
     const result = element('div', '', 'craft-output');
-    result.append(output, outputNote);
+    result.append(output, outputNote, quantityControls, craftButton);
     const arrow = element('span', '→', 'craft-arrow');
     arrow.setAttribute('aria-hidden', 'true');
     table.append(grid, arrow, result);
@@ -767,8 +773,8 @@
     }
     const actions = element('div', '', 'home-actions');
     actions.append(button('Return held stack', () => { state.heldStack = null; refresh(); }, { disabled: !state.heldStack }),
-      button('Clear grid', () => { state.grid.fill(null); state.missing = []; refresh(); }));
-    body.append(actions, element('p', 'Left click to move a stack or drag to spread it. Right click to split a stack or place one. Shift-click the output to craft as many as the grid allows.', 'panel-note'));
+      button('Clear grid', () => { state.grid.fill(null); state.missing = []; state.craftQuantity = 1; refresh(); }));
+    body.append(actions, element('p', 'Click an ingredient to pick it up. Click a slot to place one, or hold left click and drag to spread the stack. Releasing a drag returns leftovers to the inventory.', 'panel-note'));
     drawOutput(state.grid);
     showCursor(state.heldStack, state.craftPointer);
     ingredients.scrollTop = state.ingredientScroll ?? 0;

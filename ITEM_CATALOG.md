@@ -9,13 +9,13 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Ship | Rarity | Hull | Speed | Shot interval (s) | Base damage | Engines | Energy cap | Credit price |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Scout | common | 100 | 360 | 0.28 | 1 | 1 | 40% | 0 |
-| Falcon | rare | 105 | 424 | 0.22 | 1.5 | 2 | 60% | 700 |
-| Bastion | rare | 175 | 304 | 0.3 | 2.5 | 2 | 60% | 1200 |
-| Wraith | rare | 115 | 468 | 0.2 | 2 | 2 | 60% | 1750 |
-| Tempest | epic | 140 | 412 | 0.22 | 3 | 2 | 80% | 3200 |
-| Solaris | epic | 160 | 392 | 0.23 | 3.5 | 3 | 80% | 5000 |
-| Leviathan | legendary | 250 | 336 | 0.26 | 5.5 | 3 | 100% | 8500 |
-| Aurora | legendary | 185 | 468 | 0.19 | 4.5 | 3 | 100% | 12000 |
+| Falcon | rare | 105 | 424 | 0.22 | 1.5 | 2 | 60% | 900 |
+| Bastion | rare | 175 | 304 | 0.3 | 2.5 | 2 | 60% | 1500 |
+| Wraith | rare | 115 | 468 | 0.2 | 2 | 2 | 60% | 2250 |
+| Tempest | epic | 140 | 412 | 0.22 | 3 | 2 | 80% | 4000 |
+| Solaris | epic | 160 | 392 | 0.23 | 3.5 | 3 | 80% | 6500 |
+| Leviathan | legendary | 250 | 336 | 0.26 | 5.5 | 3 | 100% | 10500 |
+| Aurora | legendary | 185 | 468 | 0.19 | 4.5 | 3 | 100% | 15000 |
 | Comet | rare | 120 | 492 | 0.2 | 2 | 2 | 60% | — |
 | Eclipse | epic | 155 | 444 | 0.2 | 3.5 | 3 | 80% | — |
 | Singularity | mythical | 210 | 476 | 0.18 | 5 | 3 | 115% | — |
@@ -46,7 +46,7 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Carbon Wing | epic | Wings | Adds 32% movement speed. | 0.15% |
 | Rail Lance | epic | Weapon | Adds 3 damage to every shot. | 0.2% |
 | Fusion Drive | epic | Engine | Adds 26% movement speed. | 0.12% |
-| Nova Emitter | mythical | Weapon | Adds 5.5 damage to every shot. | 0.05% |
+| Nova Emitter | mythical | Weapon | Adds 5.5 damage to every shot. | 0.02% |
 | Blast Missile | rare | Weapon | Launches toward a target’s current position every 1.5s for 2.5× shot damage in an area blast (84px radius). | 0.25% |
 | Heat-Seeking Missile | legendary | Weapon | Steers after its target every 1.05s for 4× shot damage with a small blast (32px splash), retargeting if the original enemy is destroyed. | — |
 | Smoke Bomb | rare | Engine | Leaves a five-second smoke trail with range 8. Deals 6 damage every half second. | 60% from Smoke Ninja |
@@ -103,14 +103,14 @@ Rates are for a single opening. Within each tier, the named results are equally 
 | --- | --- | --- | --- |
 | Spaceship Crate | epic | 8 Star Gems | Comet 58%, Eclipse 27%, Zenith 12%, Singularity 3% |
 | Enemy Crate | epic | 6 Star Gems | Grunt 36%, Shooter 26%, Diver 18%, Tank 13%, Smoke Ninja 7% |
-| Upgrade Crate | rare | 6 Star Gems | Auxiliary Booster 13%, Swift Wings 13%, Pulse Cannon 13%, Blast Missile 13%, Rail Lance 10.75%, Fusion Drive 10.75%, Carbon Wing 10.75%, Boost Cycle 10.75%, Nova Emitter 3.5%, Lightning Beacon 1.5% |
+| Upgrade Crate | rare | 6 Star Gems | Auxiliary Booster 13%, Swift Wings 13%, Pulse Cannon 13%, Blast Missile 13%, Rail Lance 11.25%, Fusion Drive 11.25%, Carbon Wing 11.25%, Boost Cycle 11.25%, Nova Emitter 1.5%, Lightning Beacon 1.5% |
 
 | Bundle | Rarity | Items per opening | Pool |
 | --- | --- | --- | --- |
 | Boost Bundle | rare | 5–16 plus bonuses | Hull repair, Rapid fire, Double damage, Shield, Overdrive, Nanite Repair. Separate bonus rolls can give one Quickload Cache (15%) or one Salvo Cache (6%), or both. |
 | Upgrade Bundle | epic | 2–4 | Auxiliary Booster, Swift Wings, Pulse Cannon, Blast Missile, Nova Emitter, Rail Lance, Fusion Drive, Carbon Wing |
 
-A Legendary-or-higher upgrade that appears in both the Upgrade Crate and Upgrade Bundle rolls once per bundle at one-third of its crate odds. Nova Emitter has one-third of its 3.5% Upgrade Crate chance in Upgrade Bundles. Bundle size is uniform in the listed range. Each bundle cycles through distinct rewards from its pool before allowing repeats. When opening crates individually, the spinning reveal reel guarantees 3–4 appearances of the crate’s top rarity during the spin and gives non-top wins a 15% chance of landing immediately beside an item of the crate’s highest rarity. When the adjacent roll misses, an additional tease can appear two slots away. The reel leaves the underlying reward odds unchanged. The Spaceship Crate's one-time launch offer ended at midnight AEDT on 29 November 2026. The 25% Enemy Crate promotion on packs of 1, 4 and 10 ends at midnight AEDT on 1 December 2026.
+A Legendary-or-higher upgrade that appears in both the Upgrade Crate and Upgrade Bundle rolls once per bundle at one-third of its crate odds. Nova Emitter has one-third of its 1.5% Upgrade Crate chance in Upgrade Bundles. Bundle size is uniform in the listed range. Each bundle cycles through distinct rewards from its pool before allowing repeats. When opening crates individually, the spinning reveal reel guarantees 3–4 appearances of the crate’s top rarity during the spin and gives non-top wins a 15% chance of landing immediately beside an item of the crate’s highest rarity. When the adjacent roll misses, an additional tease can appear two slots away. The reel leaves the underlying reward odds unchanged. The Spaceship Crate's one-time launch offer ended at midnight AEDT on 29 November 2026. The 25% Enemy Crate promotion on packs of 1, 4 and 10 ends at midnight AEDT on 1 December 2026.
 
 ## Crafting
 

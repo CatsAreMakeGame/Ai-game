@@ -813,6 +813,7 @@
       armory.grid.fill(null);
       armory.missing = [];
       armory.heldStack = null;
+      armory.craftQuantity = 1;
       armory.ingredientScroll = 0;
     }
     if ((armoryPanels.includes(kind) || kind === 'account' || kind === 'owner' || kind === 'ownerReset' || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
@@ -1809,13 +1810,7 @@
       });
       const actions = element('div', '', 'home-actions');
       actions.append(names, button('Back', dismiss));
-      const crateLabel = element('label', ' Allow skipping Mythical and Godly crate animations', 'crate-switch');
-      const rareSkip = element('input');
-      rareSkip.type = 'checkbox';
-      rareSkip.checked = game.profile.allowRareCrateSkip;
-      rareSkip.addEventListener('change', () => { game.profile.allowRareCrateSkip = rareSkip.checked; game.save(); });
-      crateLabel.prepend(rareSkip);
-      body.append(side, crateLabel, actions);
+      body.append(side, actions);
     } else if (panelKind === 'keybinds') {
       setText(title, 'Keybinds');
       const status = element('p', '', 'panel-note');

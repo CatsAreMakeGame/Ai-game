@@ -141,8 +141,6 @@ progress::-webkit-progress-value { background: var(--lime); border-radius: 20px;
 .loot-tile .item-icon, .loot-tile .ship-graphic { width: 23px; height: 23px; border: 0; font-size: .95rem; }
 .loot-tile img { width: 18px; height: 18px; }
 .alert { bottom: 52px; }
-.crate-switch { display: flex; gap: 9px; align-items: center; margin-bottom: 12px; }
-.crate-switch input { accent-color: var(--lime); width: 18px; height: 18px; }
 .outfit-layout { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(130px, 1fr); gap: 12px; margin-bottom: 14px; }
 .ship-diagram { position: relative; display: grid; min-height: 270px; padding: 8px; gap: 9px 4px; align-items: center; grid-template-columns: repeat(3, minmax(0,1fr)); grid-template-rows: auto 1fr auto; border: 1px solid var(--line); border-radius: 10px; background: radial-gradient(ellipse,#173f3b,#0a181d 70%); }
 .diagram-art { position: absolute; width: 66%; height: auto; inset: 50% auto auto 50%; translate: -50% -50%; opacity: .89; }
@@ -302,6 +300,10 @@ progress::-webkit-progress-value { background: var(--lime); border-radius: 20px;
 .craft-output { display: grid; justify-items: center; gap: 6px; text-align: center; }
 .craft-arrow { color: var(--muted); font-size: 1.5rem; }
 .craft-output-note { min-height: 2em; font-size: .78rem; color: var(--muted); }
+.craft-quantity { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.craft-quantity button { min-width: 25px; min-height: 27px; padding: 2px 5px; }
+.craft-quantity-value { min-width: 1.5ch; text-align: center; font-variant-numeric: tabular-nums; }
+.craft-output .primary { padding-inline: 7px; }
 .craft-layout .craft-output-slot, .craft-layout .craft-inventory-slot {
   display: grid; place-items: center; aspect-ratio: 1; min-height: 0; min-width: 0;
   position: relative; padding: 3px; background: #0b1823; }
