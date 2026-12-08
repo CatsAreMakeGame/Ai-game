@@ -21,7 +21,7 @@
     85: { snowCrystal: 3 },
     90: { credit: 1800, gem: 4, shipCrate: 2, jollyGiftBag: 1 },
     95: { jollyGiftBag: 1 },
-    100: { snowman: 1, christmasTrail: 1, credit: 8000, gem: 20, shipCrate: 6, upgradeCrate: 8, jollyGiftBag: 10 }
+    100: { snowman: 1, credit: 8000, gem: 20, shipCrate: 6, upgradeCrate: 8, jollyGiftBag: 10 }
   };
 
   for (const [goal, rewards] of Object.entries(milestones)) rewards.stocking = Number(goal) <= 50 ? 2 : 3;
@@ -82,6 +82,16 @@
       this.profile.snowmanSnowballs = start + cost;
       this.save();
       return true;
+    },
+
+    finishTestSnowmanMilestone(all = false) {
+      if (!this.testing || !AG.snowSeason(this.now())) return null;
+      const progress = snowmanPercent(this.profile.snowmanSnowballs);
+      const next = all && progress < 100 ? 100 : Object.keys(milestones).map(Number).find(goal => goal > progress);
+      if (!next) return null;
+      this.profile.snowmanSnowballs = Math.ceil(next * SNOWMAN_TOTAL / 100);
+      this.save();
+      return next;
     },
 
     unclaimedSnowmanMilestones() {

@@ -1252,3 +1252,13 @@ body.is-site-locked main.console {
   color: #d9f3db;
 }
 
+
+.game-confirm { width: min(420px, calc(100% - 32px)); }
+.game-confirm .home-actions { justify-content: flex-end; }
+.game-confirm .danger-action { background: #ffb6a8; color: #231416; border-color: #ffb6a8; }
+
+.admin-tabs { margin-bottom: 14px; }
+.admin-category { display: grid; gap: 12px; margin: 0 0 16px; padding: 14px; background: #11292e; border: 1px solid #2b5059; border-radius: 12px; }
+.admin-category > h3 { margin: 0; color: #d6fa81; }
+.admin-category .admin-group + .admin-group { margin-top: 0; padding-top: 12px; border-top: 1px solid #2b5059; }
+.admin-category .admin-group > h4 { margin: 0 0 6px; font-size: 1rem; }

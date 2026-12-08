@@ -814,7 +814,7 @@
     }
 
     discountedGemPrice(price, now = this.now()) {
-      return AG.economyLive(now) && this.profile.vipShopAccess ? Math.ceil(price / 4) : price;
+      return AG.economyLive(now) && this.profile.vipShopAccess ? Math.ceil(price * (1 - AG.VIP_GEM_DISCOUNT)) : price;
     }
 
     gemPurchasePrice(key, price) {
@@ -1304,7 +1304,7 @@
 
     canUnlockFlagship(id) {
       const price = this.flagshipPrice(id);
-      return this.canAccessPremium() && (id === 'supernova' && this.now() < AG.SNOW_START) && this.canVisitBase() && !this.run?.practice && Number.isSafeInteger(price) &&
+      return this.canAccessPremium() && (id === 'supernova' && AG.SUPERNOVA_SHOP_LISTED) && this.canVisitBase() && !this.run?.practice && Number.isSafeInteger(price) &&
         this.profile.gems >= price && this.flagshipWait() === 0 && Number.isSafeInteger(this.shipCount(id) + 1);
     }
 

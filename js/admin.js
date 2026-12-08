@@ -3,6 +3,7 @@
 
   const AG = window.AG;
   const UNLOCK_CODE = 'ADMIN99';
+  let adminTab = 'main';
 
   function renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting, refresh, shop, inventory, clearPlayerData }) {
     if (!game.testing) {
@@ -28,6 +29,7 @@
           input.focus();
           return;
         }
+        adminTab = 'main';
         enterTesting();
       });
       body.append(form);
@@ -42,10 +44,17 @@
     const flight = ['playing', 'intermission'].includes(phase);
     const run = flight ? game.run : null;
 
-    function group(name) {
-      const section = element('section', '', 'admin-group');
+    function category(name) {
+      const section = element('section', '', 'admin-category');
       section.append(element('h3', name));
       body.append(section);
+      return section;
+    }
+
+    function group(parent, name) {
+      const section = element('section', '', 'admin-group');
+      section.append(element('h4', name));
+      parent.append(section);
       return section;
     }
 
@@ -79,11 +88,89 @@
       resumeFlight();
     }
 
-    body.append(intro);
-    if (clearPlayerData) body.append(button('Clear player data', clearPlayerData));
+    function presetLoadouts(parent, alienated = false) {
+      const loadouts = group(parent, 'Preset loadouts');
+      loadouts.append(element('p', flight ? 'Apply a preset between runs.' :
+        'Equip a test ship with its upgrades, boost reserves, and three item slots.', 'panel-note'));
+      const feedback = element('p', '', 'admin-status');
+      feedback.setAttribute('role', 'status');
+      actions(loadouts, ...AG.ADMIN_PRESET_SHIPS.map(id => button((alienated ? 'Alien ' : '') + AG.itemName(id), () => {
+        const equipped = game.applyAdminLoadout(id, alienated);
+        feedback.textContent = equipped ? AG.itemName(equipped) + ' equipped with its test preset.' : 'Preset could not be applied.';
+      }, { disabled: flight })));
+      loadouts.append(feedback);
+    }
+
+    function jumpTo(time) {
+      if (game.advanceTestClock(time - game.now())) refresh();
+    }
+
+    function footer() {
+      const leave = element('div', '', 'admin-actions');
+      leave.append(button(flight ? 'Back to flight' : 'Back', dismiss, { primary: true }),
+        button('Exit testing', exitTesting));
+      body.append(status, leave);
+    }
+
+    const tabs = element('div', '', 'inventory-tabs admin-tabs');
+    for (const [id, name] of [['main', 'Main'], ['events', 'Event Features']]) {
+      const tab = button(name, () => {
+        adminTab = id;
+        refresh();
+      });
+      tab.setAttribute('aria-pressed', String(adminTab === id));
+      tabs.append(tab);
+    }
+    body.append(intro, tabs);
+
+    if (adminTab === 'events') {
+      const alien = category('Alien Event');
+      const pass = group(alien, 'Alien Battle Pass');
+      const feedback = element('p', '', 'admin-status');
+      feedback.setAttribute('role', 'status');
+      function finishAlienPass(all) {
+        feedback.textContent = game.finishTestAlienQuest(all) ?
+          'Completed through tier ' + game.alienPassProgress().completed + '.' : 'All Battle Pass tiers are complete.';
+      }
+      const passLocked = !AG.alienPassActive(game.now()) || !AG.qolActive(game.now());
+      actions(pass, button('Complete Alien Battle Pass level', () => finishAlienPass(false), { disabled: passLocked }),
+        button('Complete all Alien Battle Pass levels', () => finishAlienPass(true), { disabled: passLocked }));
+      pass.append(feedback);
+      const alienClock = group(alien, 'Event clock');
+      actions(alienClock, button('Preview Alien Event', () => jumpTo(AG.EVENT_END - 3600000)),
+        button('Jump to Alien Event end', () => jumpTo(AG.EVENT_END + 1000)),
+        button('Reset clock', () => { game.testTimeOffset = 0; refresh(); }));
+      presetLoadouts(alien, true);
+      footer();
+      return;
+    }
+
+    const christmas = category('Christmas Event');
+    const snowman = group(christmas, 'Build the Snowman');
+    const snowmanStatus = element('p', '', 'admin-status');
+    snowmanStatus.setAttribute('role', 'status');
+    const snowSeason = AG.snowSeason(game.now());
+    function showSnowmanProgress(message) {
+      const percent = AG.snowmanPercent(game.profile.snowmanSnowballs);
+      snowmanStatus.textContent = message || percent.toLocaleString(undefined, { maximumFractionDigits: 1 }) + '% built.';
+    }
+    function finishSnowman(all) {
+      const goal = game.finishTestSnowmanMilestone(all);
+      showSnowmanProgress(goal ? goal + '% milestone reached. Rewards are ready to claim in Build the Snowman.' : 'The snowman is complete.');
+    }
+    showSnowmanProgress();
+    actions(snowman, button('Complete Battle Pass level', () => finishSnowman(false), { disabled: !snowSeason }),
+      button('Complete all Battle Pass levels', () => finishSnowman(true), { disabled: !snowSeason }));
+    snowman.append(snowmanStatus);
+    if (!snowSeason) actions(snowman, button('Preview Christmas Event', () => jumpTo(AG.SNOW_START + 3600000)));
+
+    const flightTools = category('Flight and combat');
+    const progressTools = category('Inventory and progression');
+    const shopTools = category('Shops and currency');
+    const testTools = category('Testing settings');
     const qol = AG.qolActive(game.now());
     if (qol) {
-      const testing = group('Testing options');
+      const testing = group(flightTools, 'Testing options');
       const god = button('Invulnerability', () => {
         game.testingInvulnerable = !game.testingInvulnerable;
         if (run) run.godMode = game.testingInvulnerable;
@@ -93,7 +180,7 @@
       actions(testing, god);
     }
     if (AG.questsActive(game.now())) {
-      const quests = group('Quest testing');
+      const quests = group(progressTools, 'Quest testing');
       const questStatus = element('p', '', 'admin-status');
       quests.append(questStatus);
       questStatus.setAttribute('role', 'status');
@@ -103,18 +190,7 @@
       actions(quests, button('Finish 1 quest', () => finishQuests(false)),
         button('Finish all quests', () => finishQuests(true)));
     }
-    if (qol && AG.alienPassActive(game.now())) {
-      const passTesting = group('Battle Pass testing');
-      const status = element('p', '', 'admin-status');
-      status.setAttribute('role', 'status');
-      function finishPass(all) {
-        status.textContent = game.finishTestAlienQuest(all) ? 'Completed through tier ' + game.alienPassProgress().completed + '.' : 'All Battle Pass tiers are complete.';
-      }
-      actions(passTesting, button('Complete Battle Pass level', () => finishPass(false)),
-        button('Finish all Battle Pass tiers', () => finishPass(true)));
-      passTesting.append(status);
-    }
-    const timeGroup = group('Test clock');
+    const timeGroup = group(testTools, 'Test clock');
     const hours = element('input');
     hours.type = 'number';
     hours.min = '.1';
@@ -136,13 +212,9 @@
       const milliseconds = Math.round(hours.valueAsNumber * 3600000);
       if (milliseconds > 0 && game.advanceTestClock(milliseconds)) showClock();
       else clock.textContent = 'Enter a number from 0.1 to 8,760 hours.';
-    }), button('Jump to event end', () => {
-      const remaining = AG.EVENT_END - game.now();
-      if (remaining > 0) game.advanceTestClock(remaining + 1000);
-      showClock();
     }), button('Reset clock', () => { game.testTimeOffset = 0; showClock(); }));
 
-    const items = group('Give yourself an item');
+    const items = group(progressTools, 'Give yourself an item');
     const categories = [
       ['Ship', AG.SHIPS], ['Upgrade', AG.UPGRADES], ['Boost', AG.BOOSTS], ['Crate', AG.CRATES], ['Item', AG.MATERIALS], ['Trail', AG.TRAILS],
       ['Currency', { credit: AG.ITEMS.credit, gem: AG.ITEMS.gem }],
@@ -242,22 +314,8 @@
     actions(items, ...itemActions);
     actions(items, button('Grant everything', () => { game.grantEverything(); refresh(); }, { primary: true }));
     items.append(feedback);
-    const loadouts = group('Preset loadouts');
-    loadouts.append(element('p', flight ? 'Apply a preset between runs.' :
-      'Equip a ship, its upgrades, full Boost Overdrive reserves and all three item slots for the next launch.', 'panel-note'));
-    const loadoutStatus = element('p', '', 'admin-status');
-    loadoutStatus.setAttribute('role', 'status');
-    for (const id of AG.ADMIN_PRESET_SHIPS) {
-      const load = alienated => {
-        const equipped = game.applyAdminLoadout(id, alienated);
-        loadoutStatus.textContent = equipped ? AG.itemName(equipped) + ' equipped with its test preset.' : 'Preset could not be applied.';
-      };
-      const name = AG.itemName(id);
-      actions(loadouts, button(name, () => load(false), { disabled: flight }),
-        button('Alien ' + name, () => load(true), { disabled: flight }));
-    }
-    loadouts.append(loadoutStatus);
-    const wave = group('Wave controls');
+    presetLoadouts(progressTools);
+    const wave = group(flightTools, 'Wave controls');
     const speedLabel = element('label', 'Game speed multiplier');
     const speed = element('input');
     speed.type = 'number';
@@ -306,7 +364,7 @@
         dismiss();
       }));
 
-      const pilot = group('Pilot and currency');
+      const pilot = group(progressTools, 'Pilot and currency');
       const god = button('Invulnerability', () => {
         run.godMode = !run.godMode;
         game.testingInvulnerable = run.godMode;
@@ -327,7 +385,7 @@
         status.textContent = game.credits + ' Credits available.';
       }));
 
-      const damage = group('Shot damage');
+      const damage = group(flightTools, 'Shot damage');
       const damageLabel = element('label', 'Damage per shot');
       const damageInput = element('input');
       damageInput.type = 'number';
@@ -352,7 +410,7 @@
       }));
       damage.append(damageStatus);
 
-      const energy = group('Ship energy');
+      const energy = group(flightTools, 'Ship energy');
       const energyLabel = element('label', 'Custom energy percentage');
       const energyInput = element('input');
       energyInput.type = 'number';
@@ -376,7 +434,7 @@
         status.textContent = 'Ship fully charged.';
       }));
 
-      const combat = group('Enemy testing');
+      const combat = group(flightTools, 'Enemy testing');
       const enemy = select(combat, 'Enemy type', Object.keys(AG.ENEMIES)
         .map(id => [id, AG.BOSSES[id]?.name ?? (id[0].toUpperCase() + id.slice(1))]));
       if (AG.contentActive()) actions(combat, button('Summon asteroid field', () => {
@@ -393,7 +451,7 @@
     }
 
     if (!run) {
-      const progression = group('Pilot progression');
+      const progression = group(progressTools, 'Pilot progression');
       const level = element('p', 'Level ' + game.profile.bestPilotLevel, 'panel-note');
       progression.append(level);
       actions(progression, button('+1 pilot level', () => {
@@ -401,7 +459,7 @@
       }));
     }
 
-    const profile = group('Shop testing');
+    const profile = group(shopTools, 'Shop testing');
     actions(profile, button('Reset Merchant', () => {
       const stock = game.resetMerchant();
       if (stock) status.textContent = 'New stock · ' + stock.ids.map(id => AG.ITEMS[id].name).join(' · ');
@@ -414,7 +472,8 @@
       status.textContent = game.credits + ' Credits available.';
     }));
     if (!flight) actions(profile, button('Open Shop', shop));
-    const reset = group('Testing data');
+    const reset = group(testTools, 'Testing data');
+    if (clearPlayerData) actions(reset, button('Clear player data', clearPlayerData));
     actions(reset, button('Clear all testing data', () => {
       reset.replaceChildren(element('h3', 'Delete all testing progress?'),
         element('p', 'This clears the testing run, ships, inventory and currency. Normal progress stays saved.', 'panel-note'));
@@ -423,10 +482,7 @@
         refresh();
       }), button('Cancel', refresh));
     }));
-    const leave = element('div', '', 'admin-actions');
-    leave.append(button(flight ? 'Back to flight' : 'Back', dismiss, { primary: true }),
-      button('Exit testing', exitTesting));
-    body.append(status, leave);
+    footer();
     if (qol) for (const input of body.querySelectorAll('input[type="number"]')) {
       if (input === amount) continue;
       const key = input.getAttribute('aria-label') || input.closest('label')?.textContent.trim();

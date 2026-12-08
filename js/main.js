@@ -1247,6 +1247,34 @@
     return mode === 'account' && owner && !game.testing && !game.run?.practice;
   }
 
+  AG.confirmAction = ({ title, message, action, danger = false }) => new Promise(resolve => {
+    if (document.querySelector('.game-confirm[open]')) {
+      resolve(false);
+      return;
+    }
+    const dialog = element('dialog', '', 'crate-reveal game-confirm');
+    dialog.setAttribute('aria-labelledby', 'game-confirm-title');
+    dialog.setAttribute('aria-describedby', 'game-confirm-message');
+    const heading = element('h2', title);
+    heading.id = 'game-confirm-title';
+    const description = element('p', message, 'panel-note');
+    description.id = 'game-confirm-message';
+    const actions = element('div', '', 'home-actions');
+    const cancel = button('Cancel', () => dialog.close());
+    const approve = button(action, () => dialog.close('confirmed'), { primary: true });
+    if (danger) approve.classList.add('danger-action');
+    actions.append(cancel, approve);
+    dialog.append(heading, description, actions);
+    dialog.addEventListener('close', () => {
+      const confirmed = dialog.returnValue === 'confirmed';
+      dialog.remove();
+      resolve(confirmed);
+    }, { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+    cancel.focus();
+  });
+
   function showChangePassword() {
     if (accountBusy) return;
     const dialog = element('dialog', '', 'crate-reveal bundle-reveal');
@@ -1348,7 +1376,8 @@
           drawPanel(true);
         }, { primary: true, disabled: accountBusy }),
         button('Sign out (Play as Guest)', async () => {
-          if (accountBusy || !window.confirm('Are you sure you want to sign out?')) return;
+          if (accountBusy || !await AG.confirmAction({ title: 'Sign out?', message: 'Are you sure you want to sign out and return to Guest mode?', action: 'Sign out', danger: true })) return;
+          if (accountBusy || cloudAuth.getState().uid !== state.uid) return;
           accountBusy = true; accountError = ''; accountNotice = '';
           drawPanel(true);
           await cloudAuth.signOut();
@@ -1679,7 +1708,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 120 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 121 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {

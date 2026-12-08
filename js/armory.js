@@ -16,7 +16,7 @@
     "alienRecipes": "ui/alien-recipes.png",
     "keybinds": "ui/keybinds.png",
     "inventory": "ui/inventory.png",
-    "shop": "ui/premium-shop-gold.svg",
+    "shop": "source-pack/General/Shopping%20Basket/Shopping%20Basket%20Yellow%2064.png",
     "craft": "ui/crafter.png",
     "settings": "ui/settings.png",
     "help": "ui/help.png",
@@ -698,9 +698,12 @@
     return (rank < 0 ? AG.SHIP_ORDER.length : rank) - (ship.alien ? .25 : 0);
   }
 
-  function confirmPremiumPurchase(game, name, price) {
-    return price === 0 || game.hasAlienToken() ||
-      window.confirm('Are you sure you want to purchase ' + name + ' for ' + price.toLocaleString() + ' Star Gems?');
+  function confirmPremiumPurchase(name, price) {
+    return price === 0 || AG.confirmAction({
+      title: 'Confirm purchase',
+      message: name + ' costs ' + price.toLocaleString() + ' Star Gems.',
+      action: 'Buy'
+    });
   }
 
   function renderCrateShop(game, state, element, button, refresh) {
@@ -732,14 +735,14 @@
           AG.launchDealsActive(now) && !game.profile.shipCrateOfferUsed;
         return { introductory, price: introductory ? AG.SHIP_CRATE_OFFER_PRICE : price };
       }
-      function purchase(count, shown) {
+      async function purchase(count, shown) {
         const current = quote(count);
         if (shown.price !== current.price || shown.introductory !== current.introductory) {
           state.result = 'The price changed. Check the new price and try again.';
           refresh();
           return;
         }
-        if (!confirmPremiumPurchase(game, count.toLocaleString() + ' × ' + crate.name, current.price)) return;
+        if (!await confirmPremiumPurchase(count.toLocaleString() + ' × ' + crate.name, current.price)) return;
         if (!(current.introductory ? game.buyIntroShipCrate() : game.buyCrates(id, count, current.price))) return refresh();
         state.result = count.toLocaleString() + (count === 1 ? ' crate saved in Inventory.' : ' crates saved in Inventory.');
         state.crateFlash = id;
@@ -764,8 +767,8 @@
         info.append(element('p', '25% off Buy 1, Buy 4 and Buy 10', 'sale-note'));
       }
       if (!AG.balanceActive(game.now()) && id === 'shipCrate' && AG.launchDealsActive(game.now()) && !game.profile.shipCrateOfferUsed) {
-        const offer = button('One-time offer · ' + AG.SHIP_CRATE_OFFER_PRICE + ' Star Gem', () => {
-          if (!confirmPremiumPurchase(game, crate.name, AG.SHIP_CRATE_OFFER_PRICE) || !game.buyIntroShipCrate()) return;
+        const offer = button('One-time offer · ' + AG.SHIP_CRATE_OFFER_PRICE + ' Star Gem', async () => {
+          if (!await confirmPremiumPurchase(crate.name, AG.SHIP_CRATE_OFFER_PRICE) || !game.buyIntroShipCrate()) return;
           state.result = 'Spaceship Crate saved in Inventory.';
           state.crateFlash = id;
           refresh();
@@ -866,7 +869,7 @@
     const header = element('header', '', 'shop-access-head');
     const title = element('h3', name);
     const badge = element('img');
-    badge.src = 'icons/game-icons/vector-icons/ui/' + (vip ? 'vip-shopper' : 'premium-shop') + '.png';
+    badge.src = 'icons/game-icons/vector-icons/' + (vip ? 'ui/vip-shopper.png' : MENU_ICONS.shop);
     badge.alt = '';
     const decor = element('span', '', 'shop-access-decor');
     for (const icon of vip ? ['vip-crown', 'shop-gift'] : ['gold-star', 'shop-gift']) {
@@ -879,7 +882,7 @@
     section.append(header);
     if (vip) {
       const perks = element('ul', '', 'shop-access-perks');
-      perks.append(element('li', '75% off Star Gem prices in the Premium Shop'),
+      perks.append(element('li', Math.round(AG.VIP_GEM_DISCOUNT * 100) + '% off Star Gem prices in the Premium Shop'),
         element('li', 'Free gift daily'));
       section.append(element('strong', 'Perks'), perks);
     } else section.append(element('p', 'Unlock the Premium Shop and its daily gifts.'));
@@ -954,8 +957,8 @@
 
     function trailPurchase(id, quote, canBuy, buy, label) {
       let price = quote();
-      const control = button('', () => {
-        if (buy(price)) state.result = AG.itemName(id) + ' acquired.';
+      const control = button('', async () => {
+        if (await buy(price)) state.result = AG.itemName(id) + ' acquired.';
         refresh();
       });
       function update() {
@@ -1166,53 +1169,55 @@
       }
       body.append(options, element('p', AG.formatCurrency(game.credits) + ' Credits · ' + AG.formatCurrency(profile.gems) + ' Star Gems', 'panel-note'));
       if (state.shopTab === 'flagship') {
-        const shipGroup = element('section', '', 'supernova-shop');
-        const ship = SHIPS.supernova;
-        const ability = ship.ability;
-        const featured = element('article', '', qol ? 'flagship shop-lift' : 'flagship');
-        const visual = element('div', '', 'flagship-visual');
-        visual.append(graphic('supernova'));
-        const details = element('div', '', 'flagship-details');
-        const stats = element('dl', '', 'flagship-stats');
-        for (const [label, value] of [['Hull', ship.hull], ['Speed', ship.speed], ['Shot damage', ship.damage],
-          ['Shot interval', ship.delay + 's'], ['Engine mounts', ship.engines]]) {
-          const stat = element('div');
-          stat.append(element('dt', label), element('dd', String(value)));
-          stats.append(stat);
+        if (AG.SUPERNOVA_SHOP_LISTED) {
+          const shipGroup = element('section', '', 'supernova-shop');
+          const ship = SHIPS.supernova;
+          const ability = ship.ability;
+          const featured = element('article', '', qol ? 'flagship shop-lift' : 'flagship');
+          const visual = element('div', '', 'flagship-visual');
+          visual.append(graphic('supernova'));
+          const details = element('div', '', 'flagship-details');
+          const stats = element('dl', '', 'flagship-stats');
+          for (const [label, value] of [['Hull', ship.hull], ['Speed', ship.speed], ['Shot damage', ship.damage],
+            ['Shot interval', ship.delay + 's'], ['Engine mounts', ship.engines]]) {
+            const stat = element('div');
+            stat.append(element('dt', label), element('dd', String(value)));
+            stats.append(stat);
+          }
+          let price = game.flagshipPrice('supernova');
+          const savings = element('progress');
+          savings.max = Number.isSafeInteger(price) && price > 0 ? price : 100;
+          savings.hidden = price === 0;
+          savings.value = Math.min(profile.gems, savings.max);
+          savings.setAttribute('aria-label', 'Star Gems saved toward next Supernova');
+          const buy = button((Number.isSafeInteger(price) ? gemLabel(price) : 'Maximum price'), async () => {
+            const quotedPrice = price;
+            if (!await confirmPremiumPurchase(ship.name, quotedPrice)) return;
+            if (game.unlockFlagship('supernova', quotedPrice)) state.result = 'Supernova acquired. Equip it in Inventory.';
+            refresh();
+          }, { primary: true, disabled: !game.canUnlockFlagship('supernova') });
+          const wait = element('p');
+          const status = () => {
+            price = game.flagshipPrice('supernova');
+            const seconds = Math.ceil(game.flagshipWait() / 1000);
+            wait.textContent = seconds ? 'Next purchase in ' + premiumTime(seconds * 1000) : 'Available to purchase';
+            buy.disabled = !game.canUnlockFlagship('supernova');
+            buy.textContent = seconds ? 'Out of stock' : (Number.isSafeInteger(game.flagshipPrice('supernova')) ? gemLabel(game.flagshipPrice('supernova')) : 'Maximum price');
+            return seconds;
+          };
+          if (status()) {
+            const timer = setInterval(() => {
+              if (!wait.isConnected || !status()) clearInterval(timer);
+            }, 1000);
+          }
+          details.append(element('span', 'Godly', 'flagship-rarity'), element('h3', ship.name), stats,
+            element('h4', ability.name), element('p', 'Absorbs up to ' + AG.aegisCapacity(ship) + ' damage. Recharges ' + ability.interval + ' seconds after the shield breaks. Requires an empty Ultimate slot.'),
+            element('p', 'Owned ×' + game.shipCount('supernova') + ' · ' + AG.formatCurrency(profile.gems) + ' Star Gems saved'),
+            savings, wait, buy);
+          featured.append(visual, details);
+          shipGroup.append(featured);
+          body.append(shipGroup);
         }
-        let price = game.flagshipPrice('supernova');
-        const savings = element('progress');
-        savings.max = Number.isSafeInteger(price) && price > 0 ? price : 100;
-        savings.hidden = price === 0;
-        savings.value = Math.min(profile.gems, savings.max);
-        savings.setAttribute('aria-label', 'Star Gems saved toward next Supernova');
-        const buy = button((Number.isSafeInteger(price) ? gemLabel(price) : 'Maximum price'), () => {
-          if (!confirmPremiumPurchase(game, ship.name, price)) return;
-          if (game.unlockFlagship('supernova', price)) state.result = 'Supernova acquired. Equip it in Inventory.';
-          refresh();
-        }, { primary: true, disabled: !game.canUnlockFlagship('supernova') });
-        const wait = element('p');
-        const status = () => {
-          price = game.flagshipPrice('supernova');
-          const retired = game.now() >= AG.SNOW_START;
-          const seconds = Math.ceil(game.flagshipWait() / 1000);
-          wait.textContent = retired ? 'Permanently out of stock' : seconds ? 'Next purchase in ' + premiumTime(seconds * 1000) : 'Available to purchase';
-          buy.disabled = !game.canUnlockFlagship('supernova');
-          buy.textContent = retired || seconds ? 'Out of stock' : (Number.isSafeInteger(game.flagshipPrice('supernova')) ? gemLabel(game.flagshipPrice('supernova')) : 'Maximum price');
-          return !retired;
-        };
-        if (status()) {
-          const timer = setInterval(() => {
-            if (!wait.isConnected || !status()) clearInterval(timer);
-          }, 1000);
-        }
-        details.append(element('span', 'Godly', 'flagship-rarity'), element('h3', ship.name), stats,
-          element('h4', ability.name), element('p', 'Absorbs up to ' + AG.aegisCapacity(ship) + ' damage. Recharges ' + ability.interval + ' seconds after the shield breaks. Requires an empty Ultimate slot.'),
-          element('p', 'Owned ×' + game.shipCount('supernova') + ' · ' + AG.formatCurrency(profile.gems) + ' Star Gems saved'),
-          savings, wait, buy);
-        featured.append(visual, details);
-        shipGroup.append(featured);
-        body.append(shipGroup);
         if (AG.contentActive()) {
           const id = 'boostOverdrive';
           const item = UPGRADES[id];
@@ -1230,9 +1235,10 @@
           const rarity = element('span', 'Mythical · Ability upgrade', 'overdrive-rarity');
           const wait = element('p', '', 'panel-note');
           let price = game.premiumUpgradePrice(id);
-          const buy = button(gemLabel(price), () => {
-            if (!confirmPremiumPurchase(game, item.name, price)) return;
-            if (game.buyPremiumUpgrade(id, price)) state.result = item.name + ' purchased.';
+          const buy = button(gemLabel(price), async () => {
+            const quotedPrice = price;
+            if (!await confirmPremiumPurchase(item.name, quotedPrice)) return;
+            if (game.buyPremiumUpgrade(id, quotedPrice)) state.result = item.name + ' purchased.';
             refresh();
           }, { primary: true, disabled: !game.canBuyPremiumUpgrade(id) });
           function refreshCooldown() {
@@ -1259,7 +1265,7 @@
           trailShop.setAttribute('aria-labelledby', trailTitle.id);
           for (const id of ['bubbleTrail', 'rainbowTrail']) {
             card(id, AG.TRAILS[id].description, trailPurchase(id, () => game.premiumTrailPrice(id),
-              () => game.canBuyPremiumTrail(id), price => confirmPremiumPurchase(game, AG.itemName(id), price) && game.buyPremiumTrail(id, price), gemLabel), game.itemCount(id));
+              () => game.canBuyPremiumTrail(id), async price => await confirmPremiumPurchase(AG.itemName(id), price) && game.buyPremiumTrail(id, price), gemLabel), game.itemCount(id));
           }
           trailShop.append(trailTitle, cards);
           body.append(trailShop);
@@ -1281,10 +1287,10 @@
           quantity.value = '1';
           quantity.disabled = limit < 1;
           quantity.setAttribute('aria-label', crate.name + ' purchase quantity');
-          const buy = button('Buy', () => {
+          const buy = button('Buy', async () => {
             const count = quantity.valueAsNumber;
             const price = game.cratePurchasePrice(id, count);
-            if (!confirmPremiumPurchase(game, count + ' × ' + crate.name, price) || !game.buyCrates(id, count, price)) return;
+            if (!await confirmPremiumPurchase(count + ' × ' + crate.name, price) || !game.buyCrates(id, count, price)) return;
             state.result = count.toLocaleString() + ' crates saved in Inventory.';
             refresh();
           }, { disabled: limit < 1 });
