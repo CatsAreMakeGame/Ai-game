@@ -32,7 +32,7 @@ window.AG = (() => {
     enemyDiver: ['Diver', 135, 625, .19, 3, 2, 'enemyDiver', '#ff927c', 'epic', null],
     enemyTank: ['Tank', 220, 410, .26, 4.5, 3, 'enemyTank', '#fbd575', 'epic', null],
     enemySmokeNinja: ['Smoke Ninja', 195, 590, .185, 4.5, 3, 'enemySmokeNinja', '#cbb4e5', 'legendary', null],
-    santa: ['Santa', 215, 605, .185, 5, 3, 'santa', '#e95f61', 'mythical', null],
+    santa: ['Santa', 193.5, 544.5, .185, 4.5, 3, 'santa', '#e95f61', 'mythical', null],
     snowman: ['Snowman', 220, 610, .185, 5.5, 3, 'snowman', '#d9f7ff', 'godly', null],
     ufo: ['UFO', 185, 550, .20, 4.5, 3, 'ufo', '#a9fb80', 'legendary', null],
     supernova: ['Supernova', 245, 635, .165, 6, 3, 'supernova', '#b99aff', 'godly', null]
