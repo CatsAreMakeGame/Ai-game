@@ -16,7 +16,7 @@
     "alienRecipes": "ui/alien-recipes.png",
     "keybinds": "ui/keybinds.png",
     "inventory": "ui/inventory.png",
-    "shop": "ui/premium-shop.png",
+    "shop": "ui/premium-shop-gold.svg",
     "craft": "ui/crafter.png",
     "settings": "ui/settings.png",
     "help": "ui/help.png",

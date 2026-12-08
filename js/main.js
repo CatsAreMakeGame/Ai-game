@@ -72,7 +72,7 @@
     const err = $('site-lock-error');
     if (!lock || !form || !input) return;
     const timerEl = $('site-lock-timer');
-    const reopenMs = Date.parse(AG.UPDATE_REOPEN_AT || '2026-12-08T17:30:00+11:00');
+    const reopenMs = Date.parse(AG.UPDATE_REOPEN_AT);
     const updateLockTimer = () => {
       if (!timerEl || !Number.isFinite(reopenMs)) return;
       const opensAt = new Date(reopenMs);
@@ -85,11 +85,18 @@
       if (timerEl.textContent !== text) timerEl.textContent = text;
     };
     updateLockTimer();
-    const timerId = setInterval(updateLockTimer, 1000);
     document.body.classList.add('is-site-locked');
     lock.hidden = false;
     input.focus();
     await new Promise(resolve => {
+      const finish = () => {
+        clearInterval(timerId);
+        form.removeEventListener('submit', onSubmit);
+        if (err) err.textContent = '';
+        lock.hidden = true;
+        document.body.classList.remove('is-site-locked');
+        resolve();
+      };
       const onSubmit = event => {
         event.preventDefault();
         if (!AG.unlockUpdateGate(input.value)) {
@@ -98,13 +105,12 @@
           input.focus();
           return;
         }
-        clearInterval(timerId);
-        form.removeEventListener('submit', onSubmit);
-        if (err) err.textContent = '';
-        lock.hidden = true;
-        document.body.classList.remove('is-site-locked');
-        resolve();
+        finish();
       };
+      const timerId = setInterval(() => {
+        if (AG.updateUnlocked()) finish();
+        else updateLockTimer();
+      }, 1000);
       form.addEventListener('submit', onSubmit);
     });
   }
@@ -1083,8 +1089,7 @@
     const claimable = game.unclaimedSnowmanMilestones();
     const summary = element('div', '', 'snowman-summary');
     const percentText = percent.toLocaleString(undefined, { maximumFractionDigits: 1 });
-    summary.append(element('strong', percentText + '% built'), element('span', built + ' / ' + total + ' Snowballs used'),
-      element('p', snowballs.toLocaleString() + ' Snowballs ready'));
+    summary.append(element('strong', percentText + '% built'), element('span', built + ' / ' + total + ' Snowballs used'));
 
     const scene = element('div', '', 'snowman-scene');
     const view = element('div', '', 'snowman-view');
@@ -1242,6 +1247,66 @@
     return mode === 'account' && owner && !game.testing && !game.run?.practice;
   }
 
+  function showChangePassword() {
+    if (accountBusy) return;
+    const dialog = element('dialog', '', 'crate-reveal bundle-reveal');
+    dialog.setAttribute('aria-labelledby', 'change-password-title');
+    const heading = element('h2', 'Change password');
+    heading.id = 'change-password-title';
+    const form = element('form', '', 'account-form');
+    function field(label, autocomplete) {
+      const wrapper = element('label', label);
+      const input = element('input');
+      input.type = 'password';
+      input.autocomplete = autocomplete;
+      input.required = true;
+      wrapper.append(input);
+      form.append(wrapper);
+      return input;
+    }
+    const current = field('Current password', 'current-password');
+    const password = field('New password', 'new-password');
+    const confirmation = field('Confirm new password', 'new-password');
+    const status = element('p', '', 'account-status is-error');
+    status.setAttribute('role', 'status');
+    const actions = element('div', '', 'home-actions');
+    const submit = button('Save new password', () => {}, { primary: true });
+    submit.type = 'submit';
+    const cancel = button('Cancel', () => dialog.close());
+    actions.append(submit, cancel);
+    form.append(status, actions);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (accountBusy) return;
+      if (password.value !== confirmation.value) {
+        status.textContent = 'New passwords do not match.';
+        confirmation.focus();
+        return;
+      }
+      accountBusy = true;
+      current.disabled = password.disabled = confirmation.disabled = submit.disabled = cancel.disabled = true;
+      status.textContent = '';
+      const res = await cloudAuth.changePassword(current.value, password.value);
+      accountBusy = false;
+      if (res.ok) {
+        dialog.close();
+        accountError = '';
+        accountNotice = 'Password changed.';
+        if (panelKind === 'account') drawPanel(true);
+      } else {
+        status.textContent = res.error;
+        current.disabled = password.disabled = confirmation.disabled = submit.disabled = cancel.disabled = false;
+        current.focus();
+      }
+    });
+    dialog.addEventListener('cancel', event => { if (accountBusy) event.preventDefault(); });
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    dialog.append(heading, form);
+    document.body.append(dialog);
+    dialog.showModal();
+    current.focus();
+  }
+
   function renderAccountPanel(title) {
     setText(title, 'Account & Cloud Save');
     const state = cloudAuth.getState();
@@ -1283,7 +1348,7 @@
           drawPanel(true);
         }, { primary: true, disabled: accountBusy }),
         button('Sign out (Play as Guest)', async () => {
-          if (accountBusy) return;
+          if (accountBusy || !window.confirm('Are you sure you want to sign out?')) return;
           accountBusy = true; accountError = ''; accountNotice = '';
           drawPanel(true);
           await cloudAuth.signOut();
@@ -1293,6 +1358,7 @@
           drawPanel(true);
         }, { disabled: accountBusy })
       );
+      if (state.canChangePassword) actions.append(button('Change password', showChangePassword, { disabled: accountBusy }));
       card.append(actions);
       body.append(card, button('Back', dismiss));
       return;
@@ -1613,7 +1679,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 119 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 120 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {

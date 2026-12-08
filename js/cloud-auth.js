@@ -44,6 +44,8 @@
   const removalPrefix = 'remove-';
 
   const ownerCommands = { clear: 'owner-clear-profile', everything: 'owner-grant-everything' };
+  const ownerLevelItems = { 'owner-level-up': 1, 'owner-level-down': -1 };
+  const ownerLevelMax = 49;
   const ownerConfirmationCode = 'OWNER99';
 
   function applyOwnerGrant(profile, { kind, item, amount }) {
@@ -75,6 +77,11 @@
       return true;
     }
     if (typeof item === 'string') item = item.trim();
+    if (kind === 'set' && Object.hasOwn(ownerLevelItems, item)) {
+      if (!Number.isSafeInteger(amount) || amount < 1 || amount > ownerLevelMax) return false;
+      kind = 'level';
+      amount *= ownerLevelItems[item];
+    }
     if (kind === 'set' && typeof item === 'string' && item.startsWith(removalPrefix)) {
       kind = 'remove';
       item = item.slice(removalPrefix.length);
@@ -83,6 +90,7 @@
       amount = -amount;
     }
     if (kind === 'level') {
+      if (!Number.isSafeInteger(amount) || !amount || Math.abs(amount) > ownerLevelMax) return false;
       profile.bestPilotLevel = AG.clamp((profile.bestPilotLevel ?? 1) + amount, 1, 50);
       profile.pilotXp = 0;
       if (profile.checkpoint) {
@@ -294,6 +302,17 @@
         await ensureLoaded();
         const cred = await authApi.signInWithEmailAndPassword(auth, email, password);
         return { uid: cred.user.uid, displayName: cred.user.displayName || cred.user.email?.split('@')[0] || 'Pilot' };
+      },
+      async changePassword(uid, currentPassword, newPassword) {
+        await ensureLoaded();
+        const user = auth.currentUser;
+        const session = active;
+        if (!user?.email || user.uid !== uid || session?.uid !== uid ||
+            (await fsApi.getDocFromServer(sessionRef(uid))).data()?.token !== session.token) throw replaced();
+        const credential = authApi.EmailAuthProvider.credential(user.email, currentPassword);
+        await authApi.reauthenticateWithCredential(user, credential);
+        if (auth.currentUser !== user || active !== session) throw replaced();
+        await authApi.updatePassword(user, newPassword);
       },
       async signOut() {
         await ensureLoaded();
@@ -954,6 +973,7 @@
       getState() {
         return {
           ...state,
+          canChangePassword: Boolean(provider?.changePassword),
           providerKind: options.provider ? 'custom' : (AG.cloudProviderKind?.() ?? 'none'),
           configured: isConfigured()
         };
@@ -1068,12 +1088,40 @@
         return provider.findRecipient(username.value);
       },
 
+      async changePassword(currentPassword, newPassword) {
+        if (state.mode !== 'account' || !provider?.changePassword) {
+          return { ok: false, error: 'Sign in to change your password.' };
+        }
+        if (!currentPassword) return { ok: false, error: 'Enter your current password.' };
+        const check = validatePassword(newPassword);
+        if (!check.ok) return check;
+        if (currentPassword === check.value) return { ok: false, error: 'Choose a password different from your current password.' };
+        try {
+          await provider.changePassword(state.uid, currentPassword, check.value);
+          return { ok: true };
+        } catch (error) {
+          const wrongPassword = ['auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/wrong-password'].includes(error.code);
+          return { ok: false, error: wrongPassword ? 'Current password is incorrect.' : friendlyAuthError(error) };
+        }
+      },
+
       async sendOwnerGrant(recipient, grantId, grant) {
         if (!state.owner || !provider?.queueGrant) throw new Error('Sign in with the owner account.');
         if (Object.hasOwn(ownerCommands, grant.kind)) {
           if (grant.ownerCode !== ownerConfirmationCode) throw new Error('Enter the owner code to confirm.');
           await provider.queueGrant(recipient, grantId, { kind: 'set', item: ownerCommands[grant.kind], amount: 1 });
           return;
+        }
+        if (grant.kind === 'level') {
+          if (!Number.isSafeInteger(grant.amount) || !grant.amount || Math.abs(grant.amount) > ownerLevelMax) {
+            throw new Error('Enter a whole number from 1 to ' + ownerLevelMax + '.');
+          }
+          if (Math.abs(grant.amount) > 1) {
+            // The owner-only set-grant format already supports batching with the deployed rules.
+            const item = grant.amount > 0 ? 'owner-level-up' : 'owner-level-down';
+            await provider.queueGrant(recipient, grantId, { kind: 'set', item, amount: Math.abs(grant.amount) });
+            return;
+          }
         }
         const command = grant.kind === 'remove'
           ? { kind: 'set', item: removalPrefix + grant.item, amount: grant.amount }
@@ -1111,6 +1159,7 @@
     validateUsername,
     validatePassword,
     applyOwnerGrant,
+    ownerLevelMax,
     GUEST_NAMESPACE,
     accountNamespace
   });

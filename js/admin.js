@@ -539,6 +539,14 @@
     amount.step = '1';
     const quantity = element('label', 'Quantity');
     quantity.append(amount);
+    const levels = element('input');
+    levels.type = 'number';
+    levels.value = '1';
+    levels.min = '1';
+    levels.max = String(AG.ownerLevelMax);
+    levels.step = '1';
+    const levelQuantity = element('label', 'Number of levels');
+    levelQuantity.append(levels);
     const details = element('p', '', 'panel-note');
     const actions = element('div', '', 'admin-actions');
     const inFlight = ['playing', 'intermission'].includes(game.state === 'paused' ? game.resumeState : game.state);
@@ -546,21 +554,22 @@
     function stage(kind, step) {
       if (!recipient || busy || !canUse()) return;
       const item = kind === 'level' ? '' : picker.value;
-      const count = kind === 'level' ? step : Number(amount.value);
+      const count = kind === 'level' ? Number(levels.value) : Number(amount.value);
       const min = kind === 'set' ? 0 : 1;
-      const max = kind === 'spawn' ? 512 : 1000000;
-      if (kind !== 'level' && (!amount.value || !Number.isSafeInteger(count) || count < min || count > max)) {
+      const max = kind === 'level' ? AG.ownerLevelMax : kind === 'spawn' ? 512 : 1000000;
+      if (!(kind === 'level' ? levels.value : amount.value) || !Number.isSafeInteger(count) || count < min || count > max) {
         draft = null;
-        status.textContent = 'Enter a quantity from ' + min + ' to ' + max.toLocaleString() + '.';
+        status.textContent = 'Enter a whole number from ' + min + ' to ' + max.toLocaleString() + '.';
         refresh();
         return;
       }
       const who = recipient.username;
       const itemText = count.toLocaleString() + ' × ' + (item ? AG.itemName(item) : '');
-      const label = kind === 'level' ? (count === 1 ? 'Grant ' + who + ' 1 level' : 'Remove 1 level from ' + who) :
+      const levelText = count + (count === 1 ? ' level' : ' levels');
+      const label = kind === 'level' ? (step > 0 ? 'Grant ' + who + ' ' + levelText : 'Remove ' + levelText + ' from ' + who) :
         kind === 'set' ? 'Set ' + who + ' inventory to ' + itemText :
           kind === 'spawn' ? 'Spawn ' + itemText : kind === 'remove' ? 'Remove up to ' + itemText + ' from ' + who : 'Grant ' + who + ' ' + itemText;
-      draft = { kind, item, amount: count, grantId: crypto.randomUUID(), label };
+      draft = { kind, item, amount: kind === 'level' ? step * count : count, grantId: crypto.randomUUID(), label };
       status.textContent = '';
       refresh();
     }
@@ -588,7 +597,7 @@
       const self = recipient?.uid === ownAccount.uid;
       username.disabled = busy;
       select.disabled = busy;
-      picker.disabled = amount.disabled = busy;
+      picker.disabled = amount.disabled = levels.disabled = busy;
       give.disabled = set.disabled = remove.disabled = down.disabled = up.disabled = busy || !recipient || (self && inFlight);
       spawn.disabled = busy || !self || !inFlight;
       everything.disabled = clear.disabled = busy || !recipient;
@@ -610,18 +619,20 @@
       recipient = null;
       refresh();
     });
-    for (const [control, event] of [[picker, 'change'], [amount, 'input']]) control.addEventListener(event, () => {
+    for (const [control, event] of [[picker, 'change'], [amount, 'input'], [levels, 'input']]) control.addEventListener(event, () => {
       draft = null;
       refresh();
     });
     const recipientRow = element('div', '', 'admin-actions');
     recipientRow.append(recipientLabel, select);
-    actions.append(give, remove, set, spawn, down, up);
+    actions.append(give, remove, set, spawn);
+    const levelActions = element('div', '', 'admin-actions');
+    levelActions.append(levelQuantity, down, up);
     if (resetOnly) {
       group.append(recipientRow, details, element('p', 'Clears saved progress, inventory, and settings. The account stays registered.', 'panel-note'),
         clear, codeLabel, confirmationLabel, confirm, status);
     } else {
-      group.append(recipientRow, customLabel, testingPanel, type, quantity, details, actions, everything, codeLabel, confirm, status);
+      group.append(recipientRow, customLabel, testingPanel, type, quantity, details, actions, levelActions, everything, codeLabel, confirm, status);
     }
     body.append(group, button('Back', dismiss));
     refresh();

@@ -16,12 +16,12 @@
     }
   } catch {}
 
-  // Flip UPDATE_GATE_ENABLED to false when ready to remove the Tester50 gate publicly.
+  // The access code allows preview access before the public reopening time.
   window.AG.UPDATE_GATE_ENABLED = true;
   window.AG.UPDATE_ACCESS_CODE = GATE_CODE;
-  window.AG.UPDATE_REOPEN_AT = '2026-12-08T17:45:00+11:00';
+  window.AG.UPDATE_REOPEN_AT = '2026-12-08T18:00:00+11:00';
   window.AG.updateUnlocked = () => {
-    if (!window.AG.UPDATE_GATE_ENABLED) return true;
+    if (!window.AG.UPDATE_GATE_ENABLED || Date.now() >= Date.parse(window.AG.UPDATE_REOPEN_AT)) return true;
     if (gateUnlockedMem) return true;
     try { return localStorage.getItem(GATE_KEY) === GATE_CODE; } catch { return false; }
   };
