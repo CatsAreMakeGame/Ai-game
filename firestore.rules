@@ -22,7 +22,7 @@ service cloud.firestore {
           && grant.state == 'pending' && grant.createdAt == request.time
           && grant.amount is int && grant.item is string
           && (grant.kind == 'level' && grant.item == '' && grant.amount in [-1, 1]
-            || grant.kind in ['item', 'set', 'remove'] && grant.item.matches('^[a-zA-Z0-9_-]{1,60}$')
+            || grant.kind in ['item', 'set'] && grant.item.matches('^[a-zA-Z0-9_-]{1,60}$')
             && grant.amount >= (grant.kind == 'set' ? 0 : 1) && grant.amount <= 1000000);
       }
       allow get: if signedInAs(recipient) || canGrant();

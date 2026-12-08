@@ -39,7 +39,15 @@
     return 'Unable to complete the account request.';
   }
 
+  // Use the existing owner's set-grant format so deployed rules authorize removals.
+  // Older game builds treat the prefixed ID as unknown instead of awarding the item.
+  const removalPrefix = 'remove-';
+
   function applyOwnerGrant(profile, { kind, item, amount }) {
+    if (kind === 'set' && typeof item === 'string' && item.startsWith(removalPrefix)) {
+      kind = 'remove';
+      item = item.slice(removalPrefix.length);
+    }
     if (kind === 'level') {
       profile.bestPilotLevel = AG.clamp((profile.bestPilotLevel ?? 1) + amount, 1, 50);
       profile.pilotXp = 0;
@@ -1028,7 +1036,10 @@
 
       async sendOwnerGrant(recipient, grantId, grant) {
         if (!state.owner || !provider?.queueGrant) throw new Error('Sign in with the owner account.');
-        await provider.queueGrant(recipient, grantId, grant);
+        const command = grant.kind === 'remove'
+          ? { kind: 'set', item: removalPrefix + grant.item, amount: grant.amount }
+          : grant;
+        await provider.queueGrant(recipient, grantId, command);
       },
 
       async signOut() {
