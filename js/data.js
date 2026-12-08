@@ -16,13 +16,13 @@ window.AG = (() => {
   // Hull, speed, shot interval, damage, engine mounts, silhouette, accent, rarity, price.
   const shipRows = {
     scout: ['Scout', 100, 450, .28, 1, 1, 'dart', '#d5fa74', 'common', 0],
-    falcon: ['Falcon', 105, 530, .22, 1.5, 2, 'swept', '#7ed6fb', 'rare', 450],
-    bastion: ['Bastion', 175, 380, .30, 2.5, 2, 'block', '#ffd080', 'rare', 750],
-    wraith: ['Wraith', 115, 585, .20, 2, 2, 'split', '#bb8cff', 'rare', 1050],
-    tempest: ['Tempest', 140, 515, .22, 3, 2, 'crescent', '#73f2b0', 'epic', 1800],
-    solaris: ['Solaris', 160, 490, .23, 3.5, 3, 'delta', '#ff9474', 'epic', 2600],
-    leviathan: ['Leviathan', 250, 420, .26, 5.5, 3, 'hex', '#ffbe68', 'legendary', 4200],
-    aurora: ['Aurora', 185, 585, .19, 4.5, 3, 'arrow', '#83fff3', 'legendary', 5500],
+    falcon: ['Falcon', 105, 530, .22, 1.5, 2, 'swept', '#7ed6fb', 'rare', 700],
+    bastion: ['Bastion', 175, 380, .30, 2.5, 2, 'block', '#ffd080', 'rare', 1200],
+    wraith: ['Wraith', 115, 585, .20, 2, 2, 'split', '#bb8cff', 'rare', 1750],
+    tempest: ['Tempest', 140, 515, .22, 3, 2, 'crescent', '#73f2b0', 'epic', 3200],
+    solaris: ['Solaris', 160, 490, .23, 3.5, 3, 'delta', '#ff9474', 'epic', 5000],
+    leviathan: ['Leviathan', 250, 420, .26, 5.5, 3, 'hex', '#ffbe68', 'legendary', 8500],
+    aurora: ['Aurora', 185, 585, .19, 4.5, 3, 'arrow', '#83fff3', 'legendary', 12000],
     comet: ['Comet', 120, 615, .20, 2, 2, 'needle', '#6edaff', 'rare', null],
     eclipse: ['Eclipse', 155, 555, .20, 3.5, 3, 'fang', '#e0a1ff', 'epic', null],
     singularity: ['Singularity', 210, 595, .18, 5, 3, 'star', '#ff81bf', 'mythical', null],
@@ -77,7 +77,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 24, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-12-08-volume-fire-rate-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-12-08-crafter-credit-loot-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -312,9 +312,8 @@ window.AG = (() => {
   };
   const newGemPrices = { shipCrate: 8, upgradeCrate: 6, enemyCrate: 6, supernova: 200,
     boostOverdrive: 150, bubbleTrail: 40, rainbowTrail: 70 };
-  const newCreditPrices = { tempest: 1800, solaris: 2600, leviathan: 4200, aurora: 5500 };
   const gemBasePrice = (id, previous, now) => economyLive(now) ? newGemPrices[id] ?? previous : previous;
-  const creditShipPrice = (id, now) => (economyLive(now) ? newCreditPrices[id] : undefined) ?? SHIPS[id]?.price;
+  const creditShipPrice = id => SHIPS[id]?.price;
   const UPDATE_GIFTS = [
     { wait: 180000, rewards: { credit: 100, gem: 1 } },
     { wait: 300000, rewards: { credit: 200, gem: 2, upgradeBundle: 1, boostBundle: 1 } },

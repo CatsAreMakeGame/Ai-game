@@ -406,8 +406,9 @@
     const recipesAvailable = Object.entries(AG.RECIPES).filter(([, spec]) => AG.craftRecipeAvailable(spec, game, scope));
     const parts = new Set(recipesAvailable.flatMap(([, recipe]) => recipe.pattern ?? recipe.ingredients));
     const donors = split && scope === 'normal' ? [] : game.profile.unlocked;
-    const choices = [...donors, ...parts].filter(id =>
-      ITEMS[id] && available(id) && (!SHIPS[id] || SHIPS[id].alien || AG.canAlienateShip(SHIPS[id])));
+    const choices = [...new Set([...donors, ...parts])].filter(id =>
+      ITEMS[id] && (available(id) || state.ingredient === id) &&
+      (!SHIPS[id] || SHIPS[id].alien || AG.canAlienateShip(SHIPS[id])));
     if (split && state.craftScope !== scope) {
       state.grid = state.grid.map(id => choices.includes(id) ? id : '');
       state.missing = [];
@@ -421,67 +422,150 @@
     const ingredients = element('div', '', 'ingredient-bank');
     const missing = state.missing ??= [];
     ingredients.addEventListener('scroll', () => { state.ingredientScroll = ingredients.scrollTop; });
-    let dragged = null;
-    let traversed = new Set();
+    const layout = element('div', '', 'craft-layout');
+    const cursor = element('span', '', 'craft-cursor');
+    cursor.setAttribute('aria-hidden', 'true');
+    const listeners = new AbortController();
+    state.stopCraftPointer = () => listeners.abort();
+    let gesture;
+
+    function showCursor(id, point) {
+      if (cursor.dataset.ingredient !== id) {
+        cursor.dataset.ingredient = id;
+        cursor.replaceChildren(...(id ? [graphic(id, false)] : []));
+      }
+      cursor.hidden = !id || !point;
+      if (!cursor.hidden) {
+        cursor.style.left = point.x + 'px';
+        cursor.style.top = point.y + 'px';
+      }
+    }
+
+    function drawSlot(tile, index, id, preview = false) {
+      const wanted = missing[index];
+      tile.replaceChildren();
+      tile.classList.toggle('craft-preview', preview);
+      tile.classList.toggle('missing-ingredient', !id && Boolean(wanted));
+      if (id && ITEMS[id]) tile.append(graphic(id, !preview));
+      else if (wanted) tile.append(graphic(wanted === 'alienShip' || wanted === 'donor' ? game.profile.ship : wanted));
+      tile.setAttribute('aria-label', 'Slot ' + (index + 1) + ' · ' +
+        (id ? AG.itemName(id) : wanted ? 'Missing ' + (wanted === 'alienShip' ? 'an Alien spaceship' : wanted === 'donor' ? 'an eligible spaceship' : AG.itemName(wanted)) : 'empty'));
+    }
+
     function place(index, id) {
       const occupied = state.grid.filter((ingredient, position) => ingredient === id && position !== index).length;
       if (id && (!choices.includes(id) || occupied >= available(id))) return;
       state.grid[index] = id;
       state.craftBatch = 1;
       delete missing[index];
-      if (id && occupied + 1 === available(id)) state.ingredient = '';
       refresh();
     }
-    state.grid.forEach((id, index) => {
-      const tile = button('', () => place(index, state.ingredient));
-      const wanted = missing[index];
-      if (id && ITEMS[id]) tile.append(graphic(id));
-      else if (wanted) {
-        tile.classList.add('missing-ingredient');
-        tile.append(graphic(wanted === 'alienShip' || wanted === 'donor' ? game.profile.ship : wanted));
+
+    function startGesture(event, id, click) {
+      if (event.pointerType !== 'mouse' || event.button !== 0 || gesture) return;
+      const point = { x: event.clientX, y: event.clientY };
+      state.craftPointer = point;
+      gesture = { pointer: event.pointerId, source: event.currentTarget, id, click, point,
+        dragging: false, visited: new Set(), placed: new Set() };
+      layout.setPointerCapture(event.pointerId);
+    }
+
+    function previewSlot(x, y) {
+      const tile = document.elementFromPoint(x, y)?.closest('[data-craft-slot]');
+      if (!tile || tile.parentElement !== grid) return;
+      const index = Number(tile.dataset.craftSlot);
+      const current = state.grid[index];
+      if ((current && current !== gesture.id) || gesture.visited.has(index)) return;
+      gesture.visited.add(index);
+      const used = state.grid.filter(id => id === gesture.id).length + gesture.placed.size;
+      if (!current && used < available(gesture.id)) {
+        gesture.placed.add(index);
+        drawSlot(tile, index, gesture.id, true);
       }
-      tile.setAttribute('aria-label', 'Slot ' + (index + 1) + ' · ' +
-        (id ? AG.itemName(id) : wanted ? 'Missing ' + (wanted === 'alienShip' ? 'an Alien spaceship' : wanted === 'donor' ? 'an eligible spaceship' : AG.itemName(wanted)) : 'empty'));
-      tile.addEventListener('dragover', event => {
-        event.preventDefault();
-        if (dragged && (!id || id === dragged)) traversed.add(index);
-      });
-      tile.addEventListener('drop', event => {
-        event.preventDefault();
-        const ingredient = event.dataTransfer.getData('text/plain');
-        if (ingredient !== dragged || !choices.includes(ingredient) || traversed.size < 2) {
-          place(index, ingredient);
-          return;
+    }
+
+    function moveGesture(event) {
+      if (gesture?.pointer !== event.pointerId || !gesture.id) return;
+      const from = gesture.point;
+      const dx = event.clientX - from.x;
+      const dy = event.clientY - from.y;
+      const distance = Math.hypot(dx, dy);
+      if (!gesture.dragging && distance < 5) return;
+      gesture.dragging = true;
+      hideTooltip();
+      const steps = Math.max(1, Math.ceil(distance / 10));
+      for (let step = 0; step <= steps; step++) previewSlot(from.x + dx * step / steps, from.y + dy * step / steps);
+      gesture.point = { x: event.clientX, y: event.clientY };
+    }
+
+    function finishGesture(event, cancelled = false) {
+      if (gesture?.pointer !== event.pointerId) return;
+      const { pointer, source, id, click, dragging, visited, placed } = gesture;
+      gesture = undefined;
+      if (layout.hasPointerCapture(pointer)) layout.releasePointerCapture(pointer);
+      if (cancelled) {
+        for (const index of placed) drawSlot(grid.children[index], index, state.grid[index]);
+      } else if (!dragging) {
+        if (source.contains(document.elementFromPoint(event.clientX, event.clientY))) click();
+      } else if (placed.size) {
+        for (const index of placed) {
+          state.grid[index] = id;
+          delete missing[index];
         }
-        if (!id || id === ingredient) traversed.add(index);
-        let remaining = available(ingredient) - state.grid.filter(value => value === ingredient).length;
-        for (const slot of traversed) {
-          if (state.grid[slot] || remaining < 1) continue;
-          state.grid[slot] = ingredient;
-          delete missing[slot];
-          remaining--;
-        }
-        state.craftBatch = ingredient === 'snowflake' && traversed.size === state.grid.length &&
-          state.grid.every(part => part === ingredient) ? Math.floor(available(ingredient) / state.grid.length) : 1;
+        state.craftBatch = id === 'snowflake' && visited.size === state.grid.length &&
+          state.grid.every(part => part === id) ? Math.floor(available(id) / state.grid.length) : 1;
         refresh();
-      });
+      }
+      showCursor(state.ingredient, state.craftPointer);
+    }
+
+    layout.addEventListener('dragstart', event => event.preventDefault());
+    layout.addEventListener('pointermove', event => {
+      if (!(event.buttons & 1)) finishGesture(event);
+      else moveGesture(event);
+    });
+    layout.addEventListener('pointerup', event => {
+      if (event.button !== 0) return;
+      state.craftPointer = { x: event.clientX, y: event.clientY };
+      moveGesture(event);
+      finishGesture(event);
+    });
+    layout.addEventListener('lostpointercapture', event => finishGesture(event, true));
+    layout.addEventListener('pointercancel', event => finishGesture(event, true));
+    window.addEventListener('blur', () => {
+      if (gesture) finishGesture({ pointerId: gesture.pointer }, true);
+      state.craftPointer = undefined;
+      showCursor(state.ingredient);
+    }, { signal: listeners.signal });
+    body.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse') return;
+      state.craftPointer = { x: event.clientX, y: event.clientY };
+      showCursor(gesture?.dragging ? gesture.id : state.ingredient, state.craftPointer);
+    }, { signal: listeners.signal });
+    body.addEventListener('pointerleave', () => {
+      state.craftPointer = undefined;
+      showCursor(state.ingredient);
+    }, { signal: listeners.signal });
+
+    state.grid.forEach((id, index) => {
+      const click = () => place(index, state.ingredient);
+      const tile = button('', click);
+      tile.dataset.craftSlot = index;
+      drawSlot(tile, index, id);
+      tile.addEventListener('pointerdown', event => startGesture(event, state.ingredient, click));
       grid.append(tile);
     });
     for (const id of choices.filter(id => categoryFor(id) === category)) {
       const remaining = available(id) - state.grid.filter(item => item === id).length;
-      const option = button('', () => { state.ingredient = state.ingredient === id ? '' : id; refresh(); }, { disabled: remaining <= 0 });
-      option.setAttribute('aria-pressed', String(state.ingredient === id));
+      const selected = state.ingredient === id;
+      const click = () => { state.ingredient = selected ? '' : id; refresh(); };
+      const option = button('', click, { disabled: !selected && remaining <= 0 });
+      option.setAttribute('aria-pressed', String(selected));
       option.append(graphic(id), element('span', AG.itemName(id)), element('b', '×' + remaining));
-      option.draggable = remaining > 0;
-      option.addEventListener('dragstart', event => {
-        dragged = id;
-        traversed = new Set();
-        event.dataTransfer.setData('text/plain', id);
-      });
-      option.addEventListener('dragend', () => { dragged = null; traversed.clear(); });
+      option.addEventListener('pointerdown', event => startGesture(event, id, click));
       ingredients.append(option);
     }
-    const layout = element('div', '', 'craft-layout');
+    showCursor(state.ingredient, state.craftPointer);
     const bank = element('div', '', 'craft-bank');
     const tabs = element('div', '', 'inventory-tabs craft-tabs');
     for (const [id, label] of [['ships', 'Spaceships'], ['upgrades', 'Upgrades'], ['items', 'Items']]) {
@@ -491,7 +575,7 @@
     }
     if (!ingredients.children.length) ingredients.append(element('p', 'No ingredients available in this tab.', 'panel-note'));
     bank.append(tabs, ingredients);
-    layout.append(grid, bank);
+    layout.append(grid, bank, cursor);
     if (game.profile.bestPilotLevel >= 10 && recipesAvailable.length) {
       const controls = element('div', '', 'recipe-autofill');
       const recipes = element('select');
@@ -530,7 +614,6 @@
         state.grid = Array(9).fill('');
         state.craftBatch = 1;
         state.missing = [];
-        state.ingredient = '';
         pattern.forEach((part, index) => {
           if (!part) return;
           const id = part === 'donor' || part === 'alienShip' ? ships.value || part : part;
@@ -557,13 +640,13 @@
     const actions = element('div', '', 'home-actions');
     actions.append(button(recipe ? label + ' · ' + recipeCostLabel(recipe) : label, () => {
       const id = batch > 1 ? (game.craftSnowballs(batch) ? 'snowball' : '') : game.craft(state.grid, scope);
-      if (id) { state.grid.fill(''); state.craftBatch = 1; state.missing = []; state.ingredient = ''; }
+      if (id) { state.grid.fill(''); state.craftBatch = 1; state.missing = []; }
       state.result = id ? (batch > 1 ? batch.toLocaleString() + ' Snowballs' : AG.itemName(id)) + (recipe === 'control' ? ' gained Mind Control.' : ' added to Inventory.') : 'Check the ingredients in the grid.';
       refresh();
     }, { primary: true, disabled: !recipe || game.profile.gems < gems || game.credits < credits }), button('Clear grid', () => {
-      state.grid.fill(''); state.craftBatch = 1; state.missing = []; state.ingredient = ''; refresh();
+      state.grid.fill(''); state.craftBatch = 1; state.missing = []; refresh();
     }));
-    body.append(element('p', 'Drag an ingredient across slots to spread it, or select it and tap a slot. Tap a filled slot with nothing selected to clear it.', 'panel-note'),
+    body.append(element('p', 'Hold left click and drag to fill slots. Click an ingredient to carry it, then click that ingredient again to put it back. Click a filled slot with an empty cursor to clear it.', 'panel-note'),
       layout);
     if (batch > 1) body.append(element('p', batch.toLocaleString() + ' Snowflakes in each slot · Yields ' +
       batch.toLocaleString() + ' Snowballs', 'panel-note'));
@@ -1327,9 +1410,11 @@
       if (state.shopTab === 'crates' && !AG.contentActive()) body.append(cards);
       footer();
     } else if (kind === 'hangar') {
-        for (const id of Object.keys(AG.BASE_SHIPS).filter(id => Number.isFinite(SHIPS[id].price)).sort((a, b) => shipRank(b) - shipRank(a))) {
+        const prices = Object.keys(AG.BASE_SHIPS).map(id => [id, AG.creditShipPrice(id)])
+          .filter(([, price]) => Number.isFinite(price))
+          .sort(([a, priceA], [b, priceB]) => rarityRank(a) - rarityRank(b) || priceA - priceB);
+        for (const [id, price] of prices) {
           const ship = SHIPS[id];
-          const price = AG.creditShipPrice(id, game.now());
           if (!price && game.shipCount(id)) continue;
           const owned = profile.unlocked.includes(id);
           card(id, ship.description, button(owned ? 'Owned' : price ? AG.formatCurrency(price) + ' Credits' : 'Reclaim Scout', () => {

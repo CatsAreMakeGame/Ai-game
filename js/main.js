@@ -857,7 +857,16 @@
     closePanel();
   }
 
+  function stopCraftPointers(activeState) {
+    for (const state of [armory, eventArmory]) {
+      state.stopCraftPointer?.();
+      state.stopCraftPointer = undefined;
+      if (state !== activeState) state.craftPointer = undefined;
+    }
+  }
+
   function closePanel() {
+    stopCraftPointers();
     indexSidecar.hidden = true;
     AG.closeInventoryContext();
     AG.hideItemTooltip();
@@ -1603,6 +1612,9 @@
   }
 
   function drawPanel(restoreFocus = false) {
+    const craftState = panelKind === 'craft' ? armory :
+      panelKind === 'alienEvent' && alienEventTab === 'craft' ? eventArmory : undefined;
+    stopCraftPointers(craftState);
     indexSidecar.hidden = true;
     indexSidecar.replaceChildren();
     const revision = ++panelRender;

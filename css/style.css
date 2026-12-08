@@ -302,6 +302,10 @@ progress::-webkit-progress-value { background: var(--lime); border-radius: 20px;
 .craft-grid button { display: grid; place-items: center; min-width: 0; aspect-ratio: 1; padding: 3px;
   background: #0b1823; border-style: dashed; color: var(--muted); font-size: .72rem; }
 .craft-grid button:has(.item-icon, .ship-graphic) { border-style: solid; }
+.craft-layout button { user-select: none; }
+.craft-grid button.craft-preview { background: #20333c; border-color: #d5fa74; }
+.craft-cursor { position: fixed; z-index: 30; pointer-events: none; transform: translate(8px, 8px);
+  filter: drop-shadow(0 2px 5px #000); }
 .ingredient-bank { display: grid; align-content: start; gap: 6px; max-height: 250px; overflow: auto; }
 .ingredient-bank button b { margin-left: auto; }
 .run-summary { display: grid; gap: 6px; padding: 12px 14px; list-style: none; margin: 0 0 13px;

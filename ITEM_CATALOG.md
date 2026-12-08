@@ -9,13 +9,13 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Ship | Rarity | Hull | Speed | Shot interval (s) | Base damage | Engines | Energy cap | Credit price |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Scout | common | 100 | 360 | 0.28 | 1 | 1 | 40% | 0 |
-| Falcon | rare | 105 | 424 | 0.22 | 1.5 | 2 | 60% | 450 |
-| Bastion | rare | 175 | 304 | 0.3 | 2.5 | 2 | 60% | 750 |
-| Wraith | rare | 115 | 468 | 0.2 | 2 | 2 | 60% | 1050 |
-| Tempest | epic | 140 | 412 | 0.22 | 3 | 2 | 80% | 1800 |
-| Solaris | epic | 160 | 392 | 0.23 | 3.5 | 3 | 80% | 2600 |
-| Leviathan | legendary | 250 | 336 | 0.26 | 5.5 | 3 | 100% | 4200 |
-| Aurora | legendary | 185 | 468 | 0.19 | 4.5 | 3 | 100% | 5500 |
+| Falcon | rare | 105 | 424 | 0.22 | 1.5 | 2 | 60% | 700 |
+| Bastion | rare | 175 | 304 | 0.3 | 2.5 | 2 | 60% | 1200 |
+| Wraith | rare | 115 | 468 | 0.2 | 2 | 2 | 60% | 1750 |
+| Tempest | epic | 140 | 412 | 0.22 | 3 | 2 | 80% | 3200 |
+| Solaris | epic | 160 | 392 | 0.23 | 3.5 | 3 | 80% | 5000 |
+| Leviathan | legendary | 250 | 336 | 0.26 | 5.5 | 3 | 100% | 8500 |
+| Aurora | legendary | 185 | 468 | 0.19 | 4.5 | 3 | 100% | 12000 |
 | Comet | rare | 120 | 492 | 0.2 | 2 | 2 | 60% | — |
 | Eclipse | epic | 155 | 444 | 0.2 | 3.5 | 3 | 80% | — |
 | Singularity | mythical | 210 | 476 | 0.18 | 5 | 3 | 115% | — |
@@ -140,6 +140,7 @@ From the Alien Event Revamp, use **Alien Event → Alien Crafter** for Alien Shi
 
 - Unlocks at 3:00 p.m. AEDT on 28 November 2026. Quests reset at midnight Australian Eastern time. There are 30 daily objectives across enemies, loot, waves cleared, deepest wave cleared and bosses. Fresh pilots have 10 unlocked, with all 30 open at level 20. Complete objectives sequentially, then claim their rewards manually. Regular quests award `50 + tier × 20` Credits, and quests 11–29 pay 1 Star Gem each, with the milestone totals below replacing that amount for quests 10, 20 and 30.
 - **Golden Trident:** Legendary single-use item-slot weapon from quest 20 with a 90-second cooldown between uses. Works on any wave. Golden arcs halve the health of spawned enemies and briefly display damage and health bars. Wave 50 spawns its bosses and regular enemies together. On that wave it can fire once, destroying every other hostile and exposing the lead Nexus Overlord’s core. The lead Nexus Overlord gets 5× max health and refills to full, deals 1.4× damage, moves 1.5× as fast, and increases projectile count, speed, and firing rate by 1.5×. Its 350 HP shield absorbs hull damage (with excess damage carrying through to HP) and refreshes every 35 seconds. At 85%, 70%, 55%, 40%, 25%, and 10% hull it summons a Shooter and Tank escort. At threshold 4 it fires a 2.5-second barrage, followed by a 4-second barrage at 10% (22 shots/s at 330 speed and `14 × damageScale`). Its defeat drops three Alien Chests and one random Premium Shop crate in addition to its Energy Core.
+- **Falling loot:** Pickups that time out flash for the last 3 seconds before they start to fall and continue flashing until caught or offscreen. Pickups that fall immediately, including snowfall and the Energy Core, flash throughout their fall.
 - **Energy Core:** Mythical material with the original vector pack Power Cell 1 icon. Drops from the lead Nexus Overlord after Golden Trident exposure. Catch it before it falls offscreen. Wave 50 waits for the core to be caught or leave the playfield.
 - **Quest Supernova:** Once Premium Shop stock ends on 1 December, claim a Supernova for 1 Energy Core after completing all 30 quests on the same Australian Eastern day. 24-hour cooldown between claims.
 - **Snow Crystal recipe:** Appears in the main-menu Crafter’s Recipes from 1 December 2026 onward.

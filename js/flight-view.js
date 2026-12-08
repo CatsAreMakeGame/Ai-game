@@ -771,7 +771,8 @@
           ctx.fillText('Frozen', enemy.x, enemy.y - enemy.size - 8);
         }
       }
-      if (game.upgradeEffects().missile) {
+      const { missile, magnet } = game.upgradeEffects();
+      if (missile) {
         const target = game.pickMissileTarget();
         if (target) {
           ctx.save();
@@ -796,6 +797,17 @@
         const item = AG.ITEMS[drop.type];
         ctx.save();
         ctx.translate(drop.x, drop.y);
+        if (AG.dropIsFlashing(drop, magnet)) {
+          const pulse = .5 + .5 * Math.cos(this.time * 4 * Math.PI);
+          ctx.strokeStyle = '#fff3aa';
+          ctx.globalAlpha = .22 + .78 * pulse;
+          ctx.lineWidth = 2 + pulse * 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, drop.size + 4 + pulse * 3, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.filter = 'brightness(' + (1 + .85 * pulse) + ')';
+        }
         if (drop.chestReward || drop.type === 'fieldChest' || AG.CRATES[drop.type] || ['legendary', 'mythical', 'godly'].includes(item.rarity)) {
           const pulse = .5 + .5 * Math.sin(this.time * 6 + drop.x);
           const light = drop.chestReward && drop.type === 'credit' ? '#ffca62' : drop.chestReward && drop.type === 'gem' ? '#7deaff' :

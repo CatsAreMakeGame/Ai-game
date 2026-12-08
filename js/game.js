@@ -8,6 +8,10 @@
     arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] };
   const MODE_PAYOUT_SCALE = { hard: 1, alienSiege: 1.4 };
   const FLIGHT_LANE = HEIGHT - 58;
+  const DROP_FALL_AGE = 16;
+  const DROP_FLASH_DURATION = 3;
+  const dropIsFlashing = (drop, magnet) => drop.expired || drop.fallDelay <= 0 ||
+    (!magnet && drop.fallDelay === undefined && drop.age >= DROP_FALL_AGE - DROP_FLASH_DURATION);
   const touches = (a, b, extraReach = 0) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < (a.size + b.size + extraReach) ** 2;
 
   class Game {
@@ -1291,14 +1295,14 @@
     }
 
     canUnlockShip(id) {
-      const price = AG.creditShipPrice(id, this.now());
+      const price = AG.creditShipPrice(id);
       return this.canVisitBase() && AG.itemAvailable(id, this.now()) && Object.hasOwn(SHIPS, id) &&
         Number.isFinite(price) && !this.shipCount(id) && this.credits >= price;
     }
 
     unlockShip(id) {
       if (!this.canUnlockShip(id)) return false;
-      this.profile.credits -= AG.creditShipPrice(id, this.now());
+      this.profile.credits -= AG.creditShipPrice(id);
       return this.grantItem(id);
     }
 
@@ -2518,7 +2522,7 @@
           collected.push(drop);
           return false;
         }
-        if (!magnet && drop.age >= 16) drop.expired = true;
+        if (!magnet && drop.age >= DROP_FALL_AGE) drop.expired = true;
         return true;
       });
       const savedDropCount = checkpoint?.drops?.length ?? 0;
@@ -2570,5 +2574,5 @@
     }
   }
 
-  AG.Game = Game;
+  Object.assign(AG, { Game, dropIsFlashing });
 })();
