@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=fixes-new-features-1">
-  <script defer src="js/data.js?v=fixes-new-features-1"></script>
-  <script defer src="js/game.js?v=fixes-new-features-1"></script>
-  <script defer src="js/expansion.js?v=fixes-new-features-1"></script>
+  <link rel="stylesheet" href="css/style.css?v=winter-layout-1">
+  <script defer src="js/data.js?v=winter-layout-1"></script>
+  <script defer src="js/game.js?v=winter-layout-1"></script>
+  <script defer src="js/expansion.js?v=winter-layout-1"></script>
   <script defer src="js/ufo.js?v=fixes-new-features-1"></script>
   <script defer src="js/quests.js?v=combat-admin-pickups-1"></script>
-  <script defer src="js/christmas.js?v=volume-fire-rate-1"></script>
+  <script defer src="js/christmas.js?v=winter-layout-1"></script>
   <script defer src="js/flight-view.js?v=fixes-new-features-1"></script>
   <script defer src="js/admin.js?v=combat-admin-pickups-1"></script>
   <script defer src="js/armory.js?v=fixes-new-features-1"></script>
@@ -19,7 +19,7 @@
   <script defer src="js/save-storage.js?v=volume-fire-rate-1"></script>
   <script defer src="js/cloud-config.js?v=volume-fire-rate-1"></script>
   <script defer src="js/cloud-auth.js?v=nexus-core-unlock-1"></script>
-  <script defer src="js/main.js?v=fixes-new-features-1"></script>
+  <script defer src="js/main.js?v=winter-layout-1"></script>
 </head>
 <body class="is-game-loading">
   <section id="game-loading" class="game-loading" aria-labelledby="game-loading-title">
@@ -96,6 +96,7 @@
               <div><img src="icons/game-icons/vector-icons/currencies/star-gems.png" alt=""><span>Star Gems</span><strong id="home-gems">0</strong></div>
             </aside>
           </div>
+          <div class="home-events">
           <aside id="fixes-update-banner" class="ufo-update-banner" hidden>
             <img src="icons/game-icons/vector-icons/upgrades/magnet.png" alt="">
             <div><strong>Fixes &amp; New Features</strong><time id="fixes-update-clock"></time></div>
@@ -106,7 +107,6 @@
             <div><strong>UFO Update</strong><time id="ufo-update-clock"></time></div>
             <span class="ufo-banner-stars" aria-hidden="true">✦</span>
           </aside>
-          <div class="home-events">
           <aside id="scheduled-update-banner" class="update-banner scheduled-update-banner" hidden>
             <img id="scheduled-update-icon" class="menu-icon" alt="">
             <div><strong id="scheduled-update-name"></strong><small id="scheduled-update-clock" class="computer-status"></small></div>

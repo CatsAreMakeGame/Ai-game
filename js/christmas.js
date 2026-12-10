@@ -6,17 +6,17 @@
     10: { credit: 400, gem: 1, boostBundle: 1, jollyGiftBag: 1 },
     15: { snowCrystal: 1 },
     20: { credit: 600, gem: 2, upgradeBundle: 1, jollyGiftBag: 1 },
-    25: { credit: 1200, gem: 3, boostBundle: 3, upgradeBundle: 2, jollyGiftBag: 2 },
+    25: { credit: 1200, gem: 3, boostBundle: 3, upgradeBundle: 2, jollyGiftBag: 2, hotChocolate: 1 },
     30: { credit: 800, gem: 2, boostBundle: 2, jollyGiftBag: 1 },
     35: { upgradeCrate: 1 },
     40: { credit: 1000, gem: 2, upgradeBundle: 2, jollyGiftBag: 1 },
     45: { snowCrystal: 2 },
-    50: { credit: 3000, gem: 8, upgradeCrate: 3, shipCrate: 2, jollyGiftBag: 5 },
+    50: { credit: 3000, gem: 8, upgradeCrate: 3, shipCrate: 2, jollyGiftBag: 5, hotChocolate: 1 },
     55: { boostBundle: 3 },
     60: { credit: 1200, gem: 3, upgradeBundle: 2, jollyGiftBag: 1 },
     65: { shipCrate: 1 },
     70: { credit: 1400, gem: 3, boostBundle: 3, jollyGiftBag: 1 },
-    75: { credit: 3500, gem: 9, enemyCrate: 3, upgradeBundle: 5, jollyGiftBag: 2 },
+    75: { credit: 3500, gem: 9, enemyCrate: 3, upgradeBundle: 5, jollyGiftBag: 2, hotChocolate: 1 },
     80: { credit: 1600, gem: 4, upgradeCrate: 2, jollyGiftBag: 1 },
     85: { snowCrystal: 3 },
     90: { credit: 1800, gem: 4, shipCrate: 2, jollyGiftBag: 1 },
@@ -42,14 +42,21 @@
 
   function claimMilestones(game, goals) {
     if (!goals.length || !game.canVisitBase() || !AG.snowSeason(game.now())) return false;
+    const { snowmanClaims, hotChocolateClaims } = game.profile;
     const rewards = {};
     for (const goal of goals) {
-      for (const [id, count] of Object.entries(milestones[goal])) rewards[id] = (rewards[id] ?? 0) + count;
+      for (const [id, count] of Object.entries(milestones[goal])) {
+        const claims = id === 'hotChocolate' ? hotChocolateClaims : snowmanClaims;
+        if (!claims.includes(goal)) rewards[id] = (rewards[id] ?? 0) + count;
+      }
     }
     const items = Object.entries(rewards);
     if (items.some(([id, count]) => !Number.isSafeInteger(game.itemCount(id) + count))) return false;
 
-    game.profile.snowmanClaims.push(...goals);
+    for (const goal of goals) {
+      if (!snowmanClaims.includes(goal)) snowmanClaims.push(goal);
+      if (milestones[goal].hotChocolate && !hotChocolateClaims.includes(goal)) hotChocolateClaims.push(goal);
+    }
     for (const [id, count] of items) {
       game.addItem(id, count);
       game.discoverItem(id, false);
@@ -95,8 +102,9 @@
     },
 
     unclaimedSnowmanMilestones() {
-      const { snowmanSnowballs, snowmanClaims } = this.profile;
-      return reachedMilestones(snowmanSnowballs).filter(goal => !snowmanClaims.includes(goal));
+      const { snowmanSnowballs, snowmanClaims, hotChocolateClaims } = this.profile;
+      return reachedMilestones(snowmanSnowballs).filter(goal => !snowmanClaims.includes(goal) ||
+        (milestones[goal].hotChocolate && !hotChocolateClaims.includes(goal)));
     },
 
     claimSnowmanMilestone(goal) {

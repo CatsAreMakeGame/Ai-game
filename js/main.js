@@ -129,7 +129,9 @@
   const game = new AG.Game(storage, notify);
   let appliedUiScale;
   function syncUiScale() {
-    const scaled = isFlight(game.state) && $('panel').hidden && game.profile.flightUiLayout !== 'classic';
+    const flying = isFlight(game.state) && $('panel').hidden;
+    const scaled = flying && game.profile.flightUiLayout !== 'classic';
+    document.body.classList.toggle('flight-ui', flying);
     document.body.classList.toggle('scaled-flight-ui', scaled);
     const percent = game.profile.uiScale ?? 100;
     if (percent === appliedUiScale) return;
@@ -786,6 +788,7 @@
     if (game.profile.sound) audio.unlock();
     panelKind = '';
     panel.hidden = overlay.hidden = true;
+    syncUiScale();
     view.effects.length = 0;
     view.damageNumbers.length = 0;
     rewardUntil = creditUntil = announcementUntil = healFlashUntil = 0;
@@ -897,6 +900,7 @@
     panel.hidden = true;
     overlay.hidden = game.state !== 'home';
     $('home').hidden = game.state !== 'home';
+    syncUiScale();
     if (game.state === 'home') refreshRecord();
     const target = returnFocus?.isConnected && !returnFocus.disabled && returnFocus !== document.body ? returnFocus : canvas;
     target.focus({ preventScroll: true });
@@ -1191,7 +1195,8 @@
       const ready = claimable.includes(goal);
       const tier = element('article', '', 'snowman-milestone');
       const heading = element('div', '', 'snowman-milestone-heading');
-      const claim = button(claimed ? 'Claimed' : ready ? 'Claim' : 'Locked', () => {
+      const label = ready ? (claimed ? 'Claim Hot Chocolate' : 'Claim') : claimed ? 'Claimed' : 'Locked';
+      const claim = button(label, () => {
         if (game.claimSnowmanMilestone(goal)) drawPanel(true);
       }, { primary: ready, disabled: !ready });
       claim.setAttribute('aria-label', goal + '% milestone · ' + claim.textContent);
@@ -1814,7 +1819,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 126 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 127 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {
@@ -1872,7 +1877,7 @@
       scaleRow.append(scaleLabel, scale, scaleValue, resetScale);
       const layoutLabel = element('label', 'Flight UI ');
       const layout = element('select');
-      for (const [value, name] of [['scaled', 'New layout (default)'], ['classic', 'Classic layout']]) {
+      for (const [value, name] of [['scaled', 'New UI (default)'], ['classic', 'Old UI']]) {
         const option = element('option', name);
         option.value = value;
         layout.append(option);
@@ -1883,7 +1888,10 @@
         game.save();
         syncLayout();
       });
-      function syncLayout() { scale.disabled = resetScale.disabled = layout.value === 'classic'; }
+      function syncLayout() {
+        scale.disabled = resetScale.disabled = layout.value === 'classic';
+        syncUiScale();
+      }
       layoutLabel.append(layout);
       syncLayout();
       body.append(layoutLabel, scaleRow);

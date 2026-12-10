@@ -84,7 +84,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 24, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-12-11-fixes-new-features-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00","ufoUpdate":"2026-12-09T11:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-12-11-winter-layout-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00","ufoUpdate":"2026-12-09T11:30:00+11:00","fixesUpdate":"2026-12-10T13:13:59.000Z"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -120,6 +120,9 @@ window.AG = (() => {
   const QUESTS_START = Date.parse('2026-11-28T15:00:00+11:00');
   const questsActive = (now = Date.now()) => now >= QUESTS_START;
   const CHRISTMAS_DROPS = {
+    snowman: { snowfall: .00025 },
+    santa: { snowfall: .00075 },
+    hotChocolate: { snowfall: .0015 },
     gingerbread: { snowfall: .16, enemy: .008, milestone: .25 },
     candyCane: { snowfall: .12, enemy: .006, milestone: .20 },
     jollyGiftBag: { snowfall: .15, enemy: .0015, milestone: .15 },
@@ -132,7 +135,9 @@ window.AG = (() => {
       description: 'Increases the speed of your projectiles by 30% for 35 seconds.' },
     goldenTrident: { name: 'Golden Trident', rarity: 'legendary', duration: 0, coreWeapon: true, glyph: '♆',
       description: 'Halves current enemy health (90-second cooldown). Use once at any time on wave 50, even during cooldown. If the Nexus Overlord has yet to appear, the Trident arms for its arrival. It destroys the other enemies and exposes the lead Nexus Overlord’s Energy Core, empowering it into a 5×-health raid boss.' },
-    snowCrystal: { name: 'Snow Crystal', rarity: 'rare', duration: 0, snowfall: true,
+    hotChocolate: { name: 'Hot Chocolate', rarity: 'mythical', glyph: '☕', duration: 15, storePickup: true,
+      description: 'For 15 seconds, enemies move 50% slower, you take 50% less damage, and you deal 50% more damage.' },
+    snowCrystal: { name: 'Snow Crystal', rarity: 'epic', duration: 0, snowfall: true,
       glyph: '❄', description: 'Summons snowfall from a boost slot. 60-second cooldown.' },
     quickload: { name: 'Quickload Cache', rarity: 'epic', duration: 10, barrels: 2, pickupChance: .0045,
       glyph: 'Ⅱ', description: 'Adds two extra projectiles per volley for 10 seconds. Stacks with cannon upgrades and Salvo Cache. Also used to craft Twin Cannon.' },
@@ -210,7 +215,7 @@ window.AG = (() => {
     jollyGiftBag: { name: 'Jolly Gift Bag', rarity: 'legendary', glyph: '◆', gift: true,
       description: 'Contains three random items, including possible Credits, Star Gems, gear, or ships.' },
     stocking: { name: 'Christmas Stocking', rarity: 'legendary', glyph: '◆', stocking: true,
-      description: 'Contains a Jolly Gift Bag (20%), 8–18 Snowflakes (48%), 1–3 Snowballs (31.5%), or Santa (0.5%).' },
+      description: 'Contains a Jolly Gift Bag (20%), 3-6 Snowflakes (48%), 1 Snowball (31.5%), or Santa (0.5%).' },
     shipCrate: { name: 'Spaceship Crate', rarity: 'epic', glyph: '▣', price: 10, outcomes: [
       { rarity: 'rare', weight: 60, items: ['comet'] }, { rarity: 'epic', weight: 27, items: ['eclipse'] },
       { rarity: 'legendary', weight: 12, items: ['zenith'] },
@@ -352,7 +357,7 @@ window.AG = (() => {
   const newContent = new Set(['zenith', 'enemyCrate', 'enemyGrunt', 'enemyShooter', 'enemyDiver', 'enemyTank', 'enemySmokeNinja', 'boostCascade', 'boostOverdrive', 'twinCannon', 'tripleCannon', 'slimeCannon', 'radioactiveSmoke', 'slime', 'uranium', 'boostBundle', 'upgradeBundle']);
   function itemAvailable(id, now = Date.now()) {
     if (id === 'alienCore') return siegeLive(now);
-    if (['santa', 'snowball', 'stocking'].includes(id)) return now >= SNOW_START;
+    if (['santa', 'snowball', 'stocking', 'hotChocolate'].includes(id)) return now >= SNOW_START;
     if (id === 'ufo' || id === 'alienEgg') return alienPassActive(now);
     if (Object.hasOwn(TRAILS, id)) return trailsActive(now);
     if (id === 'alienToken' || id === 'alienChest') return alienTokenActive(now);
@@ -552,6 +557,8 @@ window.AG = (() => {
       alienPermitUsed: saved?.alienPermitUsed === true,
       snowmanSnowballs,
       snowmanClaims: window.AG.readSnowmanClaims(saved?.snowmanClaims, snowmanSnowballs),
+      hotChocolateClaims: window.AG.readSnowmanClaims(saved?.hotChocolateClaims ?? [], snowmanSnowballs)
+        .filter(goal => window.AG.SNOWMAN_MILESTONES[goal].hotChocolate),
       questSupernovaTime: readNumber('questSupernovaTime'),
       updateGifts: { version: 3, day: giftDay, claimed, nextAt },
       shipCrateOfferUsed: saved?.shipCrateOfferUsed === true,

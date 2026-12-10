@@ -1594,6 +1594,7 @@
     moveEnemies(dt) {
       const run = this.run;
       const { player } = run;
+      const enemySpeed = this.boostCount('hotChocolate') ? .5 : 1;
       for (let index = run.enemies.length - 1; index >= 0; index--) {
         const enemy = run.enemies[index];
         if (enemy.coreCharged && (enemy.coreShieldIn -= dt) <= 0) {
@@ -1602,7 +1603,7 @@
         }
         if (enemy.tridentBar) enemy.tridentBar.time = Math.max(0, enemy.tridentBar.time - dt);
         enemy.slimeTime = Math.max(0, (enemy.slimeTime ?? 0) - dt);
-        const travel = dt * (enemy.slimeTime > 0 ? .5 : 1);
+        const travel = dt * enemySpeed * (enemy.slimeTime > 0 ? .5 : 1);
         enemy.age += enemy.allied ? dt : travel;
         enemy.flash -= dt;
         enemy.coreTime = Math.max(0, (enemy.coreTime ?? 0) - dt);
@@ -2026,6 +2027,7 @@
     hitEnemy(index, damage, source = 'shot', impactX = null) {
       const enemy = this.run.enemies[index];
       if (!enemy) return;
+      if (source !== 'asteroid' && source !== 'trident' && this.boostCount('hotChocolate')) damage *= 1.5;
       if (this.run.ship.alien && ['shot', 'slime', 'missile', 'laser'].includes(source)) enemy.hitByAlienShip = true;
       if (enemy.formation === 'pair' && source === 'shot' && !enemy.shieldBroken && impactX != null && Math.abs(impactX - enemy.x) < enemy.size * .65) {
         enemy.shieldBroken = true;
@@ -2420,6 +2422,7 @@
       const { player, boosts } = run;
       if (damage > 0) player.regenDelay = 5;
       if ((this.testing && (AG.qolActive(this.now()) ? this.testingInvulnerable : run.godMode)) || (!damageOverTime && player.invulnerable > 0) || damage <= 0) return;
+      if (this.boostCount('hotChocolate')) damage *= .5;
       if (!bypassShields) {
         if (run.ufo?.shield > 0) {
           const absorbed = Math.min(damage, run.ufo.shield);
@@ -2526,7 +2529,7 @@
       }
       if (AG.snowSeason(cosmeticTime)) {
         for (const [id, odds] of Object.entries(AG.CHRISTMAS_DROPS)) {
-          if (this.rollLoot(odds.enemy)) this.dropItem(id, enemy.x, enemy.y - 18, 1, true);
+          if (odds.enemy && this.rollLoot(odds.enemy)) this.dropItem(id, enemy.x, enemy.y - 18, 1, true);
         }
       }
       const updateLive = AG.contentActive();
@@ -2600,18 +2603,21 @@
       const run = this.run;
       if (!AG.snowSeason(this.now()) || run.snowfall > 0 || run.practice) return false;
       const previousHull = this.maxHull();
+      const isBlizzard = this.random() < .10;
+      const multiplier = isBlizzard ? 5 : 1;
       run.snowfall = 18;
       this.repair(this.maxHull() - previousHull, false);
-      const count = 20 + Math.floor(this.random() * 17);
       const add = (type, delay, size) => run.drops.push({
         type, x: 25 + this.random() * (WIDTH - 50), y: -size, size, fallDelay: delay, age: 0, amount: 1
       });
-      for (let i = 0; i < count; i++) add('snowflake', i * .16, 12);
-      if (this.random() < .02) add('snowman', 3, 20);
+      const flakes = 20 + Math.floor(this.random() * 17);
+      const snowballs = 2 + Math.floor(this.random() * 3);
+      for (let i = 0; i < flakes * multiplier; i++) add('snowflake', i * .16 / multiplier, 12);
+      for (let i = 0; i < snowballs * multiplier; i++) add('snowball', 1 + 4 * i / (snowballs * multiplier), 16);
       for (const [id, odds] of Object.entries(AG.CHRISTMAS_DROPS)) {
-        if (odds.snowfall && this.random() < odds.snowfall) add(id, 3.8, 18);
+        if (odds.snowfall && this.random() < odds.snowfall) add(id, 3.8, SHIPS[id] ? 20 : 18);
       }
-      this.notify('upgrade', 'Snowfall · Catch the falling flakes');
+      this.notify('upgrade', isBlizzard ? 'Blizzard! 5× Snowflakes and Snowballs' : 'Snowfall · Catch the winter drops');
       return true;
     }
 

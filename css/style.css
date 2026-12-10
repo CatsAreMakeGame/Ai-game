@@ -1317,82 +1317,69 @@ body.is-game-loading main.console { visibility: hidden; }
 .index-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 8px; }
 .stage canvas.ufo-targeting { cursor: crosshair; }
 
-/* Fit the shell to the viewport and keep long content inside its own scroller. */
+/* Fit the flight display above the controls at either scale. */
 :root { --ui-scale: 1; }
-body.scaled-flight-ui { block-size: 100dvh; overflow: hidden; }
-.scaled-flight-ui .console { zoom: var(--ui-scale); block-size: calc(100dvh / var(--ui-scale));
-  inline-size: min(1100px, calc(100vw / var(--ui-scale) - 20px));
-  display: flex; flex-direction: column; gap: 6px; padding-block: 8px 10px; }
-.scaled-flight-ui .console > .top { flex: 0 0 auto; min-width: 0; margin-bottom: 0; }
-.scaled-flight-ui .console > .flight-layout { flex: 1 1 0; min-height: 0; align-items: stretch; }
-.scaled-flight-ui .console > .controls { flex: 0 0 auto; margin-top: 0; }
-.scaled-flight-ui #flight-layout > .stage { container: flight-stage / size; min-height: 0; }
-.scaled-flight-ui .flight-layout > .stage > canvas { position: absolute; inset: 0; margin: auto;
-  width: min(100cqw, 150cqh); height: auto; aspect-ratio: 3 / 2; }
-.scaled-flight-ui .boost-dock { align-self: start; }
-@media (max-width: 620px) {
-  .scaled-flight-ui .console { inline-size: calc(100vw / var(--ui-scale) - 12px); padding-block: 4px 6px; }
+body.flight-ui { overflow: hidden; }
+.flight-ui .console, .console:has(.overlay:not([hidden]) .screen:not([hidden])) {
+  block-size: 100dvh; display: flex; flex-direction: column; gap: 6px; padding-block: 6px;
 }
+.scaled-flight-ui .console {
+  zoom: var(--ui-scale); block-size: calc(100dvh / var(--ui-scale));
+  inline-size: min(1100px, calc((100vw - 12px) / var(--ui-scale)));
+}
+.flight-ui .console > .top, .console:has(.overlay:not([hidden]) .screen:not([hidden])) > .top {
+  flex: 0 0 auto; min-width: 0; margin-bottom: 0;
+}
+.flight-ui .console > .flight-layout, .console:has(.overlay:not([hidden]) .screen:not([hidden])) > .flight-layout {
+  flex: 1 1 0; min-height: 0; align-items: stretch;
+}
+.flight-ui .console > .controls { flex: 0 0 auto; margin-top: 0; }
+.flight-ui #flight-layout > .stage { container: flight-stage / size; min-height: 0; }
+.flight-ui .flight-layout > .stage > canvas { position: absolute; inset: 0; margin: 0 auto auto;
+  width: min(100cqw, 150cqh); height: auto; aspect-ratio: 3 / 2; }
+.scaled-flight-ui .flight-layout > .stage > canvas { margin: auto; }
+.scaled-flight-ui .boost-dock { align-self: start; }
 .snowman-summary .snowman-end-clock { margin-inline-start: auto; color: #d2f1ff; font-size: .75rem; padding: 2px 7px;
   border: 1px solid #70b5c9; border-radius: 5px; font-variant-numeric: tabular-nums; }
 .ui-scale-setting { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 12px; }
 .ui-scale-setting input { flex: 1 1 115px; min-width: 65px; accent-color: var(--lime); }
 .ui-scale-setting output { min-width: 4ch; font-variant-numeric: tabular-nums; }
 .ui-scale-setting button { min-height: 32px; padding: 3px 9px; }
-.home:not([hidden]):has(.ufo-update-banner:not([hidden])) {
-  grid-template-areas: "events tools" "ufo ufo" "title title" "launch launch" "links links" "record record"; }
-.ufo-update-banner { grid-area: ufo; justify-self: center; display: inline-flex; gap: 8px; align-items: center;
+.home-events { display: grid; justify-items: start; align-content: start; gap: 5px; }
+.ufo-update-banner { display: inline-flex; gap: 8px; align-items: center;
   max-width: 100%; padding: 5px 11px; border: 1px solid #65ac6c; border-radius: 9px; color: #caffb9;
   background: radial-gradient(ellipse at 22% 90%, #3c6132 0%, #172c34 58%, #152329 100%);
   box-shadow: inset 0 -2px #41683a, 0 0 13px #80fe7350; }
 .ufo-update-banner img { width: 34px; height: 28px; object-fit: contain; filter: drop-shadow(0 0 4px #8bfd63); }
-.ufo-update-banner div { display: grid; justify-items: center; gap: 0; line-height: 1.15; }
+.ufo-update-banner div { display: grid; justify-items: start; gap: 0; line-height: 1.15; }
 .ufo-update-banner strong { font-size: .83rem; }
 .ufo-update-banner time { font-size: .72rem; color: #e4f5d2; font-variant-numeric: tabular-nums; }
 .ufo-banner-stars { color: #cef899; text-shadow: 0 0 7px #a3ff5c; }
 .ufo-update-banner.is-live { border-color: #a8e375; }
-@media (max-width: 620px) {
-  .home:not([hidden]):has(.ufo-update-banner:not([hidden])) {
-    grid-template-areas: "tools" "ufo" "title" "launch" "links" "events" "record"; }
-}
-
-/* Keep the classic menu at its original scale, with overflow contained inside the game. */
+/* Anchor menus to the top of the stage and keep tall panels reachable. */
 body:has(.overlay:not([hidden]) .screen:not([hidden])) { overflow: hidden; }
-.console:has(.overlay:not([hidden]) .screen:not([hidden])) { max-block-size: 100dvh; padding-block-end: 6px; }
-#flight-layout > .stage:has(.home:not([hidden]), .panel:not([hidden])) {
-  min-height: min(360px, calc(100dvh - 104px)); max-height: calc(100dvh - 104px);
+#flight-layout > .stage:has(.overlay:not([hidden]) .screen:not([hidden])) {
+  min-height: 0;
 }
-#flight-layout > .stage:has(.home:not([hidden]), .panel:not([hidden])) > #overlay {
-  overflow: auto; overscroll-behavior: contain; align-items: safe center;
+#flight-layout > .stage:has(.overlay:not([hidden]) .screen:not([hidden])) > #overlay {
+  position: absolute; inset: 0; padding: clamp(7px, 2vw, 18px);
+  overflow: auto; overscroll-behavior: contain; align-items: start;
 }
+#overlay > .panel { margin-block: 0; }
 
 @media (max-width: 620px) and (orientation: portrait) {
-  .console:has(.home:not([hidden])) {
-    width: calc(100% - 12px);
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    padding-block: 6px;
+  .console:has(.overlay:not([hidden]) .screen:not([hidden])) > .top, .flight-ui .console > .top {
+    flex-wrap: wrap; min-height: 0; gap: 4px;
   }
-  .console:has(.home:not([hidden])) > .top { flex-wrap: wrap; min-height: 0; gap: 4px; margin-bottom: 5px; }
-  .console:has(.home:not([hidden])) .console-actions { flex-wrap: wrap; }
-  .console:has(.home:not([hidden])) > .flight-layout { flex: 1 1 0; min-height: 0; align-items: stretch; }
-  #flight-layout > .stage:has(.home:not([hidden])) { min-height: 0; max-height: none; }
-  #flight-layout > .stage:has(.home:not([hidden])) > #overlay {
-    position: absolute; inset: 0; padding: 8px; align-items: safe center;
+  .console .console-actions { flex-wrap: wrap; }
+  .home:not([hidden]) {
+    grid-template-areas: "events tools" "title title" "launch launch" "links links" "record record";
+    grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px;
   }
-  .home:not([hidden]), .home:not([hidden]):has(.ufo-update-banner:not([hidden])) {
-    grid-template-areas: "title" "ufo" "events" "tools" "launch" "links" "record";
-    grid-template-columns: minmax(0, 1fr); row-gap: 6px;
-  }
-  .home-events:has(> :not([hidden])) { display: grid; justify-items: center; }
   .home #title { text-align: center; }
-  .home-tools { width: 100%; grid-template-columns: 1fr 1fr; justify-self: center; }
-  .home-tools #pilot-profile { justify-self: end; }
-  .home-tools .quest-anchor { justify-self: start; }
-  .home-tools .home-wallet { grid-column: 1 / -1; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .home-tools .home-wallet > div { grid-template-columns: 14px minmax(0, 1fr); }
-  .home-tools .home-wallet strong { grid-column: 2; text-align: left; }
+  .home-tools { grid-template-columns: max-content max-content; justify-self: end; gap: 4px; }
+  .home-tools .home-wallet { grid-column: 1 / -1; justify-self: end; }
+  .home-tools .home-wallet > div { grid-template-columns: 14px minmax(0, 1fr) auto; }
   .home .launch-options { justify-content: center; }
   .home .home-link-row { grid-template-columns: minmax(0, 1fr); }
   .home-menu > button { flex-direction: column; justify-content: center; gap: 3px; min-height: 57px; }

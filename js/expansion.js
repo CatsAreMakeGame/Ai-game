@@ -281,10 +281,10 @@
     return rewards;
   }
 
-  function uniformLootTotal(min, max, count, random) {
+  function uniformLootTotal(min, max, count, random, quantity = amount => amount) {
     return [...crateTotals({
       outcomes: [{ weight: 100, items: Array.from({ length: max - min + 1 }, (_, i) => min + i) }]
-    }, count, random)].reduce((sum, [amount, copies]) => sum + amount * copies, 0);
+    }, count, random)].reduce((sum, [amount, copies]) => sum + quantity(amount) * copies, 0);
   }
 
   function stockingTotals(count, random) {
@@ -294,8 +294,7 @@
     ];
     const rewards = {};
     for (const [id, amount] of crateTotals({ outcomes }, count, random)) {
-      rewards[id] = id === 'snowflake' ? uniformLootTotal(8, 18, amount, random) :
-        id === 'snowball' ? uniformLootTotal(1, 3, amount, random) : amount;
+      rewards[id] = id === 'snowflake' ? uniformLootTotal(8, 18, amount, random, value => Math.round(value / 3)) : amount;
     }
     return rewards;
   }
@@ -323,7 +322,7 @@
       !Object.values(profile?.alienShips ?? {}).some(alien => alien.donor === ship.name));
     const tiers = Object.entries(rates).flatMap(([rarity, rate]) => {
       const items = Object.entries(ITEMS)
-        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'fieldChest', 'alienPermit', 'vipPassVoucher', 'stocking', 'jollyGiftBag'].includes(id) &&
+        .filter(([id, item]) => !['energyOverdrive', 'coreRegen', 'fieldChest', 'alienPermit', 'vipPassVoucher', 'stocking', 'jollyGiftBag', 'hotChocolate'].includes(id) &&
           AG.itemAvailable(id, now) && AG.canAwardItem(profile, id) && (item.rarity ?? 'common') === rarity)
         .map(([id]) => id);
       for (const [id, ship] of newAliens) if (ship.rarity === rarity) items.push('giftAlien:' + id);
