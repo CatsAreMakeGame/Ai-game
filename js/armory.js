@@ -76,8 +76,8 @@
       ' damage · ' + AG.formatFireRate(item.delay) + ' · ' + item.engines + (item.engines === 1 ? ' engine' : ' engines') + ' · ' + AG.energyCapacity(item) + '% energy' + snowman;
     if (!SHIPS[id]) return item.description ?? '';
     if (item.ufo && AG.ufoUpdateActive(AG.game?.now())) {
-      return item.hull + ' hull · ' + Math.round(item.speed) + ' speed · 300% energy · 6.25 damage at 4 shots/s in Shooter mode. ' +
-        'E switches modes, right-click toggles shield, 1 aims Tractor Beam, and 2 fires Plasma Cannon.';
+      return item.hull + ' hull · ' + Math.round(item.speed) + ' speed · 300% energy · 4.5 damage at 4 shots/s before energy bonuses. ' +
+        'E toggles laser at 100% energy. Right-click locks energy and weapons behind a shield. 1 aims Tractor Beam and 2 fires Plasma Cannon.';
     }
     const barrage = AG.contentActive() && !item.alien && item.barrage;
     return item.description + ' · ' + AG.energyCapacity(item) + '% energy' +
@@ -438,7 +438,7 @@
     const grid = element('div', '', 'craft-grid');
     grid.setAttribute('aria-label', 'Crafting grid');
     const bank = element('div', '', 'craft-bank');
-    const ingredients = element('div', '', 'ingredient-bank');
+    const ingredients = element('div', '', 'ingredient-bank inventory-tiles');
     const cursor = element('span', '', 'craft-cursor');
     cursor.setAttribute('aria-hidden', 'true');
     ingredients.addEventListener('scroll', () => { state.ingredientScroll = ingredients.scrollTop; });
@@ -448,7 +448,7 @@
 
     function drawStack(node, stack, hover = true) {
       node.replaceChildren();
-      if (stack) node.append(graphic(stack.id, hover), element('span', stack.count.toLocaleString(), 'craft-count'));
+      if (stack) node.append(graphic(stack.id, hover), element('b', '×' + stack.count.toLocaleString(), 'inventory-count craft-count'));
     }
 
     function showCursor(stack, point) {
@@ -468,25 +468,28 @@
       state.grid.reduce((total, stack) => total + (stack?.id === id ? stack.count : 0), 0) -
       (state.heldStack?.id === id ? state.heldStack.count : 0));
 
-    function takeFromBank(id, split) {
-      if (state.heldStack?.id === id) {
+    function takeFromBank(id, addOne) {
+      const held = state.heldStack?.id === id ? state.heldStack.count : 0;
+      if (held && !addOne) {
         state.heldStack = null;
       } else {
-        const count = Math.min(remaining(id), craftStackLimit(id));
+        const count = Math.min(remaining(id), craftStackLimit(id) - held, addOne ? 1 : Infinity);
         if (!count) return;
-        state.heldStack = makeCraftStack(id, split ? Math.ceil(count / 2) : count);
+        state.heldStack = makeCraftStack(id, held + count);
       }
       state.ingredientTab = categoryFor(id);
       refresh();
     }
 
-    function clickSlot(index, split) {
+    function clickSlot(index, addOne) {
       const slot = state.grid[index];
       const hand = state.heldStack;
-      if (!hand) {
-        if (!slot) return;
-        const taken = split ? Math.ceil(slot.count / 2) : slot.count;
-        state.heldStack = makeCraftStack(slot.id, taken);
+      if (addOne || !hand) {
+        if (!slot || (hand && slot.id !== hand.id)) return;
+        const held = hand?.count ?? 0;
+        const taken = Math.min(addOne ? 1 : slot.count, craftStackLimit(slot.id) - held);
+        if (!taken) return;
+        state.heldStack = makeCraftStack(slot.id, held + taken);
         state.grid[index] = makeCraftStack(slot.id, slot.count - taken);
       } else if (!slot || slot.id === hand.id) {
         const count = slot?.count ?? 0;
@@ -496,6 +499,15 @@
         state.heldStack = makeCraftStack(hand.id, hand.count - moved);
       } else return;
       delete missing[index];
+      refresh();
+    }
+
+    function returnStack(slotIndex) {
+      state.heldStack = null;
+      if (slotIndex !== undefined) {
+        state.grid[slotIndex] = null;
+        delete missing[slotIndex];
+      }
       refresh();
     }
 
@@ -685,19 +697,27 @@
     }, { signal: listeners.signal });
 
     function wireStack(control, source, click) {
-      control.addEventListener('pointerdown', event => startGesture(event, source, () => click(false)));
+      control.addEventListener('pointerdown', event => {
+        if (!event.shiftKey) startGesture(event, source, () => click(false));
+      });
       control.addEventListener('contextmenu', event => {
         event.preventDefault();
         if (!gesture) {
           state.craftPointer = { x: event.clientX, y: event.clientY };
-          click(true);
+          returnStack(source.slotIndex);
         }
       });
     }
 
+    layout.addEventListener('contextmenu', event => {
+      if (event.defaultPrevented || gesture || !state.heldStack) return;
+      event.preventDefault();
+      returnStack();
+    });
+
     state.grid.forEach((stack, index) => {
       const click = split => clickSlot(index, split);
-      const tile = button('', () => click(false));
+      const tile = button('', event => click(event.shiftKey));
       tile.dataset.craftSlot = index;
       grid.append(tile);
       wireStack(tile, { slotIndex: index }, click);
@@ -713,8 +733,9 @@
       const count = remaining(id);
       const selected = state.heldStack?.id === id;
       const click = split => takeFromBank(id, split);
-      const tile = button('', () => click(false), { disabled: !count && !selected });
-      tile.classList.add('craft-inventory-slot');
+      const tile = button('', event => click(event.shiftKey), { disabled: !count && !selected });
+      tile.classList.add('inventory-tile', 'craft-inventory-slot');
+      decorateRarity(tile, ITEMS[id]);
       tile.setAttribute('aria-pressed', String(selected));
       tile.setAttribute('aria-label', AG.itemName(id) + ' · ' + count + ' in inventory');
       drawStack(tile, { id, count });
@@ -778,7 +799,7 @@
     const actions = element('div', '', 'home-actions');
     actions.append(button('Return held stack', () => { state.heldStack = null; refresh(); }, { disabled: !state.heldStack }),
       button('Clear grid', () => { state.grid.fill(null); state.missing = []; state.craftQuantity = 1; refresh(); }));
-    body.append(actions, element('p', 'Click an ingredient to pick it up. Click a slot to place one, or hold left click and drag to spread the stack. Releasing a drag returns leftovers to the inventory.', 'panel-note'));
+    body.append(actions, element('p', 'Click to pick up a stack. Shift-click to add one item to the cursor. Click a slot to place one, or hold left click and drag to spread the stack. Right-click to return items to inventory.', 'panel-note'));
     drawOutput(state.grid);
     showCursor(state.heldStack, state.craftPointer);
     ingredients.scrollTop = state.ingredientScroll ?? 0;
@@ -1795,16 +1816,8 @@
         if (tileChoices.size) {
           if (starredTiles.children.length) {
             const starred = element('section', '', 'starred-ships');
-            const mark = element('span', AG.hangarLive(game.now()) ? '' : '★', 'starred-ships-mark');
-            mark.setAttribute('aria-hidden', 'true');
-            if (AG.hangarLive(game.now())) {
-              const icon = element('img');
-              icon.src = 'icons/game-icons/vector-icons/ui/gold-star.png';
-              icon.alt = '';
-              mark.append(icon);
-            }
-            starred.setAttribute('aria-label', 'Starred spaceships');
-            starred.append(mark, starredTiles);
+            starred.setAttribute('aria-label', 'Favourites');
+            starred.append(element('h3', 'Favourites', 'inventory-subsection'), starredTiles);
             scroll.append(starred);
           }
           if (tiles.children.length) scroll.append(tiles);
@@ -1861,8 +1874,8 @@
           (effects.missile ? ' · ' + (effects.missile === 'homing' ? 'Heat-Seeking Missile' : 'Blast Missile') : '') +
           (effects.slimeMounts.length ? ' · Slime Cannon' + (effects.slimeMounts.length > 1 ? ' ×' + effects.slimeMounts.length : '') : '') +
           (effects.smoke ? ' · ' + (effects.radioactive ? 'Radioactive Smoke' : 'Smoke') + (effects.smoke > 1 ? ' ×' + effects.smoke : '') : '') +
-          (effects.laser ? ' · Lightning Beacon' : '') + (effects.magnet ? ' · Loot Magnet' : '') +
-          (effects.pickupReach ? ' · +' + effects.pickupReach + 'px pickup reach' : '') +
+          (effects.laser ? ' · Lightning Beacon' : '') +
+          (effects.lootPull ? ' · Loot pull ' + effects.lootPull.range + '× hitbox width' : '') +
           (effects.boostRelay ? ' · ' + AG.itemName(effects.boostRelay) : '');
       };
       preview.textContent = describe(current);

@@ -284,9 +284,9 @@ progress::-webkit-progress-value { background: var(--lime); border-radius: 20px;
 .mount.compatible { border-color: #d5fa74; box-shadow: 0 0 0 1px #a6da6688, 0 0 15px #bdf07c44; }
 .mount .item-icon { width: 22px; height: 22px; margin: 3px auto 0; }
 .mount .item-icon img { width: 17px; height: 17px; }
-.outfit-parts button, .ingredient-bank button { display: flex; align-items: center; gap: 8px; }
-.outfit-parts .item-icon, .ingredient-bank .item-icon, .ingredient-bank .ship-graphic { width: 29px; height: 29px; flex: 0 0 29px; }
-.outfit-parts .item-icon img, .ingredient-bank .item-icon img { width: 21px; height: 21px; }
+.outfit-parts button { display: flex; align-items: center; gap: 8px; }
+.outfit-parts .item-icon { width: 29px; height: 29px; flex: 0 0 29px; }
+.outfit-parts .item-icon img { width: 21px; height: 21px; }
 .inventory-tabs { padding-bottom: 9px; border-bottom: 1px solid var(--line); }
 .inventory-tabs button { flex: 1 1 auto; }
 .practice-range, .store-exchange { border: 1px solid var(--line); border-radius: 9px; padding: 12px; margin-bottom: 12px; }
@@ -304,12 +304,12 @@ progress::-webkit-progress-value { background: var(--lime); border-radius: 20px;
 .craft-quantity button { min-width: 25px; min-height: 27px; padding: 2px 5px; }
 .craft-quantity-value { min-width: 1.5ch; text-align: center; font-variant-numeric: tabular-nums; }
 .craft-output .primary { padding-inline: 7px; }
-.craft-layout .craft-output-slot, .craft-layout .craft-inventory-slot {
+.craft-layout .craft-output-slot {
   display: grid; place-items: center; aspect-ratio: 1; min-height: 0; min-width: 0;
   position: relative; padding: 3px; background: #0b1823; }
 .craft-layout .craft-output-slot { width: min(100%, 70px); border-color: var(--craft-aura, var(--line)); }
-.craft-count { position: absolute; right: 4px; bottom: 1px; z-index: 1;
-  color: #fff; font: 700 clamp(.7rem, 2.8vw, .9rem)/1.15 system-ui; text-shadow: 0 1px 3px #000, 1px 1px #000; pointer-events: none; }
+.craft-count { z-index: 1; pointer-events: none; }
+.craft-cursor .craft-count { max-width: none; }
 .craft-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .craft-grid button { display: grid; place-items: center; min-width: 0; aspect-ratio: 1; padding: 3px;
   background: #0b1823; border-style: dashed; color: var(--muted); font-size: .72rem; }
@@ -319,8 +319,7 @@ progress::-webkit-progress-value { background: var(--lime); border-radius: 20px;
 .craft-grid button.craft-preview { background: #20333c; border-color: #d5fa74; }
 .craft-cursor { position: fixed; z-index: 30; pointer-events: none; transform: translate(8px, 8px);
   filter: drop-shadow(0 2px 5px #000); }
-.ingredient-bank { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
-  align-content: start; gap: 6px; max-height: 190px; overflow: auto; }
+.ingredient-bank { max-height: 190px; overflow: auto; padding: 4px; scrollbar-gutter: stable; }
 .ingredient-bank .panel-note { grid-column: 1 / -1; }
 .craft-layout .craft-inventory-slot[aria-pressed="true"] { border-color: #d5fa74; }
 .run-summary { display: grid; gap: 6px; padding: 12px 14px; list-style: none; margin: 0 0 13px;
@@ -359,7 +358,6 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
   .console-actions .quiet { font-size: .72rem; }
   .craft-grid .item-icon, .craft-grid .ship-graphic { width: 33px; height: 33px; }
   .craft-grid .item-icon img { width: 23px; height: 23px; }
-  .ingredient-bank button { padding: 4px; font-size: .76rem; }
 }
 
 /* Crafting recipes, menu icons and compact inventory */
@@ -847,6 +845,9 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
   grid-template-columns: minmax(0, 1fr) minmax(160px, 24%); gap: 12px;
 }
 .home .home-link-row > .home-actions { grid-area: auto; }
+.home-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.home-menu > button { display: flex; justify-content: center; align-items: center; gap: 6px; text-align: center; }
+.home-menu > button .menu-icon { flex-shrink: 0; }
 .alien-event-callout { display: grid; gap: 5px; min-width: 0; }
 #alien-event-open {
   --pass-rim: #68cfaf;
@@ -999,8 +1000,8 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 .ship-inventory-entry .inventory-tile { width: 100%; }
 .favorite-ship, .inventory-tiles .favorite-ship { position: absolute; top: 4px; left: 4px; z-index: 1; min-height: 26px; width: 26px; padding: 0; line-height: 1; color: #a6b0b5; }
 .favorite-ship[aria-pressed="true"] { color: #ffdb73; }
-.starred-ships { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px; align-items: start; margin-bottom: 16px; }
-.starred-ships-mark { color: #ffdb73; font-size: 1.45rem; padding-top: 5px; }
+.starred-ships { display: grid; gap: 5px; margin-bottom: 12px; }
+.starred-ships .inventory-subsection { margin: 0; }
 
 .reward-confetti, .alien-token-reveal {
   position: fixed; z-index: 110; inset: 0; pointer-events: none; margin: auto;
@@ -1078,9 +1079,8 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 .pilot-identity .ship-graphic { width: 76px; height: 76px; margin: auto; }
 .pilot-identity progress { max-width: 320px; margin: 0 auto; }
 
-.favorite-ship img, .starred-ships-mark img { width: 19px; height: 19px; vertical-align: middle; object-fit: contain; }
+.favorite-ship img { width: 19px; height: 19px; vertical-align: middle; object-fit: contain; }
 .favorite-ship[aria-pressed="false"] img { filter: grayscale(1); opacity: .6; }
-.starred-ships-mark img { width: 25px; height: 25px; }
 .equipped-ship-copy { box-shadow: inset 0 0 0 1px var(--lime); }
 .ship-inventory-pages { margin-bottom: 8px; }
 .index-catalogue:has(h3) { max-height: min(56svh, 450px); overflow: auto; padding-inline: 4px; }
@@ -1314,33 +1314,25 @@ body.is-game-loading main.console { visibility: hidden; }
 .boxing-day-sale { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px;
   padding: 6px 10px; border: 1px solid #457a54; background: #183427; color: #baffb7; border-radius: 8px; }
 .boxing-day-sale { justify-content: space-between; margin-bottom: 10px; }
-.ufo-actions { display: flex; flex-wrap: wrap; gap: 5px; }
-.ufo-actions button { padding: 4px 8px; }
 .index-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 8px; }
 .stage canvas.ufo-targeting { cursor: crosshair; }
 
 /* Fit the shell to the viewport and keep long content inside its own scroller. */
 :root { --ui-scale: 1; }
-html, body { block-size: 100%; overflow: hidden; }
-.console { zoom: var(--ui-scale); block-size: calc(100dvh / var(--ui-scale));
+body.scaled-flight-ui { block-size: 100dvh; overflow: hidden; }
+.scaled-flight-ui .console { zoom: var(--ui-scale); block-size: calc(100dvh / var(--ui-scale));
   inline-size: min(1100px, calc(100vw / var(--ui-scale) - 20px));
   display: flex; flex-direction: column; gap: 6px; padding-block: 8px 10px; }
-.console > .top { flex: 0 0 auto; min-width: 0; margin-bottom: 0; }
-.console > .flight-layout { flex: 1 1 0; min-height: 0; align-items: stretch; }
-.console > .controls { flex: 0 0 auto; margin-top: 0; }
-#flight-layout > .stage { container: flight-stage / size; min-height: 0; }
-.flight-layout > .stage > canvas { position: absolute; inset: 0; margin: auto;
+.scaled-flight-ui .console > .top { flex: 0 0 auto; min-width: 0; margin-bottom: 0; }
+.scaled-flight-ui .console > .flight-layout { flex: 1 1 0; min-height: 0; align-items: stretch; }
+.scaled-flight-ui .console > .controls { flex: 0 0 auto; margin-top: 0; }
+.scaled-flight-ui #flight-layout > .stage { container: flight-stage / size; min-height: 0; }
+.scaled-flight-ui .flight-layout > .stage > canvas { position: absolute; inset: 0; margin: auto;
   width: min(100cqw, 150cqh); height: auto; aspect-ratio: 3 / 2; }
-.flight-layout > .stage:has(.home:not([hidden])) > canvas { width: 100%; height: 100%; object-fit: cover; }
-#flight-layout > .stage > #overlay { position: absolute; inset: 0; display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr); align-items: safe center; overflow: hidden;
-  padding: clamp(6px, 1.75vmin, 22px); }
-.flight-layout > .stage > .overlay > .screen { min-height: 0; max-height: 100%; }
-.flight-layout .overlay > .home:not([hidden]) { overflow-y: auto; overscroll-behavior: contain; }
-.flight-layout .overlay > .panel:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
-.panel > .panel-head, .panel > .panel-note { flex: 0 0 auto; }
-#panel-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-.boost-dock { align-self: start; }
+.scaled-flight-ui .boost-dock { align-self: start; }
+@media (max-width: 620px) {
+  .scaled-flight-ui .console { inline-size: calc(100vw / var(--ui-scale) - 12px); padding-block: 4px 6px; }
+}
 .snowman-summary .snowman-end-clock { margin-inline-start: auto; color: #d2f1ff; font-size: .75rem; padding: 2px 7px;
   border: 1px solid #70b5c9; border-radius: 5px; font-variant-numeric: tabular-nums; }
 .ui-scale-setting { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 12px; }
@@ -1362,17 +1354,49 @@ html, body { block-size: 100%; overflow: hidden; }
 @media (max-width: 620px) {
   .home:not([hidden]):has(.ufo-update-banner:not([hidden])) {
     grid-template-areas: "tools" "ufo" "title" "launch" "links" "events" "record"; }
-  .console { inline-size: calc(100vw / var(--ui-scale) - 12px); padding-block: 4px 6px; }
-  .top { flex-wrap: wrap; gap: 4px; }
-  .console-actions { flex-wrap: wrap; }
 }
-@media (min-width: 1100px) {
-  .console:has(.index-sidecar:not([hidden])) { inline-size: min(870px, calc(100vw / var(--ui-scale) - 320px));
-    margin-inline-start: max(12px, calc((100vw / var(--ui-scale) - 1188px) / 2)); }
+
+/* Keep the classic menu at its original scale, with overflow contained inside the game. */
+body:has(.overlay:not([hidden]) .screen:not([hidden])) { overflow: hidden; }
+.console:has(.overlay:not([hidden]) .screen:not([hidden])) { max-block-size: 100dvh; padding-block-end: 6px; }
+#flight-layout > .stage:has(.home:not([hidden]), .panel:not([hidden])) {
+  min-height: min(360px, calc(100dvh - 104px)); max-height: calc(100dvh - 104px);
 }
-@container flight-stage (max-height: 450px) {
-  .home:not([hidden]) { gap: 5px 8px; }
-  .home #title { font-size: clamp(1.35rem, min(8cqw, 11svh), 3.7rem); }
-  .home .home-actions > button, .home .launch-options > button { min-height: 32px; padding-block: 4px; }
-  .home-tools { gap: 4px; }
+#flight-layout > .stage:has(.home:not([hidden]), .panel:not([hidden])) > #overlay {
+  overflow: auto; overscroll-behavior: contain; align-items: safe center;
+}
+
+@media (max-width: 620px) and (orientation: portrait) {
+  .console:has(.home:not([hidden])) {
+    width: calc(100% - 12px);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-block: 6px;
+  }
+  .console:has(.home:not([hidden])) > .top { flex-wrap: wrap; min-height: 0; gap: 4px; margin-bottom: 5px; }
+  .console:has(.home:not([hidden])) .console-actions { flex-wrap: wrap; }
+  .console:has(.home:not([hidden])) > .flight-layout { flex: 1 1 0; min-height: 0; align-items: stretch; }
+  #flight-layout > .stage:has(.home:not([hidden])) { min-height: 0; max-height: none; }
+  #flight-layout > .stage:has(.home:not([hidden])) > #overlay {
+    position: absolute; inset: 0; padding: 8px; align-items: safe center;
+  }
+  .home:not([hidden]), .home:not([hidden]):has(.ufo-update-banner:not([hidden])) {
+    grid-template-areas: "title" "ufo" "events" "tools" "launch" "links" "record";
+    grid-template-columns: minmax(0, 1fr); row-gap: 6px;
+  }
+  .home-events:has(> :not([hidden])) { display: grid; justify-items: center; }
+  .home #title { text-align: center; }
+  .home-tools { width: 100%; grid-template-columns: 1fr 1fr; justify-self: center; }
+  .home-tools #pilot-profile { justify-self: end; }
+  .home-tools .quest-anchor { justify-self: start; }
+  .home-tools .home-wallet { grid-column: 1 / -1; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .home-tools .home-wallet > div { grid-template-columns: 14px minmax(0, 1fr); }
+  .home-tools .home-wallet strong { grid-column: 2; text-align: left; }
+  .home .launch-options { justify-content: center; }
+  .home .home-link-row { grid-template-columns: minmax(0, 1fr); }
+  .home-menu > button { flex-direction: column; justify-content: center; gap: 3px; min-height: 57px; }
+  .home-menu .menu-icon { width: 23px; height: 23px; margin: 0; }
+  .home-menu button img + span { margin: 0; }
+  .home .home-link-row .alien-event-callout { justify-self: center; max-width: 100%; }
 }

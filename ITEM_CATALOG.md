@@ -26,7 +26,7 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Tank | epic | 220 | 328 | 0.26 | 4.5 | 3 | 80% | — |
 | Smoke Ninja | legendary | 195 | 472 | 0.185 | 4.5 | 3 | 100% | — |
 | Supernova | godly | 245 | 508 | 0.165 | 6 | 3 | 120% | — |
-| UFO | legendary | 185 | 440 | 0.25 | 6.25 | 3 | 300% | — |
+| UFO | godly | 185 | 440 | 0.25 | 4.5 | 3 | 300% | — |
 | Snowman | godly | 220 | 488 | 0.185 | 5.5 | 3 | 115% | — |
 | Santa | mythical | 193.5 | 435.6 | 0.185 | 4.5 | 3 | 150% | — |
 
@@ -35,7 +35,7 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 - **Santa:** Obtained from Christmas Stockings or Jolly Gift Bags. Sleigh Ride summons a sleigh without spending energy at 50% and 100% on the way up to 150%. At 150%, energy drains by 10 percentage points per second and summons again at 100% and 50%. Charging resumes at 0%. After each summon, energy charges at half speed for five seconds. Sleighs can overlap. Each moves at 340 speed and targets enemies for 6 seconds of its 8-second flight, dealing 12× base shot damage (minimum 80) on contact, up to once per second per enemy. An occupied Ultimate slot or alienation disables Sleigh Ride.
 - **Alien variants:** Any obtainable regular ship except the UFO can be alienated once. Its rarity and energy cap carry over. Hull, movement speed, base damage, and firing rate are 1.15× the donor’s. Alien ships use tendrils (25% energy to extend, draining 0.5% energy per active tendril per second, dealing 60% base shot damage per tick minimum 2, and healing 35% of drained health) and can gain Mind Control by crafting (25-second cooldown; all allied enemy types fire). They lose the donor’s native ultimate.
 
-- **UFO combat:** From the UFO Update, Beam mode deals 2 damage per 0.1s and Shooter mode (E) fires a straight 6.25-damage shot every 0.25s. Right-click toggles a shield with 3× current hull and a 3% energy-per-second drain. Tractor Beam (1) lets the pilot select and pull a target, stunning it for 3s for 40% energy. Plasma Cannon (2) channels for up to 3s in Beam mode at a 40% energy-per-second cost, dealing 100 DPS at range or 150 within 150 units. Shooter mode fires a 150%-energy pulse for 400 damage, or 600 within 150 units. Hull, speed, attack damage, and primary fire rate scale by 1.2× at 100% energy, 1.4× at 200%, and 1.6× at 300%. UFO cannot use boost slots.
+- **UFO combat:** Defaults to straight projectiles, 4.5 damage each every 0.25s before buffs. E toggles the laser at 100% or more energy, reducing passive gain by 0.5 percentage points per second. Its laser ticks every 0.1s for 2, 3, or 4 base damage by energy tier, multiplied by the tier bonus. The right-click shield absorbs 3× current hull, freezes energy, and prevents weapon activation. Deactivating or breaking it starts a three-second rearm timer. Reactivating keeps its remaining hull until a full refill is ready at 30 seconds from the last fill, or 20 seconds in Ultra Mode. Tractor Beam (1) pulls and stuns a selected enemy for 3s and costs 40% energy. Plasma Cannon (2) fires a 600-damage pulse for 150% energy. Hull, speed, damage and projectile firing rate scale to 1.2× at 100%, 1.4× at 200%, and 1.6× at 300%. After reaching 300%, 1.6× holds down to 285% (Ultra Mode). The UFO cannot use boost slots and has no Ultimate slot.
 
 ## Upgrades
 
@@ -57,13 +57,13 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Twin Cannon | mythical | Weapon | Fires two parallel projectiles per shot with +1.5 damage per projectile (1.1× shot interval). | — |
 | Triple Cannon | godly | Weapon | Fires three parallel projectiles per shot with +2 damage per projectile (1.2× shot interval). | — |
 | Lightning Beacon | godly | Special | Giant piercing energy beam. Aim with the pointer. Right-click to toggle, or hold the Lightning Beacon key. Moves at 45% speed while firing. Each 0.1-second pulse (starting immediately) uses 1% energy and deals shot damage divided by 1.25 (80%) to enemies and hostile projectiles. A projectile’s durability is 25% of its damage (minimum 1 HP). Charged Nexus projectiles have double that durability. | — |
-| Salvage Scanner | epic | Ability | Adds 60 pixels of pickup reach for ordinary loot. Extra copies do not stack. | — |
-| Loot Magnet | legendary | Ability | Reduces loot pause to 0.6s and rapidly pulls ordinary drops toward your ship. | — |
+| Salvage Scanner | rare | Ability | Pulls ordinary loot within 5× the ship’s hitbox width after the normal 1s pause. | 0.2% base from Tanks |
+| Loot Magnet | legendary | Ability | Pulls ordinary loot within 10× the ship’s hitbox width after 0.75s. Crafted from two Salvage Scanners and a Vector Engine. | — |
 | Boost Cycle | epic | Ability | Holds up to 20 each of three boost types, with 1.5 seconds between activations. Right-click its equipped slot in Ship Loadout to configure it. Switch it on manually during flight. | — |
 | Boost Cascade | legendary | Ability | Holds up to 40 each of five boost types, with 0.4 seconds between activations. | — |
 | Boost Overdrive | mythical | Ability | Holds up to 150 each of three boost types and activates eligible boosts without a delay. Starts at 150 Star Gems. Price and restock wait double after each purchase, starting with a one-hour wait. | — |
 
-Twin Cannon adds a 1.1× shot interval multiplier and Triple Cannon adds a 1.2× shot interval multiplier; extra projectiles stack additively with Quickload/Salvo up to five projectiles per volley. Smoke Bomb and Radioactive Smoke Bomb boost range and duration with multiple fitted copies, without multiplying damage. Merchant credit prices are Boost Cascade 3,000, Heat-Seeking Missile 2,200, Vector Engine 2,200, Loot Magnet 2,000, Salvage Scanner 1,400.
+Twin Cannon adds a 1.1× shot interval multiplier and Triple Cannon adds a 1.2× shot interval multiplier; extra projectiles stack additively with Quickload/Salvo up to five projectiles per volley. Smoke Bomb and Radioactive Smoke Bomb boost range and duration with multiple fitted copies, without multiplying damage. Merchant credit prices are Boost Cascade 3,000, Heat-Seeking Missile 2,200, Vector Engine 2,200 and Salvage Scanner 1,400.
 
 ## Boosts
 
@@ -123,6 +123,7 @@ From the Alien Event Revamp, use **Alien Event → Alien Crafter** for Alien Shi
 | Twin Cannon | Nova Emitter / Blast Missile / Nova Emitter · — / Quickload Cache / — · — / — / — (can shift down one row), plus 10 Star Gems |
 | Triple Cannon | Nova Emitter / Nova Emitter / Nova Emitter · — / Salvo Cache / — · — / — / — (can shift down one row), plus 22 Star Gems |
 | Slime Cannon | Pulse Cannon, Blast Missile, Slime, plus 2 Star Gems |
+| Loot Magnet | Two Salvage Scanners and one Vector Engine in the middle row, with the Vector Engine in the centre |
 | Radioactive Smoke Bomb | — / Nova Emitter / — · Uranium Ore / Smoke Bomb / Uranium Ore · — / — / —, plus 10 Star Gems |
 | Alien Ship | Alien Cell / Alien Mind Serum / Alien Cell · Alien Cell / Donor ship / Alien Cell · Alien Cell / Alien Mind / Alien Cell, plus 25 Star Gems |
 | Alien Mind | Alien Cell / Alien Cell / Alien Cell · Alien Cell / Alien Cell / Alien Cell · Alien Cell / Alien Cell / Alien Cell, plus 4 Star Gems |

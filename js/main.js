@@ -129,6 +129,8 @@
   const game = new AG.Game(storage, notify);
   let appliedUiScale;
   function syncUiScale() {
+    const scaled = isFlight(game.state) && $('panel').hidden && game.profile.flightUiLayout !== 'classic';
+    document.body.classList.toggle('scaled-flight-ui', scaled);
     const percent = game.profile.uiScale ?? 100;
     if (percent === appliedUiScale) return;
     appliedUiScale = percent;
@@ -162,7 +164,7 @@
   const armory = { inventoryTab: 'ships', shopTab: 'flagship', result: '', part: '', ship: '', grid: Array(9).fill(null) };
   const armoryPanels = ['hangar', 'shop', 'inventory', 'outfit', 'craft', 'recipes', 'merchant', 'shipPicker', 'autoBoost'];
   const panelHistory = [];
-  let mindAim = false;
+
   let hideTopMenu = false;
   let abandonedRewards = [];
   let alienEventTab = 'pass';
@@ -574,29 +576,18 @@
     const boss = active && run.enemies.find(enemy => (run.practice ? AG.BOSSES[enemy.type] : enemy.type === AG.mainBoss(run.wave, run.mode) && !enemy.escort) && enemy.y > 65 && !enemy.allied);
     $('boss').hidden = !boss;
     renderActiveBoosts(active ? run : null);
-    $('ufo-actions').hidden = !active || !run.ufo;
     canvas.classList.toggle('ufo-targeting', active && Boolean(run.ufo?.targetMode));
     $('ship-ability').hidden = !active || !(run.ufo || run.ship.ability || run.ship.sleigh || run.ship.alien || ((game.testing || AG.contentActive()) && run.ship.barrage));
     if (!active) return;
     if (run.ufo) {
-      const { ufo, ship, energy } = run;
-      const spec = ship.ufo;
-      const shooter = ufo.mode === 'shooter';
-      const disabled = Boolean(panelKind) || !game.canUseUfo();
-      const multiplier = game.ufoStatMultiplier();
-      setText($('ship-ability'), 'UFO · ' + Number(multiplier.toFixed(1)) + '× stats' + (ufo.plasma ? ' · Plasma firing' : ''));
-      setText($('ufo-mode'), (shooter ? 'Shooter' : 'Beam') + ' (E)');
-      $('ufo-mode').setAttribute('aria-pressed', String(shooter));
-      $('ufo-mode').disabled = disabled;
-      $('ufo-shield').setAttribute('aria-pressed', String(ufo.shield > 0));
-      $('ufo-shield').disabled = disabled || (!ufo.shield && energy <= 1e-8);
-      $('ufo-shield').title = 'Toggle with right-click · costs 3% energy per second';
-      $('ufo-tractor').setAttribute('aria-pressed', String(ufo.targetMode));
-      $('ufo-tractor').disabled = disabled || (!ufo.targetMode && (game.state !== 'playing' || energy + 1e-8 < spec.tractor.cost));
-      setText($('ufo-tractor'), ufo.targetMode ? 'Select an enemy (1)' : 'Tractor beam (1)');
-      $('ufo-plasma').disabled = disabled || Boolean(ufo.plasma) ||
-        energy + 1e-8 < (shooter ? spec.plasma.pulseCost : spec.plasma.energyPerSecond * spec.plasma.tick);
-      setText($('ufo-plasma'), (shooter ? 'Plasma pulse' : 'Plasma laser') + ' (2)');
+      const { ufo } = run;
+      const factor = Number(game.ufoStatMultiplier().toFixed(1));
+      const status = ufo.shield ? 'Shield active' : ufo.shieldRearm > 0 ? 'Shield rearm ' + Math.ceil(ufo.shieldRearm) + 's' :
+        ufo.shieldStored === 0 && ufo.shieldSinceFill < game.ufoShieldRefillSeconds() ?
+          'Shield recharge ' + Math.ceil(game.ufoShieldRefillSeconds() - ufo.shieldSinceFill) + 's' :
+          ufo.targetMode ? 'Select an enemy' : ufo.laserEnabled ? 'Laser' : 'Projectiles';
+      setText($('ship-ability'), (factor === 1.6 ? 'Ultra Mode' : 'UFO') + ' · ' + status + ' · ' + factor + '× stats');
+      $('ship-ability').title = 'E: Laser · Right-click: Shield · 1: Tractor Beam · 2: Plasma Cannon';
     }
     if (run.ship.ability && !run.ship.alien) {
       const state = !game.nativeUltimateEnabled() ? 'Disabled by fitted ultimate' : run.aegisShield > 0 ? Number(run.aegisShield.toFixed(1)) + ' shield' : run.aegisCooldown > 0 ? Math.ceil(run.aegisCooldown) + 's' : 'Ready';
@@ -637,10 +628,6 @@
     $('target-control').hidden = !effects.missile;
     $('target-mode').disabled = Boolean(panelKind);
     if ($('target-mode').value !== run.targetMode) $('target-mode').value = run.targetMode;
-    $('laser-toggle').hidden = !effects.laser || Boolean(run.ufo);
-    $('laser-toggle').disabled = Boolean(panelKind) || !['playing', 'intermission'].includes(game.state) || run.energy + 1e-8 < 1;
-    $('laser-toggle').setAttribute('aria-pressed', String(game.laserActive()));
-    $('laser-toggle').title = 'Right-click or hold ' + game.profile.bindings.laser.toUpperCase();
     const relay = $('relay-toggle');
     relay.hidden = !effects.boostRelay || !!run.practice;
     relay.disabled = Boolean(panelKind) || !['playing', 'intermission'].includes(game.state);
@@ -650,10 +637,6 @@
     $('alien-actions').hidden = !run.serumAim && (!run.ship.alien || !run.ship.mindControl);
     setText($('mind-countdown'), run.serumAim ? 'Alien Mind Serum · Select an enemy' : !run.ship.mindControl ? '' :
       run.mindCooldown > 0 ? 'Mind control · ' + Math.ceil(run.mindCooldown) + 's' : 'Mind control · Ready');
-    $('mind-toggle').hidden = run.serumAim || !run.ship.mindControl || run.mindCooldown > 0;
-    $('mind-toggle').disabled = Boolean(panelKind) || game.state !== 'playing' || run.mindCooldown > 0;
-    $('mind-toggle').setAttribute('aria-pressed', String(mindAim));
-    setText($('mind-toggle'), mindAim ? 'Tap an enemy' : 'Choose a target');
     for (let i = 0; i < 3; i++) {
       const id = game.profile.boostSlots[i];
       const slot = $('flight-boost-' + i);
@@ -798,7 +781,6 @@
 
   function resumeFlight() {
     indexSidecar.hidden = true;
-    mindAim = false;
     panelHistory.length = 0;
     adminReturn = null;
     if (game.profile.sound) audio.unlock();
@@ -839,7 +821,6 @@
   function dismiss() {
     AG.closeInventoryContext();
     const kind = panelKind;
-    mindAim = false;
     if (kind === 'alienEvent' && alienEventTab !== 'pass') {
       alienEventTab = alienEventTab === 'recipes' ? 'craft' : 'pass';
       drawPanel();
@@ -1652,7 +1633,7 @@
       }
       detail.append(close, art, element('h3', ship.name), rarity, stats);
       if (ship.specialAbilityCount && (sortable || !ship.ufo)) detail.append(AG.specialAbilityLabel(ship.specialAbilityCount));
-      detail.append(element('p', ship.engines + (ship.engines === 1 ? ' engine' : ' engines') + ' · 2 wing · 1 weapon · 2 ability · 1 Ultimate', 'panel-note'));
+      detail.append(element('p', ship.engines + (ship.engines === 1 ? ' engine' : ' engines') + ' · 2 wing · 1 weapon · 2 ability' + (ship.ufo ? '' : ' · 1 Ultimate'), 'panel-note'));
       const abilities = [];
       const limits = [];
       if (ship.alien) {
@@ -1679,14 +1660,15 @@
       if (id === 'ufo') {
         abilities.push('Regenerates 2.5% energy per second up to 300%.');
         if (sortable) {
-          abilities.push('Beam · 2 damage every 0.1s. Press E for straight-firing shots: 6.25 damage every 0.25s.',
-            'Energy shield · Right-click to toggle. Absorbs 3× current hull and spends 3% energy per second.',
+          abilities.push('Projectiles · 4.5 damage every 0.25s before energy bonuses.',
+            'Laser (E) · Requires 100% energy. Deals 2, 3 or 4 damage per 0.1s by tier, before the tier damage multiplier. Reduces passive energy gain by 0.5 percentage points per second.',
+            'Energy shield · Right-click to toggle. Absorbs 3× current hull and locks energy and weapons. Rearms after 3s and keeps remaining shield hull between uses. A full refill takes 30s, or 20s in Ultra Mode.',
             'Tractor beam (1) · Pick an enemy to pull in and stun for 3s. Costs 40% energy.',
-            'Plasma cannon (2) · Beam mode: up to 3s, 100 DPS at range and 150 close up, for 40% energy per second. Shooter mode: a 400-damage pulse, or 600 close up, for 150% energy.',
-            'At 100%, 200%, and 300% energy, hull, speed, attack damage, and primary firing rate scale to 1.2×, 1.4×, and 1.6×.');
+            'Plasma cannon (2) · 600 base damage for 150% energy.',
+            'At 100%, 200% and 300% energy, stats scale to 1.2×, 1.4× and 1.6×. The 1.6× bonus holds down to 285% after reaching 300%.');
           limits.push('The UFO uses its own abilities in place of boost slots.');
         }
-        limits.push('The UFO cannot be alienated.');
+        limits.push('The UFO has no Ultimate slot and cannot be alienated.');
       }
       for (const [heading, lines] of [['Abilities', abilities], ['Weaknesses and limits', limits]]) {
         detail.append(element('h4', heading));
@@ -1888,7 +1870,23 @@
       const resetScale = button('Reset scale', () => { scale.value = '100'; previewScale(); game.save(); });
       previewScale();
       scaleRow.append(scaleLabel, scale, scaleValue, resetScale);
-      body.append(scaleRow);
+      const layoutLabel = element('label', 'Flight UI ');
+      const layout = element('select');
+      for (const [value, name] of [['scaled', 'New layout (default)'], ['classic', 'Classic layout']]) {
+        const option = element('option', name);
+        option.value = value;
+        layout.append(option);
+      }
+      layout.value = game.profile.flightUiLayout;
+      layout.addEventListener('change', () => {
+        game.profile.flightUiLayout = layout.value;
+        game.save();
+        syncLayout();
+      });
+      function syncLayout() { scale.disabled = resetScale.disabled = layout.value === 'classic'; }
+      layoutLabel.append(layout);
+      syncLayout();
+      body.append(layoutLabel, scaleRow);
       const side = element('label', 'In-game boost buttons ');
       const select = element('select');
       for (const [id, name] of [['right', 'Right'], ['left', 'Left']]) {
@@ -2116,7 +2114,6 @@
     if (game.state === 'intermission' && game.run.level >= AG.SUPPLY_LEVEL) open('supplies');
   });
   $('pause').addEventListener('click', pause);
-  $('mind-toggle').addEventListener('click', () => { mindAim = !mindAim; });
   function stopAdminRepeat(key) {
     clearInterval(adminRepeats.get(key));
     adminRepeats.delete(key);
@@ -2161,10 +2158,6 @@
     if (game.run && Object.hasOwn(AG.TARGET_MODES, choice)) game.run.targetMode = choice;
     canvas.focus({ preventScroll: true });
   });
-  $('laser-toggle').addEventListener('click', () => {
-    if (!panelKind) game.laserInput('toggle');
-    canvas.focus({ preventScroll: true });
-  });
 
   function syncAudio() {
     const active = game.profile.sound && audio.running;
@@ -2189,14 +2182,6 @@
     syncAudio();
   });
 
-  for (const [id, action] of [['ufo-mode', 'toggleUfoMode'], ['ufo-shield', 'toggleUfoShield'],
-    ['ufo-tractor', 'toggleUfoTractor'], ['ufo-plasma', 'fireUfoPlasma']]) {
-    $(id).addEventListener('click', () => {
-      if (!panelKind) game[action]();
-      canvas.focus({ preventScroll: true });
-    });
-  }
-
   function trackAim(event) {
     if (!game.run || panelKind) return;
     const box = canvas.getBoundingClientRect();
@@ -2212,8 +2197,8 @@
     if (event.button !== 0 || pointerId !== null || panelKind || !['playing', 'intermission'].includes(game.state)) return;
     const point = trackAim(event);
     if (game.run.ufo?.targetMode) { game.selectUfoTractor(point); return; }
-    if ((event.pointerType === 'mouse' || mindAim || game.run.serumAim) && game.mindControl(point)) { mindAim = false; return; }
-    if (mindAim || game.run.serumAim) return;
+    if (game.mindControl(point)) return;
+    if (game.run.serumAim) return;
     pointerId = event.pointerId;
     canvas.setPointerCapture(pointerId);
     game.pointer = point;
