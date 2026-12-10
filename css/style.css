@@ -1314,33 +1314,25 @@ body.is-game-loading main.console { visibility: hidden; }
 .boxing-day-sale { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px;
   padding: 6px 10px; border: 1px solid #457a54; background: #183427; color: #baffb7; border-radius: 8px; }
 .boxing-day-sale { justify-content: space-between; margin-bottom: 10px; }
-.ufo-actions { display: flex; flex-wrap: wrap; gap: 5px; }
-.ufo-actions button { padding: 4px 8px; }
 .index-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 8px; }
 .stage canvas.ufo-targeting { cursor: crosshair; }
 
 /* Fit the shell to the viewport and keep long content inside its own scroller. */
 :root { --ui-scale: 1; }
-html, body { block-size: 100%; overflow: hidden; }
-.console { zoom: var(--ui-scale); block-size: calc(100dvh / var(--ui-scale));
+body.scaled-flight-ui { block-size: 100dvh; overflow: hidden; }
+.scaled-flight-ui .console { zoom: var(--ui-scale); block-size: calc(100dvh / var(--ui-scale));
   inline-size: min(1100px, calc(100vw / var(--ui-scale) - 20px));
   display: flex; flex-direction: column; gap: 6px; padding-block: 8px 10px; }
-.console > .top { flex: 0 0 auto; min-width: 0; margin-bottom: 0; }
-.console > .flight-layout { flex: 1 1 0; min-height: 0; align-items: stretch; }
-.console > .controls { flex: 0 0 auto; margin-top: 0; }
-#flight-layout > .stage { container: flight-stage / size; min-height: 0; }
-.flight-layout > .stage > canvas { position: absolute; inset: 0; margin: auto;
+.scaled-flight-ui .console > .top { flex: 0 0 auto; min-width: 0; margin-bottom: 0; }
+.scaled-flight-ui .console > .flight-layout { flex: 1 1 0; min-height: 0; align-items: stretch; }
+.scaled-flight-ui .console > .controls { flex: 0 0 auto; margin-top: 0; }
+.scaled-flight-ui #flight-layout > .stage { container: flight-stage / size; min-height: 0; }
+.scaled-flight-ui .flight-layout > .stage > canvas { position: absolute; inset: 0; margin: auto;
   width: min(100cqw, 150cqh); height: auto; aspect-ratio: 3 / 2; }
-.flight-layout > .stage:has(.home:not([hidden])) > canvas { width: 100%; height: 100%; object-fit: cover; }
-#flight-layout > .stage > #overlay { position: absolute; inset: 0; display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr); align-items: safe center; overflow: hidden;
-  padding: clamp(6px, 1.75vmin, 22px); }
-.flight-layout > .stage > .overlay > .screen { min-height: 0; max-height: 100%; }
-.flight-layout .overlay > .home:not([hidden]) { overflow-y: auto; overscroll-behavior: contain; }
-.flight-layout .overlay > .panel:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
-.panel > .panel-head, .panel > .panel-note { flex: 0 0 auto; }
-#panel-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-.boost-dock { align-self: start; }
+.scaled-flight-ui .boost-dock { align-self: start; }
+@media (max-width: 620px) {
+  .scaled-flight-ui .console { inline-size: calc(100vw / var(--ui-scale) - 12px); padding-block: 4px 6px; }
+}
 .snowman-summary .snowman-end-clock { margin-inline-start: auto; color: #d2f1ff; font-size: .75rem; padding: 2px 7px;
   border: 1px solid #70b5c9; border-radius: 5px; font-variant-numeric: tabular-nums; }
 .ui-scale-setting { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 12px; }
@@ -1362,17 +1354,14 @@ html, body { block-size: 100%; overflow: hidden; }
 @media (max-width: 620px) {
   .home:not([hidden]):has(.ufo-update-banner:not([hidden])) {
     grid-template-areas: "tools" "ufo" "title" "launch" "links" "events" "record"; }
-  .console { inline-size: calc(100vw / var(--ui-scale) - 12px); padding-block: 4px 6px; }
-  .top { flex-wrap: wrap; gap: 4px; }
-  .console-actions { flex-wrap: wrap; }
 }
-@media (min-width: 1100px) {
-  .console:has(.index-sidecar:not([hidden])) { inline-size: min(870px, calc(100vw / var(--ui-scale) - 320px));
-    margin-inline-start: max(12px, calc((100vw / var(--ui-scale) - 1188px) / 2)); }
+
+/* Keep the classic menu at its original scale, with overflow contained inside the game. */
+body:has(.overlay:not([hidden]) .screen:not([hidden])) { overflow: hidden; }
+.console:has(.overlay:not([hidden]) .screen:not([hidden])) { max-block-size: 100dvh; padding-block-end: 6px; }
+#flight-layout > .stage:has(.home:not([hidden]), .panel:not([hidden])) {
+  min-height: min(360px, calc(100dvh - 104px)); max-height: calc(100dvh - 104px);
 }
-@container flight-stage (max-height: 450px) {
-  .home:not([hidden]) { gap: 5px 8px; }
-  .home #title { font-size: clamp(1.35rem, min(8cqw, 11svh), 3.7rem); }
-  .home .home-actions > button, .home .launch-options > button { min-height: 32px; padding-block: 4px; }
-  .home-tools { gap: 4px; }
+#flight-layout > .stage:has(.home:not([hidden]), .panel:not([hidden])) > #overlay {
+  overflow: auto; overscroll-behavior: contain; align-items: safe center;
 }

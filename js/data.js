@@ -47,10 +47,9 @@ window.AG = (() => {
   }));
   SHIPS.ufo.specialAbilityCount = 2;
   SHIPS.ufo.ufo = {
-    beam: { interval: .1, damage: 2 }, shooter: { interval: .25, damage: 6.25 },
-    shieldHull: 3, shieldDrain: 3, tractor: { cost: 40, seconds: 3 },
-    plasma: { tick: .1, seconds: 3, energyPerSecond: 40, closeRange: 150, beamDps: 100,
-      beamCloseDps: 150, pulseCost: 150, pulseDamage: 400, pulseCloseDamage: 600 }
+    beam: { interval: .1 }, shooter: { interval: .25, damage: 4.5 },
+    shieldHull: 3, tractor: { cost: 40, seconds: 3 },
+    plasma: { cost: 150, damage: 600 }
   };
   Object.assign(SHIPS.supernova, {
     gemPrice: 200,
@@ -85,7 +84,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 24, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-12-08-ufo-schedule-ui-fit-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00","ufoUpdate":"2026-12-08T23:00:00+11:00"};
+  const releaseSchedule = {"revision":"2026-12-10-ufo-shield-laser-classic-ui-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00","ufoUpdate":"2026-12-09T11:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -571,6 +570,7 @@ window.AG = (() => {
         Object.hasOwn(TRAILS, id) && Number.isSafeInteger(until) && until > 0)),
       boostSide: saved?.boostSide === 'left' ? 'left' : 'right',
       uiScale: Number.isFinite(saved?.uiScale) ? clamp(Math.round(saved.uiScale), 75, 125) : 100,
+      flightUiLayout: saved?.flightUiLayout === 'classic' ? 'classic' : 'scaled',
       layoutVersion: 1,
       presets: Array.from({ length: 2 }, (_, i) => {
         const entry = saved?.presets?.[i];

@@ -408,6 +408,7 @@
       this.run.energy = clamp(this.run.energy, 0, this.run.energyCap);
       if (this.run.ufo) {
         this.run.ufo.targetMode = false;
+        this.run.ufo.laserEnabled = this.run.ufo.laserEnabled === true;
         this.syncUfoHull();
       }
       this.run.tendrils = (saved.anchors ?? []).map(anchor => ({ ...anchor, captures: new Map() }));
@@ -714,7 +715,7 @@
 
     gainEnergy(amount, ceiling = this.run.energyCap, duration = 0) {
       const run = this.run;
-      if (run.sleighDraining || run.energyOverdrive || run.energy > run.energyCap) return;
+      if (run.ufo?.shield > 0 || run.sleighDraining || run.energyOverdrive || run.energy > run.energyCap) return;
       if (run.sleighChargeSlow > 0) {
         const slowedFraction = duration > 0 ? Math.min(duration, run.sleighChargeSlow) / duration : 1;
         amount *= 1 - slowedFraction / 2;
@@ -769,7 +770,9 @@
       } else {
         if (run.energy < run.energyCap) run.overdriveSuppressed = false;
         if (run.tendrils.length) run.energy = Math.max(0, run.energy - .5 * run.tendrils.length * dt);
-        else if (AG.combatLive(now) && run.ship.frame === 'ufo') this.gainEnergy(2.5 * dt, run.energyCap);
+        else if (AG.combatLive(now) && run.ship.frame === 'ufo') {
+          this.gainEnergy((run.ufo?.laserEnabled && run.energy >= 100 ? 2 : 2.5) * dt, run.energyCap);
+        }
         else if (AG.combatLive(now) && run.ship.alien) this.gainEnergy(3 * dt, run.energyCap);
         else this.gainEnergy(.75 * dt, run.energyCap, dt);
       }

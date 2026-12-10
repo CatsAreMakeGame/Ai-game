@@ -567,13 +567,39 @@
         for (const shot of shots) {
           if (shot.ufoShot) {
             const pulse = shot.ufoShot === 'pulse';
+            const width = pulse ? 26 : 4;
+            const trail = pulse ? 86 : 33;
+            const leading = pulse ? 33 : 12;
             ctx.save();
-            ctx.shadowColor = '#78ff66';
+            ctx.translate(shot.x, shot.y);
+            const length = ctx.createLinearGradient(0, -leading, 0, trail);
+            length.addColorStop(0, '#d4ffaa');
+            length.addColorStop(.28, '#62ff69');
+            length.addColorStop(1, '#43ff6200');
+            ctx.fillStyle = length;
+            ctx.shadowColor = '#67ff47';
             ctx.shadowBlur = pulse ? 25 : 10;
-            ctx.fillStyle = '#82ff62';
             ctx.beginPath();
-            ctx.ellipse(shot.x, shot.y, pulse ? 26 : 4, pulse ? 38 : 13, 0, 0, Math.PI * 2);
+            ctx.moveTo(0, -leading);
+            ctx.quadraticCurveTo(width * 1.8, -leading * .2, width, 10);
+            ctx.lineTo(0, trail);
+            ctx.lineTo(-width, 10);
+            ctx.quadraticCurveTo(-width * 1.8, -leading * .2, 0, -leading);
             ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#eeffd9';
+            ctx.beginPath();
+            ctx.ellipse(0, -4, width * .44, leading * .78, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (pulse) {
+              ctx.strokeStyle = '#b0ff9de0';
+              ctx.lineWidth = 2;
+              for (const [rx, ry, y] of [[30, 9, 4], [21, 6, 22]]) {
+                ctx.beginPath();
+                ctx.ellipse(0, y, rx, ry, 0, 0, Math.PI * 2);
+                ctx.stroke();
+              }
+            }
             ctx.restore();
             continue;
           }
@@ -892,16 +918,37 @@
       for (const shot of run.missiles) this.missile(shot);
       if (game.laserActive()) this.beacon(game);
       const { player } = run;
-      if (run.ufo?.beamVisible || run.ufo?.plasma) {
-        const plasma = Boolean(run.ufo.plasma);
-        const beamWidth = plasma ? 50 : 28;
+      if (run.ufo?.beamVisible) {
+        const x = player.x;
+        const top = Math.max(0, player.y - 12);
         ctx.save();
-        const glow = ctx.createLinearGradient(player.x - beamWidth, 0, player.x + beamWidth, 0);
-        glow.addColorStop(0, '#72ff6200');
-        glow.addColorStop(.5, plasma ? '#d5ffafed' : '#82ff7bc0');
-        glow.addColorStop(1, '#72ff6200');
+        const glow = ctx.createLinearGradient(x - 33, 0, x + 33, 0);
+        glow.addColorStop(0, '#74ff6500');
+        glow.addColorStop(.34, '#45fc4c39');
+        glow.addColorStop(.5, '#b3ffa4dc');
+        glow.addColorStop(.66, '#45fc4c39');
+        glow.addColorStop(1, '#74ff6500');
         ctx.fillStyle = glow;
-        ctx.fillRect(player.x - beamWidth, 0, beamWidth * 2, Math.max(0, player.y - 12));
+        ctx.fillRect(x - 33, 0, 66, top);
+        ctx.strokeStyle = '#e4ffcb';
+        ctx.shadowColor = '#70ff58';
+        ctx.shadowBlur = 13;
+        ctx.lineWidth = 4 + Math.sin(this.time * 21);
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, 0);
+        ctx.stroke();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#8dff86a0';
+        for (const direction of [-1, 1]) {
+          ctx.beginPath();
+          for (let y = 0; y <= top; y += 9) {
+            const at = x + direction * (8 + Math.sin(y * .1 + this.time * 26) * 3);
+            if (y === 0) ctx.moveTo(at, y);
+            else ctx.lineTo(at, y);
+          }
+          ctx.stroke();
+        }
         ctx.restore();
       }
       if (run.ufo?.shield > 0) {

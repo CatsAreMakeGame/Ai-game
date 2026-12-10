@@ -5,21 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=ufo-schedule-ui-fit-1">
-  <script defer src="js/data.js?v=ufo-schedule-ui-fit-1"></script>
-  <script defer src="js/game.js?v=ufo-boxing-index-1"></script>
-  <script defer src="js/expansion.js?v=ufo-boxing-index-1"></script>
-  <script defer src="js/ufo.js?v=ufo-boxing-index-1"></script>
+  <link rel="stylesheet" href="css/style.css?v=ufo-shield-laser-classic-ui-1">
+  <script defer src="js/data.js?v=ufo-shield-laser-classic-ui-1"></script>
+  <script defer src="js/game.js?v=ufo-shield-laser-classic-ui-1"></script>
+  <script defer src="js/expansion.js?v=ufo-shield-laser-classic-ui-1"></script>
+  <script defer src="js/ufo.js?v=ufo-shield-laser-classic-ui-1"></script>
   <script defer src="js/quests.js?v=combat-admin-pickups-1"></script>
   <script defer src="js/christmas.js?v=volume-fire-rate-1"></script>
-  <script defer src="js/flight-view.js?v=ufo-boxing-index-1"></script>
+  <script defer src="js/flight-view.js?v=ufo-shield-laser-classic-ui-1"></script>
   <script defer src="js/admin.js?v=combat-admin-pickups-1"></script>
-  <script defer src="js/armory.js?v=ufo-boxing-index-1"></script>
+  <script defer src="js/armory.js?v=ufo-shield-laser-classic-ui-1"></script>
   <script defer src="js/changelog.js?v=volume-fire-rate-1"></script>
   <script defer src="js/save-storage.js?v=volume-fire-rate-1"></script>
   <script defer src="js/cloud-config.js?v=volume-fire-rate-1"></script>
   <script defer src="js/cloud-auth.js?v=nexus-core-unlock-1"></script>
-  <script defer src="js/main.js?v=ufo-schedule-ui-fit-1"></script>
+  <script defer src="js/main.js?v=ufo-shield-laser-classic-ui-1"></script>
 </head>
 <body class="is-game-loading">
   <section id="game-loading" class="game-loading" aria-labelledby="game-loading-title">
@@ -167,16 +167,8 @@
         <option value="nearest">Closest to ship</option><option value="bottom">Closest to bottom</option>
         <option value="strongest">Strongest</option><option value="weakest">Weakest</option>
       </select></label>
-      <button id="laser-toggle" type="button" aria-pressed="false" hidden>Laser</button>
-      <div id="ufo-actions" class="ufo-actions" aria-label="UFO controls" hidden>
-        <button id="ufo-mode" type="button" aria-pressed="false">Mode (E)</button>
-        <button id="ufo-shield" type="button" aria-pressed="false">Energy shield</button>
-        <button id="ufo-tractor" type="button" aria-pressed="false">Tractor beam (1)</button>
-        <button id="ufo-plasma" type="button">Plasma cannon (2)</button>
-      </div>
       <div id="alien-actions" class="flight-actions" hidden>
         <span id="mind-countdown" class="mind-countdown"></span>
-        <button id="mind-toggle" type="button" aria-pressed="false" hidden>Mind control</button>
       </div>
       <button id="pause">Pause</button>
     </section>

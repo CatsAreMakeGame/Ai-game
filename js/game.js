@@ -1463,14 +1463,14 @@
       run.aegisCooldown = Math.max(0, run.aegisCooldown - dt);
       const { x, y } = run.player;
       this.movePlayer(dt);
-      this.updateSmoke(dt, x, y);
+      if (!(run.ufo?.shield > 0)) this.updateSmoke(dt, x, y);
       this.updateEnergy(dt);
       const barrageWasFiring = Boolean(run.barrage);
       this.updateBarrage(dt);
       this.updateSleigh(dt);
       this.updateSlime(dt);
       this.updateAsteroids(dt);
-      this.updateUfo(dt);
+      this.updateUfo();
       this.tickBoosts(dt);
       const playerHealth = run.player;
       const regenDelay = playerHealth.regenDelay ?? 5;
@@ -1510,7 +1510,7 @@
       const { player } = run;
       this.firePrimary(dt, barrageWasFiring);
 
-      if (!this.laserActive()) {
+      if (!this.laserActive() && !(run.ufo?.shield > 0)) {
         this.launchMissile(dt);
         this.launchSlime(dt);
       }
@@ -2363,10 +2363,7 @@
         } else {
           const hit = run.enemies.findIndex(enemy => !enemy.allied && touches(shot, enemy));
           if (hit >= 0) {
-            const target = run.enemies[hit];
-            const closePulse = shot.ufoShot === 'pulse' &&
-              Math.abs(target.y - shot.launchY) <= run.ship.ufo.plasma.closeRange;
-            this.hitEnemy(hit, closePulse ? shot.closeDamage : shot.damage, 'shot', shot.x);
+            this.hitEnemy(hit, shot.damage, 'shot', shot.x);
             return false;
           }
         }

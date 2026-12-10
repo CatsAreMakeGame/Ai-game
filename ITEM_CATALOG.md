@@ -26,7 +26,7 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Tank | epic | 220 | 328 | 0.26 | 4.5 | 3 | 80% | — |
 | Smoke Ninja | legendary | 195 | 472 | 0.185 | 4.5 | 3 | 100% | — |
 | Supernova | godly | 245 | 508 | 0.165 | 6 | 3 | 120% | — |
-| UFO | legendary | 185 | 440 | 0.25 | 6.25 | 3 | 300% | — |
+| UFO | legendary | 185 | 440 | 0.25 | 4.5 | 3 | 300% | — |
 | Snowman | godly | 220 | 488 | 0.185 | 5.5 | 3 | 115% | — |
 | Santa | mythical | 193.5 | 435.6 | 0.185 | 4.5 | 3 | 150% | — |
 
@@ -35,7 +35,7 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 - **Santa:** Obtained from Christmas Stockings or Jolly Gift Bags. Sleigh Ride summons a sleigh without spending energy at 50% and 100% on the way up to 150%. At 150%, energy drains by 10 percentage points per second and summons again at 100% and 50%. Charging resumes at 0%. After each summon, energy charges at half speed for five seconds. Sleighs can overlap. Each moves at 340 speed and targets enemies for 6 seconds of its 8-second flight, dealing 12× base shot damage (minimum 80) on contact, up to once per second per enemy. An occupied Ultimate slot or alienation disables Sleigh Ride.
 - **Alien variants:** Any obtainable regular ship except the UFO can be alienated once. Its rarity and energy cap carry over. Hull, movement speed, base damage, and firing rate are 1.15× the donor’s. Alien ships use tendrils (25% energy to extend, draining 0.5% energy per active tendril per second, dealing 60% base shot damage per tick minimum 2, and healing 35% of drained health) and can gain Mind Control by crafting (25-second cooldown; all allied enemy types fire). They lose the donor’s native ultimate.
 
-- **UFO combat:** From the UFO Update, Beam mode deals 2 damage per 0.1s and Shooter mode (E) fires a straight 6.25-damage shot every 0.25s. Right-click toggles a shield with 3× current hull and a 3% energy-per-second drain. Tractor Beam (1) lets the pilot select and pull a target, stunning it for 3s for 40% energy. Plasma Cannon (2) channels for up to 3s in Beam mode at a 40% energy-per-second cost, dealing 100 DPS at range or 150 within 150 units. Shooter mode fires a 150%-energy pulse for 400 damage, or 600 within 150 units. Hull, speed, attack damage, and primary fire rate scale by 1.2× at 100% energy, 1.4× at 200%, and 1.6× at 300%. UFO cannot use boost slots.
+- **UFO combat:** Defaults to straight projectiles, 4.5 damage each every 0.25s before buffs. E toggles the laser at 100% or more energy, reducing passive gain by 0.5 percentage points per second. Its laser ticks every 0.1s for 2, 3, or 4 base damage by energy tier, multiplied by the tier bonus. The right-click shield absorbs 3× current hull, freezes energy, and prevents weapon activation. Tractor Beam (1) pulls and stuns a selected enemy for 3s and costs 40% energy. Plasma Cannon (2) fires a 600-damage pulse for 150% energy. Hull, speed, damage and projectile firing rate scale to 1.2× at 100%, 1.4× at 200%, and 1.6× at 300%. After reaching 300%, 1.6× holds down to 285%. The UFO cannot use boost slots.
 
 ## Upgrades
 

@@ -76,8 +76,8 @@
       ' damage · ' + AG.formatFireRate(item.delay) + ' · ' + item.engines + (item.engines === 1 ? ' engine' : ' engines') + ' · ' + AG.energyCapacity(item) + '% energy' + snowman;
     if (!SHIPS[id]) return item.description ?? '';
     if (item.ufo && AG.ufoUpdateActive(AG.game?.now())) {
-      return item.hull + ' hull · ' + Math.round(item.speed) + ' speed · 300% energy · 6.25 damage at 4 shots/s in Shooter mode. ' +
-        'E switches modes, right-click toggles shield, 1 aims Tractor Beam, and 2 fires Plasma Cannon.';
+      return item.hull + ' hull · ' + Math.round(item.speed) + ' speed · 300% energy · 4.5 damage at 4 shots/s before energy bonuses. ' +
+        'E toggles laser at 100% energy. Right-click locks energy and weapons behind a shield. 1 aims Tractor Beam and 2 fires Plasma Cannon.';
     }
     const barrage = AG.contentActive() && !item.alien && item.barrage;
     return item.description + ' · ' + AG.energyCapacity(item) + '% energy' +
