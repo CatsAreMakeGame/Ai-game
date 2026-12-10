@@ -1665,7 +1665,7 @@
       if (id === 'ufo') {
         abilities.push('Regenerates 2.5% energy per second up to 300%.');
         if (sortable) {
-          abilities.push('Projectiles · 4.5 damage every 0.25s before energy bonuses.',
+          abilities.push('Projectiles · 4.5 damage every 0.25s before energy bonuses. Each bolt hits up to two enemies at 200% energy and up to three in Ultra Mode.',
             'Laser (E) · Requires 100% energy. Each 0.1s base tick deals half the current projectile damage. Reduces passive energy gain by 0.5 percentage points per second.',
             'Energy shield · Right-click to toggle. Absorbs 3× current hull and locks energy and weapons. Starts hull regeneration immediately and rearms after 1s, keeping its remaining shield hull between uses. A full refill takes 30s, or 20s in Ultra Mode.',
             'Tractor beam (1) · Pick an enemy to pull in and stun for 3s. Costs 40% energy.',

@@ -181,9 +181,10 @@
       if (!laser) {
         const count = this.primaryProjectileCount(this.upgradeEffects().barrels);
         const damage = this.shotDamage();
+        const pierceLimit = multiplier >= 1.6 ? 3 : multiplier >= 1.4 ? 2 : 1;
         for (let index = 0; index < count; index++) {
           const x = player.x + (index - (count - 1) / 2) * 16;
-          run.shots.push({ x, y: player.y - 18, vx: 0, vy: -850, size: 8, ufoShot: 'bolt', damage });
+          run.shots.push({ x, y: player.y - 18, vx: 0, vy: -850, size: 8, ufoShot: 'bolt', damage, pierceLimit });
         }
         this.notify('fire');
       } else {

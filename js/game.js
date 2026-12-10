@@ -2349,8 +2349,8 @@
         if (shot.snowball) return this.updateSnowShot(shot, dt, reserved);
         shot.x += shot.vx * dt;
         shot.y += shot.vy * dt;
-        if (shot.barrage) {
-          if (shot.x < shot.size || shot.x > WIDTH - shot.size) {
+        if (shot.barrage || shot.pierceLimit > 1) {
+          if (shot.barrage && (shot.x < shot.size || shot.x > WIDTH - shot.size)) {
             const wall = shot.x < shot.size ? shot.size : WIDTH - shot.size;
             shot.x = 2 * wall - shot.x;
             shot.vx = -shot.vx;
@@ -2361,7 +2361,7 @@
             if (!enemy.allied && !hitEnemies.includes(enemy) && touches(shot, enemy)) {
               hitEnemies.push(enemy);
               this.hitEnemy(index, shot.damage, 'shot', shot.x);
-              if (hitEnemies.length === 3) return false;
+              if (hitEnemies.length >= (shot.pierceLimit ?? 3)) return false;
             }
             if (run.enemies[index] === enemy) index++;
           }
@@ -2382,9 +2382,10 @@
       this.updatePlayerShots(dt);
       const run = this.run;
       const fragments = [];
+      const hostileTravel = dt * (this.boostCount('hotChocolate') ? .5 : 1);
       run.hostile = run.hostile.filter(shot => {
-        shot.x += shot.vx * dt;
-        shot.y += shot.vy * dt;
+        shot.x += shot.vx * hostileTravel;
+        shot.y += shot.vy * hostileTravel;
         if (shot.splitIn != null && (shot.splitIn -= dt) <= 0) {
           const angle = Math.atan2(shot.vy, shot.vx);
           const speed = Math.hypot(shot.vx, shot.vy);

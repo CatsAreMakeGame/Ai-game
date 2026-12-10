@@ -84,7 +84,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 24, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-12-11-flight-polish-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00","ufoUpdate":"2026-12-09T11:30:00+11:00","fixesUpdate":"2026-12-10T13:13:59.000Z"};
+  const releaseSchedule = {"revision":"2026-12-11-flight-polish-2","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00","ufoUpdate":"2026-12-09T11:30:00+11:00","fixesUpdate":"2026-12-10T13:13:59.000Z"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -137,7 +137,7 @@ window.AG = (() => {
       description: 'Halves current enemy health (90-second cooldown). Use once at any time on wave 50, even during cooldown. If the Nexus Overlord has yet to appear, the Trident arms for its arrival. It destroys the other enemies and exposes the lead Nexus Overlord’s Energy Core, empowering it into a 5×-health raid boss.' },
     hotChocolate: { name: 'Hot Chocolate', rarity: 'mythical', glyph: '☕', duration: 15, storePickup: true,
       icon: 'icons/game-icons/vector-icons/source-pack/Holiday/Hot%20Chocolate/Hot%20Chocolate%2064.png',
-      description: 'For 15 seconds, enemies move 50% slower, you take 50% less damage, and you deal 50% more damage.' },
+      description: 'For 15 seconds, enemies and their projectiles move 50% slower, you take 50% less damage, and you deal 50% more damage.' },
     snowCrystal: { name: 'Snow Crystal', rarity: 'epic', duration: 0, snowfall: true,
       glyph: '❄', description: 'Summons snowfall from a boost slot. 60-second cooldown.' },
     quickload: { name: 'Quickload Cache', rarity: 'epic', duration: 10, barrels: 2, pickupChance: .0045,
