@@ -5,21 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
-  <link rel="stylesheet" href="css/style.css?v=ultra-salvage-1">
-  <script defer src="js/data.js?v=ultra-salvage-1"></script>
-  <script defer src="js/game.js?v=ultra-salvage-1"></script>
-  <script defer src="js/expansion.js?v=ultra-salvage-1"></script>
-  <script defer src="js/ufo.js?v=ultra-salvage-1"></script>
+  <link rel="stylesheet" href="css/style.css?v=fixes-new-features-1">
+  <script defer src="js/data.js?v=fixes-new-features-1"></script>
+  <script defer src="js/game.js?v=fixes-new-features-1"></script>
+  <script defer src="js/expansion.js?v=fixes-new-features-1"></script>
+  <script defer src="js/ufo.js?v=fixes-new-features-1"></script>
   <script defer src="js/quests.js?v=combat-admin-pickups-1"></script>
   <script defer src="js/christmas.js?v=volume-fire-rate-1"></script>
-  <script defer src="js/flight-view.js?v=ultra-salvage-1"></script>
+  <script defer src="js/flight-view.js?v=fixes-new-features-1"></script>
   <script defer src="js/admin.js?v=combat-admin-pickups-1"></script>
-  <script defer src="js/armory.js?v=ultra-salvage-1"></script>
+  <script defer src="js/armory.js?v=fixes-new-features-1"></script>
   <script defer src="js/changelog.js?v=volume-fire-rate-1"></script>
   <script defer src="js/save-storage.js?v=volume-fire-rate-1"></script>
   <script defer src="js/cloud-config.js?v=volume-fire-rate-1"></script>
   <script defer src="js/cloud-auth.js?v=nexus-core-unlock-1"></script>
-  <script defer src="js/main.js?v=ultra-salvage-1"></script>
+  <script defer src="js/main.js?v=fixes-new-features-1"></script>
 </head>
 <body class="is-game-loading">
   <section id="game-loading" class="game-loading" aria-labelledby="game-loading-title">
@@ -96,6 +96,11 @@
               <div><img src="icons/game-icons/vector-icons/currencies/star-gems.png" alt=""><span>Star Gems</span><strong id="home-gems">0</strong></div>
             </aside>
           </div>
+          <aside id="fixes-update-banner" class="ufo-update-banner" hidden>
+            <img src="icons/game-icons/vector-icons/upgrades/magnet.png" alt="">
+            <div><strong>Fixes &amp; New Features</strong><time id="fixes-update-clock"></time></div>
+            <span class="ufo-banner-stars" aria-hidden="true">✦</span>
+          </aside>
           <aside id="ufo-update-banner" class="ufo-update-banner" hidden>
             <img src="icons/game-icons/spaceships/normal/event/ufo.svg" alt="">
             <div><strong>UFO Update</strong><time id="ufo-update-clock"></time></div>
@@ -175,5 +180,38 @@
     <aside id="index-sidecar" class="index-sidecar" hidden></aside>
   </main>
 <div id="loot-strip" class="loot-strip" aria-live="polite"></div>
+<script>
+(() => {
+  const banner = document.getElementById('fixes-update-banner');
+  const clock = document.getElementById('fixes-update-clock');
+  async function showUpdate() {
+    try {
+      const response = await fetch('release.json', { cache: 'no-store' });
+      if (!response.ok) return;
+      const release = await response.json();
+      const startsAt = Date.parse(release.fixesUpdate);
+      if (!Number.isFinite(startsAt)) return;
+      clock.dateTime = new Date(startsAt).toISOString();
+      const live = release.revision.endsWith('fixes-new-features-1');
+      function tick() {
+        const left = startsAt - Date.now();
+        banner.hidden = live && left <= -86400000;
+        if (banner.hidden) {
+          clearInterval(timer);
+          return;
+        }
+        banner.classList.toggle('is-live', live && left <= 0);
+        const seconds = Math.max(0, Math.ceil(left / 1000));
+        const count = Math.floor(seconds / 60) + 'm ' + seconds % 60 + 's';
+        const text = left > 0 ? 'Starts in ' + count : live ? 'Now live' : 'Deploying…';
+        if (clock.textContent !== text) clock.textContent = text;
+      }
+      const timer = setInterval(tick, 1000);
+      tick();
+    } catch {}
+  }
+  showUpdate();
+})();
+</script>
 </body>
 </html>

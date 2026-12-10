@@ -84,7 +84,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 24, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-12-10-ultra-salvage-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00","ufoUpdate":"2026-12-09T11:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-12-11-fixes-new-features-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00","ufoUpdate":"2026-12-09T11:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -181,7 +181,7 @@ window.AG = (() => {
     beacon: { name: 'Lightning Beacon', slot: 'Special', rarity: 'godly', glyph: '⚡', laser: true,
       description: 'Giant piercing energy beam. Aim with the pointer. Right-click to toggle, or hold the Lightning Beacon key. Moves at 45% speed while firing. Each 0.1-second pulse uses 1% energy and deals 80% of shot damage to enemies and enemy projectiles. Charged Nexus projectiles are tougher.' },
     salvageScanner: { name: 'Salvage Scanner', slot: 'Ability', rarity: 'rare', glyph: '⌖',
-      lootPull: { range: 5, delay: 1 }, tankDropChance: .02,
+      lootPull: { range: 5, delay: 1 }, tankDropChance: .002,
       description: 'Pulls ordinary loot from within 5× your ship’s hitbox width. Sold by the Merchant and rarely dropped by Tanks.' },
     magnet: { name: 'Loot Magnet', slot: 'Ability', rarity: 'legendary', glyph: '∪', lootPull: { range: 10, delay: .75 },
       description: 'Pulls ordinary loot from within 10× your ship’s hitbox width after 0.75 seconds. Crafted from two Salvage Scanners and a Vector Engine.' },

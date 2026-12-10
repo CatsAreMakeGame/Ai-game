@@ -57,7 +57,7 @@ Speeds include the 20% base movement reduction. A dash in the price column means
 | Twin Cannon | mythical | Weapon | Fires two parallel projectiles per shot with +1.5 damage per projectile (1.1× shot interval). | — |
 | Triple Cannon | godly | Weapon | Fires three parallel projectiles per shot with +2 damage per projectile (1.2× shot interval). | — |
 | Lightning Beacon | godly | Special | Giant piercing energy beam. Aim with the pointer. Right-click to toggle, or hold the Lightning Beacon key. Moves at 45% speed while firing. Each 0.1-second pulse (starting immediately) uses 1% energy and deals shot damage divided by 1.25 (80%) to enemies and hostile projectiles. A projectile’s durability is 25% of its damage (minimum 1 HP). Charged Nexus projectiles have double that durability. | — |
-| Salvage Scanner | rare | Ability | Pulls ordinary loot within 5× the ship’s hitbox width after the normal 1s pause. | 2% base from Tanks |
+| Salvage Scanner | rare | Ability | Pulls ordinary loot within 5× the ship’s hitbox width after the normal 1s pause. | 0.2% base from Tanks |
 | Loot Magnet | legendary | Ability | Pulls ordinary loot within 10× the ship’s hitbox width after 0.75s. Crafted from two Salvage Scanners and a Vector Engine. | — |
 | Boost Cycle | epic | Ability | Holds up to 20 each of three boost types, with 1.5 seconds between activations. Right-click its equipped slot in Ship Loadout to configure it. Switch it on manually during flight. | — |
 | Boost Cascade | legendary | Ability | Holds up to 40 each of five boost types, with 0.4 seconds between activations. | — |

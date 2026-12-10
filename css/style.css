@@ -284,9 +284,9 @@ progress::-webkit-progress-value { background: var(--lime); border-radius: 20px;
 .mount.compatible { border-color: #d5fa74; box-shadow: 0 0 0 1px #a6da6688, 0 0 15px #bdf07c44; }
 .mount .item-icon { width: 22px; height: 22px; margin: 3px auto 0; }
 .mount .item-icon img { width: 17px; height: 17px; }
-.outfit-parts button, .ingredient-bank button { display: flex; align-items: center; gap: 8px; }
-.outfit-parts .item-icon, .ingredient-bank .item-icon, .ingredient-bank .ship-graphic { width: 29px; height: 29px; flex: 0 0 29px; }
-.outfit-parts .item-icon img, .ingredient-bank .item-icon img { width: 21px; height: 21px; }
+.outfit-parts button { display: flex; align-items: center; gap: 8px; }
+.outfit-parts .item-icon { width: 29px; height: 29px; flex: 0 0 29px; }
+.outfit-parts .item-icon img { width: 21px; height: 21px; }
 .inventory-tabs { padding-bottom: 9px; border-bottom: 1px solid var(--line); }
 .inventory-tabs button { flex: 1 1 auto; }
 .practice-range, .store-exchange { border: 1px solid var(--line); border-radius: 9px; padding: 12px; margin-bottom: 12px; }
@@ -304,12 +304,12 @@ progress::-webkit-progress-value { background: var(--lime); border-radius: 20px;
 .craft-quantity button { min-width: 25px; min-height: 27px; padding: 2px 5px; }
 .craft-quantity-value { min-width: 1.5ch; text-align: center; font-variant-numeric: tabular-nums; }
 .craft-output .primary { padding-inline: 7px; }
-.craft-layout .craft-output-slot, .craft-layout .craft-inventory-slot {
+.craft-layout .craft-output-slot {
   display: grid; place-items: center; aspect-ratio: 1; min-height: 0; min-width: 0;
   position: relative; padding: 3px; background: #0b1823; }
 .craft-layout .craft-output-slot { width: min(100%, 70px); border-color: var(--craft-aura, var(--line)); }
-.craft-count { position: absolute; right: 4px; bottom: 1px; z-index: 1;
-  color: #fff; font: 700 clamp(.7rem, 2.8vw, .9rem)/1.15 system-ui; text-shadow: 0 1px 3px #000, 1px 1px #000; pointer-events: none; }
+.craft-count { z-index: 1; pointer-events: none; }
+.craft-cursor .craft-count { max-width: none; }
 .craft-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .craft-grid button { display: grid; place-items: center; min-width: 0; aspect-ratio: 1; padding: 3px;
   background: #0b1823; border-style: dashed; color: var(--muted); font-size: .72rem; }
@@ -319,8 +319,7 @@ progress::-webkit-progress-value { background: var(--lime); border-radius: 20px;
 .craft-grid button.craft-preview { background: #20333c; border-color: #d5fa74; }
 .craft-cursor { position: fixed; z-index: 30; pointer-events: none; transform: translate(8px, 8px);
   filter: drop-shadow(0 2px 5px #000); }
-.ingredient-bank { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
-  align-content: start; gap: 6px; max-height: 190px; overflow: auto; }
+.ingredient-bank { max-height: 190px; overflow: auto; padding: 4px; scrollbar-gutter: stable; }
 .ingredient-bank .panel-note { grid-column: 1 / -1; }
 .craft-layout .craft-inventory-slot[aria-pressed="true"] { border-color: #d5fa74; }
 .run-summary { display: grid; gap: 6px; padding: 12px 14px; list-style: none; margin: 0 0 13px;
@@ -359,7 +358,6 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
   .console-actions .quiet { font-size: .72rem; }
   .craft-grid .item-icon, .craft-grid .ship-graphic { width: 33px; height: 33px; }
   .craft-grid .item-icon img { width: 23px; height: 23px; }
-  .ingredient-bank button { padding: 4px; font-size: .76rem; }
 }
 
 /* Crafting recipes, menu icons and compact inventory */
@@ -1002,8 +1000,8 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 .ship-inventory-entry .inventory-tile { width: 100%; }
 .favorite-ship, .inventory-tiles .favorite-ship { position: absolute; top: 4px; left: 4px; z-index: 1; min-height: 26px; width: 26px; padding: 0; line-height: 1; color: #a6b0b5; }
 .favorite-ship[aria-pressed="true"] { color: #ffdb73; }
-.starred-ships { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px; align-items: start; margin-bottom: 16px; }
-.starred-ships-mark { color: #ffdb73; font-size: 1.45rem; padding-top: 5px; }
+.starred-ships { display: grid; gap: 5px; margin-bottom: 12px; }
+.starred-ships .inventory-subsection { margin: 0; }
 
 .reward-confetti, .alien-token-reveal {
   position: fixed; z-index: 110; inset: 0; pointer-events: none; margin: auto;
@@ -1081,9 +1079,8 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 .pilot-identity .ship-graphic { width: 76px; height: 76px; margin: auto; }
 .pilot-identity progress { max-width: 320px; margin: 0 auto; }
 
-.favorite-ship img, .starred-ships-mark img { width: 19px; height: 19px; vertical-align: middle; object-fit: contain; }
+.favorite-ship img { width: 19px; height: 19px; vertical-align: middle; object-fit: contain; }
 .favorite-ship[aria-pressed="false"] img { filter: grayscale(1); opacity: .6; }
-.starred-ships-mark img { width: 25px; height: 25px; }
 .equipped-ship-copy { box-shadow: inset 0 0 0 1px var(--lime); }
 .ship-inventory-pages { margin-bottom: 8px; }
 .index-catalogue:has(h3) { max-height: min(56svh, 450px); overflow: auto; padding-inline: 4px; }
