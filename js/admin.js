@@ -6,6 +6,46 @@
   let adminTab = 'main';
 
   function renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting, refresh, shop, inventory, clearPlayerData }) {
+    function updatePreviewForm() {
+      if (AG.updatePreview) return;
+      const form = element('form', '', 'admin-group');
+      const label = element('label', 'Update access code');
+      const input = element('input');
+      input.type = 'password';
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.required = true;
+      label.append(input);
+      const launch = button('Open update preview', () => {});
+      launch.type = 'submit';
+      const actions = element('div', '', 'admin-actions');
+      const status = element('p', '', 'admin-status');
+      status.setAttribute('role', 'status');
+      actions.append(launch);
+      form.append(element('h3', 'New update preview'), label, actions, status);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (input.value.trim() !== UNLOCK_CODE) {
+          status.textContent = 'Incorrect update access code.';
+          input.select();
+          return;
+        }
+        if (game.state !== 'home' || (game.liveSession && game.liveSession.state !== 'home')) {
+          status.textContent = 'Return to the main menu before opening the preview.';
+          return;
+        }
+        try {
+          sessionStorage.setItem('alien-shooter.update-preview', 'ui-polish-1');
+        } catch {
+          status.textContent = 'Allow session storage in this browser to open the preview.';
+          return;
+        }
+        input.value = '';
+        location.assign(new URL('preview/', document.baseURI));
+      });
+      body.append(form);
+    }
+
     if (!game.testing) {
       const form = element('form', '', 'admin-group');
       const label = element('label', 'Access code');
@@ -33,6 +73,7 @@
         enterTesting();
       });
       body.append(form);
+      updatePreviewForm();
       if (clearPlayerData) body.append(button('Clear player data', clearPlayerData));
       return;
     }
@@ -122,6 +163,7 @@
       tabs.append(tab);
     }
     body.append(intro, tabs);
+    updatePreviewForm();
 
     if (adminTab === 'events') {
       const alien = category('Alien Event');

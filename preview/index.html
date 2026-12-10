@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <base href="../">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
+  <title>Alien Shooter · Update Preview</title>
+  <link rel="stylesheet" href="preview/css/style.css?v=ui-polish-1">
+  <script type="application/json" data-preview-source="preview/js/data.js?v=ui-polish-1"></script>
+  <script type="application/json" data-preview-source="preview/js/game.js?v=shield-impacts-1"></script>
+  <script type="application/json" data-preview-source="preview/js/expansion.js?v=shield-impacts-1"></script>
+  <script type="application/json" data-preview-source="js/ufo.js?v=flight-polish-2"></script>
+  <script type="application/json" data-preview-source="js/quests.js?v=combat-admin-pickups-1"></script>
+  <script type="application/json" data-preview-source="js/christmas.js?v=winter-layout-1"></script>
+  <script type="application/json" data-preview-source="js/flight-view.js?v=flight-polish-2"></script>
+  <script type="application/json" data-preview-source="js/admin.js?v=update-preview-1"></script>
+  <script type="application/json" data-preview-source="preview/js/armory.js?v=ui-polish-1"></script>
+  <script type="application/json" data-preview-source="js/changelog.js?v=volume-fire-rate-1"></script>
+  <script type="application/json" data-preview-source="js/save-storage.js?v=volume-fire-rate-1"></script>
+
+  <script type="application/json" data-preview-source="js/cloud-auth.js?v=nexus-core-unlock-1"></script>
+  <script type="application/json" data-preview-source="preview/js/main.js?v=ui-polish-1"></script>
+  <script defer src="preview/boot.js?v=1"></script>
+</head>
+<body class="is-game-loading">
+  <section id="game-loading" class="game-loading" aria-labelledby="game-loading-title">
+    <h1 id="game-loading-title">ALIEN<span>/SHOOTER</span></h1>
+    <p id="game-loading-status" role="status">Loading game…</p>
+    <progress id="game-loading-progress" aria-label="Loading game"></progress>
+    <button id="game-loading-retry" class="primary" type="button" hidden>Reload game</button>
+    <a id="preview-public-link" class="preview-link" href="index.html" data-exit-preview hidden>Back to public game</a>
+    <noscript><p>Enable JavaScript to play Alien Shooter.</p></noscript>
+  </section>
+  <div id="site-lock" class="site-lock" role="dialog" aria-modal="true" aria-labelledby="site-lock-title" hidden>
+    <form id="site-lock-form" class="site-lock-card">
+      <h1 id="site-lock-title">ALIEN<span>/SHOOTER</span></h1>
+      <p class="panel-note">Alien Shooter is currently locked for maintenance and testing ahead of the next update. Enter the access code to play the preview, or check back when the game reopens.</p>
+      <aside id="site-lock-countdown" class="update-banner scheduled-update-banner site-lock-banner">
+        <img class="menu-icon" src="icons/game-icons/vector-icons/ui/settings.png" alt="">
+        <div><strong>Public Reopen</strong><time id="site-lock-timer" datetime="2026-12-08T18:00:00+11:00">Opens in --h --m --s</time></div>
+      </aside>
+      <label>Access code<input id="site-lock-input" type="password" autocomplete="off" spellcheck="false" placeholder="Enter code" required></label>
+      <p id="site-lock-error" class="account-status is-error" role="status"></p>
+      <button class="primary" type="submit">Unlock game</button>
+    </form>
+  </div>
+  <main class="console" inert>
+    <header class="top">
+      <a class="brand" href="index.html" data-exit-preview aria-label="Return to the public game"><span id="brand-ship" class="mark" aria-hidden="true"></span> ALIEN<span class="brand-end">/SHOOTER</span></a>
+      <div class="console-actions">
+        <a class="preview-link" href="index.html" data-exit-preview>Exit preview</a>
+        <button id="account-btn" class="quiet account-btn" type="button" hidden><span class="account-dot" aria-hidden="true"></span><span id="account-label">Guest · Sign in</span></button>
+        <button id="settings" class="quiet" type="button"><img class="menu-icon" src="icons/game-icons/vector-icons/ui/settings.png" alt=""><span>Settings</span></button>
+        <button id="ship-index" class="quiet" type="button" hidden>Index</button>
+        <button id="sound" class="quiet" type="button" aria-pressed="false">Enable sound</button>
+      </div>
+    </header>
+    <div id="flight-layout" class="flight-layout">
+    <section class="stage" aria-label="Flight deck">
+      <canvas id="sky" width="900" height="600" aria-label="Alien Shooter playfield"></canvas>
+      <div id="combat-rim" class="combat-rim" hidden aria-hidden="true"></div>
+      <div id="wave-actions" class="wave-actions" hidden>
+        <button id="skip" type="button" aria-label="Skip wave" title="Skip wave"><span aria-hidden="true">⏩︎</span></button>
+        <button id="auto" type="button" aria-label="Auto Skip" aria-pressed="false"><span aria-hidden="true">⟳</span></button>
+      </div>
+      <button id="hud-toggle" class="hud-toggle" type="button" aria-label="Hide top menu" aria-pressed="false" hidden>▾</button>
+      <div id="hud" class="hud" hidden>
+        <div class="health-hud"><span id="hull-label" class="label">HEALTH</span>
+          <div class="health-meter"><progress id="hull" aria-label="Health" max="100"></progress><strong id="hull-value"></strong></div>
+          <span id="shield-hp" class="shield-readout">Shield 0</span>
+        </div>
+        <div class="wave-hud"><span class="label">WAVE</span><strong id="wave"></strong></div>
+        <div><span class="label">PILOT <span id="level"></span></span><progress id="xp" aria-label="Pilot experience" max="100"></progress></div>
+        <div id="energy-hud" class="energy"><span class="label">ENERGY <span id="energy-value">0%</span></span><progress id="energy" aria-label="Ship energy" max="100"></progress></div>
+        <div><span class="label">SCORE</span><strong id="score"></strong></div>
+        <div class="wallet"><span title="Credits"><img src="icons/game-icons/vector-icons/currencies/credits.png" alt="Credits"> <b id="credits"></b></span><span title="Star Gems"><img src="icons/game-icons/vector-icons/currencies/star-gems.png" alt="Star Gems"> <b id="gems"></b></span></div>
+      </div>
+      <div id="boss" class="boss" hidden>
+        <span class="label" id="boss-name"></span>
+        <span class="boss-hp" id="boss-hp"></span>
+        <progress id="boss-health" aria-label="Boss health"></progress>
+      </div>
+      <div id="boosts" class="boosts" hidden></div>
+      <div id="ship-ability" class="ship-ability" hidden></div>
+      <aside id="side-notices" class="side-notices" aria-live="polite"></aside>
+      <p id="alert" class="alert" role="status" hidden></p>
+      <div id="wave-message" class="wave-message" hidden></div>
+      <div id="overlay" class="overlay">
+        <section id="home" class="screen home" aria-labelledby="title">
+          <div class="home-tools">
+            <button id="pilot-profile" type="button" class="quiet" hidden>Profile</button>
+            <div class="quest-anchor" hidden id="quest-anchor">
+              <button type="button" id="quest-toggle" aria-expanded="false" aria-controls="quest-panel"><img class="menu-icon" src="icons/game-icons/vector-icons/ui/quests.png" alt="">Quests</button>
+              <dialog id="quest-panel" class="quest-panel" aria-label="Daily quests" hidden></dialog>
+            </div>
+            <aside class="home-wallet" aria-label="Pilot level and currency balances">
+              <div><span class="home-pilot-icon" aria-hidden="true">✦</span><span>Pilot level</span><strong id="home-pilot-level">1</strong></div>
+              <div><img src="icons/game-icons/vector-icons/currencies/credits.png" alt=""><span>Credits</span><strong id="home-credits">0</strong></div>
+              <div><img src="icons/game-icons/vector-icons/currencies/star-gems.png" alt=""><span>Star Gems</span><strong id="home-gems">0</strong></div>
+            </aside>
+          </div>
+          <div class="home-events">
+          <aside id="fixes-update-banner" class="ufo-update-banner" hidden>
+            <img src="icons/game-icons/vector-icons/upgrades/magnet.png" alt="">
+            <div><strong>Fixes &amp; New Features</strong><time id="fixes-update-clock"></time></div>
+            <span class="ufo-banner-stars" aria-hidden="true">✦</span>
+          </aside>
+          <aside id="ufo-update-banner" class="ufo-update-banner" hidden>
+            <img src="icons/game-icons/spaceships/normal/event/ufo.svg" alt="">
+            <div><strong>UFO Update</strong><time id="ufo-update-clock"></time></div>
+            <span class="ufo-banner-stars" aria-hidden="true">✦</span>
+          </aside>
+          <aside id="scheduled-update-banner" class="update-banner scheduled-update-banner" hidden>
+            <img id="scheduled-update-icon" class="menu-icon" alt="">
+            <div><strong id="scheduled-update-name"></strong><small id="scheduled-update-clock" class="computer-status"></small></div>
+          </aside>
+          <aside id="christmas-update-banner" class="update-banner christmas-banner" hidden>
+            <img class="menu-icon" src="icons/game-icons/vector-icons/events/christmas-tree.png" alt="">
+            <div><strong>Christmas Event</strong><time id="update-time" datetime="2026-12-01T00:00:00+11:00">Starts 1 December</time></div>
+            <img class="christmas-sprig" src="icons/game-icons/vector-icons/events/holly.png" alt="">
+            <img class="christmas-cane" src="icons/game-icons/vector-icons/events/candy-cane.png" alt="">
+          </aside>
+          <aside id="season-event-banner" class="event-banner" hidden><strong><img id="season-event-icon" class="menu-icon" src="icons/game-icons/vector-icons/events/alien.png" alt=""><span id="season-event-name">Alien Event</span></strong><span id="event-time"></span></aside>
+          </div>
+          <h1 id="title">ALIEN<br> <em>SHOOTER</em></h1>
+          <div class="launch-options">
+            <button id="continue" class="primary" hidden>Continue run</button>
+            <button id="launch" class="primary">Launch <span aria-hidden="true">↗</span></button>
+          </div>
+          <div class="home-link-row">
+            <nav class="home-actions home-menu" aria-label="Main menu">
+              <button id="inventory-home"><img class="menu-icon" src="icons/game-icons/vector-icons/ui/inventory.png" alt="">Inventory</button>
+              <button id="outfit-open"><img class="menu-icon" src="icons/game-icons/vector-icons/ui/upgrades.png" alt="">Ship Loadout</button>
+              <button id="craft-open"><img class="menu-icon" src="icons/game-icons/vector-icons/ui/crafter.png" alt=""><span>Crafting</span></button>
+              <button id="hangar-open"><img class="menu-icon" src="icons/game-icons/vector-icons/ui/spaceships.png" alt="">Spaceship Shop</button>
+              <button id="shop-open"><img class="menu-icon" src="icons/game-icons/vector-icons/source-pack/General/Shopping%20Basket/Shopping%20Basket%20Yellow%2064.png" alt="">Premium Shop</button>
+              <button id="merchant-open"><img class="menu-icon" src="icons/game-icons/vector-icons/ui/merchant.png" alt="">Merchant</button>
+            </nav>
+            <div id="alien-event-callout" class="alien-event-callout" hidden>
+              <button type="button" id="alien-event-open" aria-describedby="alien-event-opens" disabled>
+                <span class="alien-event-emblem"><img src="icons/game-icons/vector-icons/events/alien.png" alt=""></span>
+                <span class="alien-event-label"><small>Alien Event</small><strong>Battle Pass</strong></span>
+                <span class="alien-event-arrow" aria-hidden="true">›</span>
+              </button>
+              <time id="alien-event-opens" datetime="2026-11-29T17:00:00+11:00">Opens soon</time>
+            </div>
+            <div class="alien-event-callout" hidden id="christmas-event-callout">
+              <button type="button" id="christmas-event-open">
+                <span class="alien-event-emblem"><img src="icons/game-icons/vector-icons/source-pack/Holiday/Snowman/Snowman%2064.png" alt=""></span>
+                <span class="alien-event-label"><small>Christmas Event</small><strong>Build the Snowman</strong></span>
+                <span class="alien-event-arrow" aria-hidden="true">›</span>
+              </button>
+            </div>
+          </div>
+          <p id="record" class="record" hidden></p>
+        </section>
+        <section id="panel" class="screen panel" aria-labelledby="panel-title" hidden>
+          <div class="panel-head"><h2 id="panel-title"></h2><button id="close" class="close" aria-label="Close">×</button></div>
+          <p id="panel-note" class="panel-note" hidden></p>
+          <div id="panel-body"></div>
+        </section>
+      </div>
+    </section>
+      <aside id="boost-dock" class="boost-dock" aria-label="Flight items" hidden>
+        <button id="flight-boost-0" type="button" aria-label="Item slot 1"></button>
+        <button id="flight-boost-1" type="button" aria-label="Item slot 2"></button>
+        <button id="flight-boost-2" type="button" aria-label="Item slot 3"></button>
+        <button id="relay-toggle" type="button" aria-label="Auto Boost" aria-pressed="false" hidden>Auto</button>
+      </aside>
+    </div>
+    <section id="controls" class="controls" aria-label="Flight controls" hidden>
+      <div class="completion"><span class="label">WAVE PROGRESS <b id="completion-value"></b></span><progress id="completion" aria-label="Wave completion" max="100"></progress></div>
+      <button id="supplies"><img id="supply-icon" alt=""><span id="supply-label">Supplies · Lv 5</span></button>
+      <label id="target-control" class="target-control" hidden>Target <select id="target-mode" aria-label="Missile targeting">
+        <option value="nearest">Closest to ship</option><option value="bottom">Closest to bottom</option>
+        <option value="strongest">Strongest</option><option value="weakest">Weakest</option>
+      </select></label>
+      <div id="alien-actions" class="flight-actions" hidden>
+        <span id="mind-countdown" class="mind-countdown"></span>
+      </div>
+      <button id="pause">Pause</button>
+    </section>
+    <aside id="index-sidecar" class="index-sidecar" hidden></aside>
+  </main>
+<div id="loot-strip" class="loot-strip" aria-live="polite"></div>
+<script>
+(() => {
+  const banner = document.getElementById('fixes-update-banner');
+  const clock = document.getElementById('fixes-update-clock');
+  async function showUpdate() {
+    try {
+      const response = await fetch('release.json', { cache: 'no-store' });
+      if (!response.ok) return;
+      const release = await response.json();
+      const startsAt = Date.parse(release.fixesUpdate);
+      if (!Number.isFinite(startsAt)) return;
+      clock.dateTime = new Date(startsAt).toISOString();
+      const live = release.revision.endsWith('fixes-new-features-1');
+      function tick() {
+        const left = startsAt - Date.now();
+        banner.hidden = live && left <= -86400000;
+        if (banner.hidden) {
+          clearInterval(timer);
+          return;
+        }
+        banner.classList.toggle('is-live', live && left <= 0);
+        const seconds = Math.max(0, Math.ceil(left / 1000));
+        const count = Math.floor(seconds / 60) + 'm ' + seconds % 60 + 's';
+        const text = left > 0 ? 'Starts in ' + count : live ? 'Now live' : 'Deploying…';
+        if (clock.textContent !== text) clock.textContent = text;
+      }
+      const timer = setInterval(tick, 1000);
+      tick();
+    } catch {}
+  }
+  showUpdate();
+})();
+</script>
+</body>
+</html>

@@ -1816,6 +1816,7 @@
         actions.append(button('Account / Cloud Save', () => { accountError = accountNotice = ''; navigate('account'); }));
       }
       actions.append(
+        button('Admin Panel', openAdmin),
         button('Changelog', () => navigate('changelog')),
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
