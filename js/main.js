@@ -1820,7 +1820,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 128 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 129 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {

@@ -1064,7 +1064,7 @@
       }
       if (run.smokeDamageIn > 1e-8) return;
       run.smokeDamageIn = .5;
-      this.hurt(2, 'Smoke Ninja smoke', true);
+      this.hurt(2, 'Smoke Ninja smoke', { damageOverTime: true });
     }
 
     grantTestLevel() {
@@ -1743,7 +1743,7 @@
       const along = dx * Math.cos(beam.angle) + dy * Math.sin(beam.angle);
       const offset = dx * Math.sin(beam.angle) - dy * Math.cos(beam.angle);
       const contact = along > 0 && Math.abs(offset) <= player.size + 18;
-      if (contact && !beam.contact) this.hurt(35, 'Alien King laser', true, true);
+        if (contact && !beam.contact) this.hurt(35, 'Alien King laser', { damageOverTime: true, bypassShields: true });
       beam.contact = contact;
       if (beam.elapsed >= 10) enemy.kingLaser = null;
       return true;
@@ -2383,6 +2383,8 @@
       const run = this.run;
       const fragments = [];
       const hostileTravel = dt * (this.boostCount('hotChocolate') ? .5 : 1);
+      // Resolve the whole volley before hull protection applies to the next simulation step.
+      const projectileImpact = { protectHull: run.player.invulnerable > 0 };
       run.hostile = run.hostile.filter(shot => {
         shot.x += shot.vx * hostileTravel;
         shot.y += shot.vy * hostileTravel;
@@ -2402,11 +2404,11 @@
         if (touches(shot, run.player)) {
           if (shot.tendril) {
             const hull = run.player.hp;
-            this.hurt(shot.damage, shot.source, true);
+            this.hurt(shot.damage, shot.source, { damageOverTime: true });
             if (run.player.hp < hull && run.enemies.includes(shot.owner)) {
               shot.owner.hp = Math.min(shot.owner.maxHp, shot.owner.hp + 35);
             }
-          } else this.hurt(shot.damage, shot.source);
+          } else this.hurt(shot.damage, shot.source, projectileImpact);
           return false;
         }
         return shot.x > -Math.max(20, shot.size) && shot.x < WIDTH + Math.max(20, shot.size) &&
@@ -2422,11 +2424,13 @@
       });
     }
 
-    hurt(damage, source = 'Enemy fire', damageOverTime = false, bypassShields = false) {
+    hurt(damage, source = 'Enemy fire', { damageOverTime = false, bypassShields = false,
+      protectHull = !damageOverTime && this.run.player.invulnerable > 0 } = {}) {
       const run = this.run;
       const { player, boosts } = run;
-      if (damage > 0) player.regenDelay = 5;
-      if ((this.testing && (AG.qolActive(this.now()) ? this.testingInvulnerable : run.godMode)) || (!damageOverTime && player.invulnerable > 0) || damage <= 0) return;
+      if (damage <= 0 || player.hp <= 0 ||
+          (this.testing && (AG.qolActive(this.now()) ? this.testingInvulnerable : run.godMode))) return;
+      player.regenDelay = 5;
       if (this.boostCount('hotChocolate')) damage *= .5;
       if (!bypassShields) {
         if (run.ufo?.shield > 0) {
@@ -2446,10 +2450,7 @@
             delete run.shieldHp[type];
           }
         }
-        if (damage <= 0) {
-          if (!damageOverTime) player.invulnerable = .55;
-          return;
-        }
+        if (damage <= 0) return;
         const ability = this.nativeUltimateEnabled() ? run.ship.ability : null;
         if (ability && damage > 0 && !run.aegisShield && run.aegisCooldown === 0) {
           run.aegisShield = AG.aegisCapacity(run.ship) * this.snowflakeMultiplier();
@@ -2462,15 +2463,13 @@
           if (run.aegisShield === 0) run.aegisCooldown = ability.interval;
         }
       }
-      if (!damage) {
-        if (!damageOverTime) player.invulnerable = .78;
-        return;
-      }
+      if (damage <= 0 || protectHull) return;
+      const playHitFeedback = damageOverTime || player.invulnerable <= 0;
       player.hp = Math.max(0, player.hp - damage);
       if (player.healFlashes) player.healFlashes.passive = false;
       this.run.stats.lastHit = source;
       if (!damageOverTime) player.invulnerable = 0.78;
-      this.notify('hit');
+      if (playHitFeedback) this.notify('hit');
     }
 
     removeEnemy(index, killed, escaped = false) {
