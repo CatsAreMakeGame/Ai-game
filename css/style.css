@@ -598,10 +598,14 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 .hud-toggle { position: absolute; z-index: 3; top: 8px; right: 8px; padding: 0 6px; min-width: 28px; min-height: 34px; }
 .wave-actions { right: 42px; }
 .stage:has(.wave-actions:not([hidden])) .hud { right: 125px; }
-.top-menu-hidden .hud { width: min(265px, calc(100% - 49px)); right: auto !important; justify-content: flex-start; }
+.top-menu-hidden .hud { width: min(265px, calc(100% - 87px)); right: auto !important; justify-content: flex-start; }
 .top-menu-hidden .hud > div:not(.health-hud, .wave-hud),
-.top-menu-hidden #wave-actions, .top-menu-hidden #boss, .top-menu-hidden #ship-ability { display: none; }
+.top-menu-hidden #skip, .top-menu-hidden #boss { display: none; }
 .top-menu-hidden .hud > .health-hud { flex-grow: 1; }
+.top-menu-hidden .ship-ability {
+  top: auto; bottom: 7px; max-width: calc(100% - 24px); padding: 3px 5px;
+  border-radius: 4px; background: #0a1719ed; text-align: end; z-index: 3;
+}
 .inventory-actions { display: flex; gap: 6px; margin-top: 6px; }
 .recipe-autofill { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
 .recipe-autofill select { max-width: 100%; min-height: 34px; padding: 4px 7px; border: 1px solid var(--line);
@@ -721,6 +725,9 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
 
 .top-menu-hidden.compact-energy .hud { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .top-menu-hidden.compact-energy .hud > .health-hud { grid-area: 1 / 1; }
+.top-menu-hidden.compact-energy .health-hud .shield-readout {
+  position: static; display: inline-block; max-width: 100%; margin-top: 4px;
+}
 .top-menu-hidden.compact-energy .hud > .wave-hud { grid-area: 1 / 2; }
 .top-menu-hidden.compact-energy .hud > #energy-hud { display: grid; grid-area: 2 / 1; }
 
@@ -1335,6 +1342,10 @@ body.flight-ui { overflow: hidden; }
 }
 .flight-ui .console > .controls { flex: 0 0 auto; margin-top: 0; }
 .flight-ui #flight-layout > .stage { container: flight-stage / size; min-height: 0; }
+.flight-ui:not(.scaled-flight-ui) #flight-layout > .stage {
+  aspect-ratio: 3 / 2; min-height: min(220px, 100%); max-height: 100%; align-self: start;
+}
+.flight-ui:not(.scaled-flight-ui) .console > .controls { margin-top: 4px; }
 .flight-ui .flight-layout > .stage > canvas { position: absolute; inset: 0; margin: 0 auto auto;
   width: min(100cqw, 150cqh); height: auto; aspect-ratio: 3 / 2; }
 .scaled-flight-ui .flight-layout > .stage > canvas { margin: auto; }
@@ -1358,14 +1369,17 @@ body.flight-ui { overflow: hidden; }
 .ufo-update-banner.is-live { border-color: #a8e375; }
 /* Anchor menus to the top of the stage and keep tall panels reachable. */
 body:has(.overlay:not([hidden]) .screen:not([hidden])) { overflow: hidden; }
-#flight-layout > .stage:has(.overlay:not([hidden]) .screen:not([hidden])) {
+body:not(.flight-ui) #flight-layout > .stage:has(.overlay:not([hidden]) .screen:not([hidden])) {
   min-height: 0;
 }
 #flight-layout > .stage:has(.overlay:not([hidden]) .screen:not([hidden])) > #overlay {
   position: absolute; inset: 0; padding: clamp(7px, 2vw, 18px);
-  overflow: auto; overscroll-behavior: contain; align-items: start;
+  overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; align-items: start;
 }
+#flight-layout > .stage:has(.overlay:not([hidden]) .screen:not([hidden])) > #overlay.pause-overlay { align-items: safe center; }
 #overlay > .panel { margin-block: 0; }
+.console:has(.home:not([hidden])) { max-inline-size: calc(100% - 12px); }
+.home .home-link-row, .home .home-menu { min-width: 0; }
 
 @media (max-width: 620px) and (orientation: portrait) {
   .console:has(.overlay:not([hidden]) .screen:not([hidden])) > .top, .flight-ui .console > .top {
@@ -1382,8 +1396,11 @@ body:has(.overlay:not([hidden]) .screen:not([hidden])) { overflow: hidden; }
   .home-tools .home-wallet > div { grid-template-columns: 14px minmax(0, 1fr) auto; }
   .home .launch-options { justify-content: center; }
   .home .home-link-row { grid-template-columns: minmax(0, 1fr); }
-  .home-menu > button { flex-direction: column; justify-content: center; gap: 3px; min-height: 57px; }
-  .home-menu .menu-icon { width: 23px; height: 23px; margin: 0; }
+  .home .home-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home .home-actions.home-menu > button {
+    flex-direction: row; justify-content: center; gap: 4px; min-height: 36px; white-space: nowrap;
+  }
+  .home-menu .menu-icon { width: 18px; height: 18px; margin: 0; }
   .home-menu button img + span { margin: 0; }
   .home .home-link-row .alien-event-callout { justify-self: center; max-width: 100%; }
 }

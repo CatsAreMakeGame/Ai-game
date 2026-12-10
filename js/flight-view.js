@@ -132,7 +132,10 @@
 
     drawSprite(image, size) {
       if (!image?.complete || !image.naturalWidth) return false;
-      this.ctx.drawImage(image, -size, -size, size * 2, size * 2);
+      const scale = size * 2 / Math.max(image.naturalWidth, image.naturalHeight);
+      const width = image.naturalWidth * scale;
+      const height = image.naturalHeight * scale;
+      this.ctx.drawImage(image, -width / 2, -height / 2, width, height);
       return true;
     }
 
@@ -844,6 +847,7 @@
         }
       }
       for (const drop of run.drops) {
+        if (drop.fallDelay > 0) continue;
         const item = AG.ITEMS[drop.type];
         ctx.save();
         ctx.translate(drop.x, drop.y);
@@ -907,6 +911,13 @@
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(item.glyph, 0, 0);
+        }
+        if (drop.amount > 1 && (drop.type === 'snowflake' || drop.type === 'snowball')) {
+          ctx.filter = 'none';
+          ctx.font = 'bold 12px system-ui';
+          ctx.fillStyle = '#fff';
+          ctx.textAlign = 'center';
+          ctx.fillText('×' + drop.amount, 0, 24);
         }
         ctx.restore();
       }

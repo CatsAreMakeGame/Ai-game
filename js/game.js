@@ -1472,7 +1472,7 @@
       this.updateUfo(dt);
       this.tickBoosts(dt);
       const playerHealth = run.player;
-      const regenDelay = playerHealth.regenDelay ?? 5;
+      const regenDelay = run.ufo?.shield > 0 ? 0 : (playerHealth.regenDelay ?? 5);
       playerHealth.regenDelay = Math.max(0, regenDelay - dt);
       if (regenDelay < dt) this.repair(this.maxHull() * .01 * (dt - regenDelay), false, 'passive');
       this.updateBoostRelay(dt);
@@ -1559,9 +1559,13 @@
     }
 
     primaryProjectileCount(fittedBarrels) {
-      const extra = ['quickload', 'salvoAmmo'].reduce((total, id) =>
+      const cacheBarrels = ['quickload', 'salvoAmmo'].reduce((total, id) =>
         total + (this.boostCount(id) ? BOOSTS[id].barrels : 0), 0);
-      return fittedBarrels + extra;
+      return cacheBarrels + (cacheBarrels > 0 && fittedBarrels === 1 ? 0 : fittedBarrels);
+    }
+
+    fireIntervalMultiplier() {
+      return .55 ** this.boostCount('rapidFire') * .68 ** this.overdriveStacks();
     }
 
     firePrimary(dt, barrageWasFiring) {
@@ -1586,7 +1590,7 @@
             size: enemyRounds ? 7 : 5, damage, color: ship.color, enemyRound: enemyRounds });
         }
         player.fireIn = Math.max(.055,
-          ship.delay * barrelDelay / (this.snowmanMultiplier() * this.snowflakeMultiplier()) * .55 ** this.boostCount('rapidFire') * .68 ** this.overdriveStacks());
+          ship.delay * barrelDelay / (this.snowmanMultiplier() * this.snowflakeMultiplier()) * this.fireIntervalMultiplier());
         this.notify('fire');
       }
     }
@@ -2604,20 +2608,24 @@
       if (!AG.snowSeason(this.now()) || run.snowfall > 0 || run.practice) return false;
       const previousHull = this.maxHull();
       const isBlizzard = this.random() < .10;
-      const multiplier = isBlizzard ? 5 : 1;
       run.snowfall = 18;
       this.repair(this.maxHull() - previousHull, false);
-      const add = (type, delay, size) => run.drops.push({
-        type, x: 25 + this.random() * (WIDTH - 50), y: -size, size, fallDelay: delay, age: 0, amount: 1
+      const add = (type, delay, size, amount = 1) => run.drops.push({
+        type, x: 25 + this.random() * (WIDTH - 50), y: -size, size, fallDelay: delay, age: 0, amount
       });
+      const stackSize = () => {
+        if (!isBlizzard) return 1;
+        const roll = this.random();
+        return roll < .30 ? 2 : roll < .72 ? 3 : roll < .93 ? 4 : 5;
+      };
       const flakes = 20 + Math.floor(this.random() * 17);
       const snowballs = 2 + Math.floor(this.random() * 3);
-      for (let i = 0; i < flakes * multiplier; i++) add('snowflake', i * .16 / multiplier, 12);
-      for (let i = 0; i < snowballs * multiplier; i++) add('snowball', 1 + 4 * i / (snowballs * multiplier), 16);
+      for (let i = 0; i < flakes; i++) add('snowflake', i * .16, 12, stackSize());
+      for (let i = 0; i < snowballs; i++) add('snowball', 1 + 4 * i / snowballs, 16, stackSize());
       for (const [id, odds] of Object.entries(AG.CHRISTMAS_DROPS)) {
         if (odds.snowfall && this.random() < odds.snowfall) add(id, 3.8, SHIPS[id] ? 20 : 18);
       }
-      this.notify('upgrade', isBlizzard ? 'Blizzard! 5× Snowflakes and Snowballs' : 'Snowfall · Catch the winter drops');
+      this.notify('upgrade', isBlizzard ? 'Blizzard! Catch stacks of Snowflakes and Snowballs' : 'Snowfall · Catch the winter drops');
       return true;
     }
 

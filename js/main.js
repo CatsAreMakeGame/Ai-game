@@ -129,7 +129,7 @@
   const game = new AG.Game(storage, notify);
   let appliedUiScale;
   function syncUiScale() {
-    const flying = isFlight(game.state) && $('panel').hidden;
+    const flying = isFlight(game.state);
     const scaled = flying && game.profile.flightUiLayout !== 'classic';
     document.body.classList.toggle('flight-ui', flying);
     document.body.classList.toggle('scaled-flight-ui', scaled);
@@ -1666,8 +1666,8 @@
         abilities.push('Regenerates 2.5% energy per second up to 300%.');
         if (sortable) {
           abilities.push('Projectiles · 4.5 damage every 0.25s before energy bonuses.',
-            'Laser (E) · Requires 100% energy. Deals 2, 3 or 4 damage per 0.1s by tier, before the tier damage multiplier. Reduces passive energy gain by 0.5 percentage points per second.',
-            'Energy shield · Right-click to toggle. Absorbs 3× current hull and locks energy and weapons. Rearms after 3s and keeps remaining shield hull between uses. A full refill takes 30s, or 20s in Ultra Mode.',
+            'Laser (E) · Requires 100% energy. Each 0.1s base tick deals half the current projectile damage. Reduces passive energy gain by 0.5 percentage points per second.',
+            'Energy shield · Right-click to toggle. Absorbs 3× current hull and locks energy and weapons. Starts hull regeneration immediately and rearms after 1s, keeping its remaining shield hull between uses. A full refill takes 30s, or 20s in Ultra Mode.',
             'Tractor beam (1) · Pick an enemy to pull in and stun for 3s. Costs 40% energy.',
             'Plasma cannon (2) · 600 base damage for 150% energy.',
             'At 100%, 200% and 300% energy, stats scale to 1.2×, 1.4× and 1.6×. The 1.6× bonus holds down to 285% after reaching 300%.');
@@ -1706,6 +1706,7 @@
     const panelScroll = body.scrollTop;
     const partsScroll = body.querySelector('.outfit-parts')?.scrollTop;
     overlay.hidden = panel.hidden = false;
+    overlay.classList.toggle('pause-overlay', panelKind === 'pause');
     $('home').hidden = true;
     note.hidden = true;
     AG.closeInventoryContext();
@@ -1819,7 +1820,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 127 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 128 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {
@@ -2257,7 +2258,10 @@
       if (!event.repeat) {
         if (key === 'e') game.toggleUfoMode();
         else if (key === '1') game.toggleUfoTractor();
-        else if (key === '2') game.fireUfoPlasma();
+        else if (key === '2') {
+          game.fireUfoPlasma();
+          startAdminRepeat(key, () => game.fireUfoPlasma(true));
+        }
       }
     } else if (AG.combatLive(game.now()) && !panelKind && /^[1-3]$/.test(key) && ['playing', 'intermission'].includes(game.state)) {
       event.preventDefault();

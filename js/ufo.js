@@ -54,7 +54,7 @@
       const { ufo } = this.run;
       ufo.shieldStored = ufo.shield;
       ufo.shield = 0;
-      ufo.shieldRearm = 3;
+      ufo.shieldRearm = 1;
     },
 
     toggleUfoShield() {
@@ -73,6 +73,7 @@
       }
       if (!(ufo.shieldStored > 0)) return false;
       ufo.shield = ufo.shieldStored;
+      player.regenDelay = 0;
       ufo.targetMode = false;
       ufo.beamVisible = false;
       return true;
@@ -125,17 +126,18 @@
       return true;
     },
 
-    fireUfoPlasma() {
+    fireUfoPlasma(adminRepeat = false) {
       if (!this.canUseUfo()) return false;
       const run = this.run;
       const { ufo, ship, player } = run;
       const spec = ship.ufo.plasma;
-      if (ufo.shield > 0 || run.energy + epsilon < spec.cost) return false;
+      const freeCast = adminRepeat && this.testing;
+      if (ufo.shield > 0 || (!freeCast && run.energy + epsilon < spec.cost)) return false;
       const multiplier = this.ufoStatMultiplier();
-      run.energy = Math.max(0, run.energy - spec.cost);
+      if (!freeCast) run.energy = Math.max(0, run.energy - spec.cost);
       this.syncUfoHull();
       run.shots.push({ x: player.x, y: player.y - 18, vx: 0, vy: -950, size: 25,
-        ufoShot: 'pulse', damage: spec.damage * multiplier });
+        ufoShot: 'pulse', damage: spec.damage * multiplier * 2 ** this.boostCount('doubleDamage') * this.snowflakeMultiplier() });
       this.notify('fire');
       return true;
     },
@@ -174,7 +176,8 @@
       ufo.beamVisible = laser;
       ufo.fireIn -= dt;
       if (ufo.fireIn > epsilon) return;
-      ufo.fireIn = Math.max(0, ufo.fireIn + spec.interval / (laser ? 1 : multiplier));
+      const interval = spec.interval * this.fireIntervalMultiplier() / ((laser ? 1 : multiplier) * this.snowflakeMultiplier());
+      ufo.fireIn = Math.max(0, ufo.fireIn + interval);
       if (!laser) {
         const count = this.primaryProjectileCount(this.upgradeEffects().barrels);
         const damage = this.shotDamage();
@@ -184,8 +187,7 @@
         }
         this.notify('fire');
       } else {
-        const damage = multiplier >= 1.6 ? 4 : multiplier >= 1.4 ? 3 : 2;
-        this.hitUfoBeam(14, damage * multiplier);
+        this.hitUfoBeam(14, this.shotDamage() * .5);
       }
     }
   });

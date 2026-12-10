@@ -180,16 +180,24 @@
 
   function dragIcon(event, control) {
     const source = control.querySelector('img');
-    if (!source?.complete || !source.naturalWidth) {
-      event.dataTransfer.setDragImage(control.firstElementChild, 14, 14);
-      return;
-    }
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 28;
     canvas.className = 'drag-icon';
     canvas.style.left = event.clientX + 'px';
     canvas.style.top = event.clientY + 'px';
-    canvas.getContext('2d').drawImage(source, 0, 0, 28, 28);
+    const ctx = canvas.getContext('2d');
+    if (source?.complete && source.naturalWidth) {
+      const scale = 28 / Math.max(source.naturalWidth, source.naturalHeight);
+      const width = source.naturalWidth * scale;
+      const height = source.naturalHeight * scale;
+      ctx.drawImage(source, (28 - width) / 2, (28 - height) / 2, width, height);
+    } else {
+      ctx.font = '19px system-ui';
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(control.firstElementChild?.textContent.trim() || '•', 14, 14);
+    }
     document.body.append(canvas);
     event.dataTransfer.setDragImage(canvas, 14, 14);
     requestAnimationFrame(() => canvas.remove());
@@ -1242,7 +1250,11 @@
       if (!copy || count > 1) tile.append(element('b', '×' + (count || 1).toLocaleString(), 'inventory-count'));
       if (copy && profile.ship === id && profile.shipCopy === copy) tile.classList.add('equipped-ship-copy');
       tile.draggable = true;
-      tile.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', id));
+      tile.addEventListener('dragstart', event => {
+        event.dataTransfer.setData('text/plain', id);
+        hideTooltip();
+        dragIcon(event, tile);
+      });
       if (qol && SHIPS[id]) {
         const favoriteKey = copy ? 'favoriteShipCopies' : 'favoriteShips';
         const starred = profile[favoriteKey].includes(key);
