@@ -847,6 +847,9 @@ input:focus-visible, select:focus-visible { outline: 2px solid #d5fa74; outline-
   grid-template-columns: minmax(0, 1fr) minmax(160px, 24%); gap: 12px;
 }
 .home .home-link-row > .home-actions { grid-area: auto; }
+.home-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.home-menu > button { display: flex; justify-content: center; align-items: center; gap: 6px; text-align: center; }
+.home-menu > button .menu-icon { flex-shrink: 0; }
 .alien-event-callout { display: grid; gap: 5px; min-width: 0; }
 #alien-event-open {
   --pass-rim: #68cfaf;
@@ -1364,4 +1367,39 @@ body:has(.overlay:not([hidden]) .screen:not([hidden])) { overflow: hidden; }
 }
 #flight-layout > .stage:has(.home:not([hidden]), .panel:not([hidden])) > #overlay {
   overflow: auto; overscroll-behavior: contain; align-items: safe center;
+}
+
+@media (max-width: 620px) and (orientation: portrait) {
+  .console:has(.home:not([hidden])) {
+    width: calc(100% - 12px);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-block: 6px;
+  }
+  .console:has(.home:not([hidden])) > .top { flex-wrap: wrap; min-height: 0; gap: 4px; margin-bottom: 5px; }
+  .console:has(.home:not([hidden])) .console-actions { flex-wrap: wrap; }
+  .console:has(.home:not([hidden])) > .flight-layout { flex: 1 1 0; min-height: 0; align-items: stretch; }
+  #flight-layout > .stage:has(.home:not([hidden])) { min-height: 0; max-height: none; }
+  #flight-layout > .stage:has(.home:not([hidden])) > #overlay {
+    position: absolute; inset: 0; padding: 8px; align-items: safe center;
+  }
+  .home:not([hidden]), .home:not([hidden]):has(.ufo-update-banner:not([hidden])) {
+    grid-template-areas: "title" "ufo" "events" "tools" "launch" "links" "record";
+    grid-template-columns: minmax(0, 1fr); row-gap: 6px;
+  }
+  .home-events:has(> :not([hidden])) { display: grid; justify-items: center; }
+  .home #title { text-align: center; }
+  .home-tools { width: 100%; grid-template-columns: 1fr 1fr; justify-self: center; }
+  .home-tools #pilot-profile { justify-self: end; }
+  .home-tools .quest-anchor { justify-self: start; }
+  .home-tools .home-wallet { grid-column: 1 / -1; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .home-tools .home-wallet > div { grid-template-columns: 14px minmax(0, 1fr); }
+  .home-tools .home-wallet strong { grid-column: 2; text-align: left; }
+  .home .launch-options { justify-content: center; }
+  .home .home-link-row { grid-template-columns: minmax(0, 1fr); }
+  .home-menu > button { flex-direction: column; justify-content: center; gap: 3px; min-height: 57px; }
+  .home-menu .menu-icon { width: 23px; height: 23px; margin: 0; }
+  .home-menu button img + span { margin: 0; }
+  .home .home-link-row .alien-event-callout { justify-self: center; max-width: 100%; }
 }

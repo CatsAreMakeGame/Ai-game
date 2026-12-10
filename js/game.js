@@ -10,8 +10,8 @@
   const FLIGHT_LANE = HEIGHT - 58;
   const DROP_FALL_AGE = 16;
   const DROP_FLASH_DURATION = 3;
-  const dropIsFlashing = (drop, magnet) => drop.expired || drop.fallDelay <= 0 ||
-    (!magnet && drop.fallDelay === undefined && drop.age >= DROP_FALL_AGE - DROP_FLASH_DURATION);
+  const dropIsFlashing = (drop, pulling) => drop.expired || drop.fallDelay <= 0 ||
+    (!pulling && drop.fallDelay === undefined && drop.age >= DROP_FALL_AGE - DROP_FLASH_DURATION);
   const touches = (a, b, extraReach = 0) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < (a.size + b.size + extraReach) ** 2;
 
   class Game {
@@ -665,7 +665,7 @@
     }
 
     upgradeEffects(ship, mounts = ship ? this.shipLoadout(ship) : this.run?.loadout ?? this.shipLoadout(this.profile.ship)) {
-      const effects = { speed: 1, damage: 0, vertical: false, vectors: 0, missile: null, laser: false, magnet: false, pickupReach: 0, boostRelay: null, smoke: 0, radioactive: false, normalSmoke: false, barrels: 1, barrelDelay: 1, slimeMounts: [] };
+      const effects = { speed: 1, damage: 0, vertical: false, vectors: 0, missile: null, laser: false, lootPull: null, boostRelay: null, smoke: 0, radioactive: false, normalSmoke: false, barrels: 1, barrelDelay: 1, slimeMounts: [] };
       for (const [slot, id] of Object.entries(mounts)) {
         const upgrade = UPGRADES[id];
         effects.speed += upgrade.speed ?? 0;
@@ -674,8 +674,7 @@
         effects.vectors += Number(Boolean(upgrade.vertical));
         effects.missile ||= upgrade.missile ?? null;
         effects.laser ||= Boolean(upgrade.laser);
-        effects.magnet ||= Boolean(upgrade.magnet);
-        effects.pickupReach = Math.max(effects.pickupReach, upgrade.pickupReach ?? 0);
+        if (upgrade.lootPull && upgrade.lootPull.range > (effects.lootPull?.range ?? 0)) effects.lootPull = upgrade.lootPull;
         if (upgrade.boostRelay && (!effects.boostRelay || upgrade.boostRelay.interval < UPGRADES[effects.boostRelay].boostRelay.interval)) {
           effects.boostRelay = id;
         }
@@ -1470,7 +1469,7 @@
       this.updateSleigh(dt);
       this.updateSlime(dt);
       this.updateAsteroids(dt);
-      this.updateUfo();
+      this.updateUfo(dt);
       this.tickBoosts(dt);
       const playerHealth = run.player;
       const regenDelay = playerHealth.regenDelay ?? 5;
@@ -2426,6 +2425,7 @@
           const absorbed = Math.min(damage, run.ufo.shield);
           run.ufo.shield -= absorbed;
           damage -= absorbed;
+          if (run.ufo.shield <= 0) this.lowerUfoShield();
         }
         for (const type of ['fortress', 'shield']) {
           if (!boosts[type] || damage <= 0) continue;
@@ -2546,6 +2546,9 @@
       if (AG.contentActive() && this.rollLoot(boss ? .04 : .002)) {
         this.dropItem(this.random() < .7 ? 'boostBundle' : 'upgradeBundle', enemy.x + 33, enemy.y);
       }
+      if (enemy.type === 'tank' && this.rollLoot(UPGRADES.salvageScanner.tankDropChance)) {
+        this.dropItem('salvageScanner', enemy.x - 27, enemy.y);
+      }
       const ninja = enemy.type === 'smokeNinja';
       if (ninja && this.rollLoot(.6)) this.dropItem('smokeBomb', enemy.x + 27, enemy.y);
       const lootWave = enemy.bornWave ?? run.wave;
@@ -2620,12 +2623,18 @@
       if (this.maxHull() < oldHull) run.player.hp = Math.min(run.player.hp, this.maxHull());
     }
 
+    lootPullApplies(drop, pull) {
+      if (!pull || drop.expired || drop.fallDelay !== undefined) return false;
+      const { player } = this.run;
+      return Math.hypot(drop.x - player.x, drop.y - player.y) <= player.size * 2 * pull.range;
+    }
+
     collectDrops(dt) {
       const run = this.run;
       const collected = [];
       const checkpoint = this.profile.checkpoint;
       const trackedDrops = checkpoint?.drops?.length ? run.drops.filter(drop => drop.checkpointId != null) : [];
-      const { magnet, pickupReach } = this.upgradeEffects();
+      const { lootPull } = this.upgradeEffects();
       run.drops = run.drops.filter(drop => {
         if (drop.expired) {
           drop.y += 120 * dt;
@@ -2647,12 +2656,13 @@
           drop.x = clamp(drop.x + drop.spill.vx * elapsed, 22, WIDTH - 22);
           drop.y = clamp(drop.y + drop.spill.vy * elapsed, 22, HEIGHT - 22);
         }
-        const pause = magnet ? .6 : 1;
+        const pulling = this.lootPullApplies(drop, lootPull);
+        const pause = pulling ? lootPull.delay : 1;
         if (drop.age + 1e-8 < pause) return true;
         const movingFor = Math.max(0, drop.age - pause);
         const elapsed = Math.min(dt, Math.max(0, drop.age - Math.max(pause, oldAge)));
-        const speed = Math.min(magnet ? 800 : 140, movingFor * (magnet ? 750 : 180));
-        if (magnet) {
+        const speed = Math.min(pulling ? 800 : 140, movingFor * (pulling ? 750 : 180));
+        if (pulling) {
           const dx = run.player.x - drop.x;
           const dy = run.player.y - drop.y;
           const distance = Math.hypot(dx, dy);
@@ -2663,11 +2673,11 @@
           if (drop.y < FLIGHT_LANE) drop.y = Math.min(FLIGHT_LANE, drop.y + speed * elapsed);
           else if (drop.y > FLIGHT_LANE) drop.y = Math.max(FLIGHT_LANE, drop.y - speed * elapsed);
         }
-        if (touches(drop, run.player, pickupReach)) {
+        if (touches(drop, run.player)) {
           collected.push(drop);
           return false;
         }
-        if (!magnet && drop.age >= DROP_FALL_AGE) drop.expired = true;
+        if (!pulling && drop.age >= DROP_FALL_AGE) drop.expired = true;
         return true;
       });
       const savedDropCount = checkpoint?.drops?.length ?? 0;

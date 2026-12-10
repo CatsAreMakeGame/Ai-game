@@ -826,17 +826,12 @@
           ctx.fillText('Frozen', enemy.x, enemy.y - enemy.size - 8);
         }
       }
-      const { missile, magnet } = game.upgradeEffects();
+      const { missile, lootPull } = game.upgradeEffects();
       if (missile) {
         const target = game.pickMissileTarget();
         if (target) {
           ctx.save();
           ctx.translate(target.x, target.y);
-          ctx.strokeStyle = '#a3ebff';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(0, 0, target.size + 12, 0, Math.PI * 2);
-          ctx.stroke();
           this.sprite('seeker', 9);
           ctx.restore();
         }
@@ -852,7 +847,7 @@
         const item = AG.ITEMS[drop.type];
         ctx.save();
         ctx.translate(drop.x, drop.y);
-        if (AG.dropIsFlashing(drop, magnet)) {
+        if (AG.dropIsFlashing(drop, game.lootPullApplies(drop, lootPull))) {
           const pulse = .5 + .5 * Math.cos(this.time * 4 * Math.PI);
           ctx.strokeStyle = '#fff3aa';
           ctx.globalAlpha = .22 + .78 * pulse;

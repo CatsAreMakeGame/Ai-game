@@ -6,7 +6,7 @@
   const flightStates = ['playing', 'intermission'];
 
   function createUfoState() {
-    return { laserEnabled: false, peakTier: false, hullMultiplier: 1, shield: 0, targetMode: false,
+    return { laserEnabled: false, peakTier: false, hullMultiplier: 1, shield: 0, shieldStored: null, shieldRearm: 0, shieldSinceFill: 0, targetMode: false,
       fireIn: 0, beamVisible: false };
   }
 
@@ -46,15 +46,35 @@
       return true;
     },
 
+    ufoShieldRefillSeconds() {
+      return this.ufoStatMultiplier() >= 1.6 ? 20 : 30;
+    },
+
+    lowerUfoShield() {
+      const { ufo } = this.run;
+      ufo.shieldStored = ufo.shield;
+      ufo.shield = 0;
+      ufo.shieldRearm = 3;
+    },
+
     toggleUfoShield() {
       if (!this.canUseUfo()) return false;
       const { ufo, player, ship } = this.run;
-      this.syncUfoHull();
-      ufo.shield = ufo.shield > 0 ? 0 : player.hp * ship.ufo.shieldHull;
       if (ufo.shield > 0) {
-        ufo.targetMode = false;
-        ufo.beamVisible = false;
+        this.lowerUfoShield();
+        return true;
       }
+      if (ufo.shieldRearm > epsilon) return false;
+      this.syncUfoHull();
+      const canRefill = ufo.shieldStored == null || ufo.shieldSinceFill + epsilon >= this.ufoShieldRefillSeconds();
+      if (canRefill) {
+        ufo.shieldStored = player.hp * ship.ufo.shieldHull;
+        ufo.shieldSinceFill = 0;
+      }
+      if (!(ufo.shieldStored > 0)) return false;
+      ufo.shield = ufo.shieldStored;
+      ufo.targetMode = false;
+      ufo.beamVisible = false;
       return true;
     },
 
@@ -120,9 +140,11 @@
       return true;
     },
 
-    updateUfo() {
+    updateUfo(dt) {
       const run = this.run;
       if (!run.ufo) return;
+      run.ufo.shieldRearm = Math.max(0, (run.ufo.shieldRearm ?? 0) - dt);
+      run.ufo.shieldSinceFill = Math.min(30, (run.ufo.shieldSinceFill ?? 0) + dt);
       run.ufo.beamVisible = false;
       if (run.energy + epsilon < 100) run.ufo.laserEnabled = false;
       this.syncUfoHull();

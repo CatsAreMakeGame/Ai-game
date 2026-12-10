@@ -582,8 +582,11 @@
     if (run.ufo) {
       const { ufo } = run;
       const factor = Number(game.ufoStatMultiplier().toFixed(1));
-      const status = ufo.shield ? 'Shield active' : ufo.targetMode ? 'Select an enemy' : ufo.laserEnabled ? 'Laser' : 'Projectiles';
-      setText($('ship-ability'), 'UFO · ' + status + ' · ' + factor + '× stats');
+      const status = ufo.shield ? 'Shield active' : ufo.shieldRearm > 0 ? 'Shield rearm ' + Math.ceil(ufo.shieldRearm) + 's' :
+        ufo.shieldStored === 0 && ufo.shieldSinceFill < game.ufoShieldRefillSeconds() ?
+          'Shield recharge ' + Math.ceil(game.ufoShieldRefillSeconds() - ufo.shieldSinceFill) + 's' :
+          ufo.targetMode ? 'Select an enemy' : ufo.laserEnabled ? 'Laser' : 'Projectiles';
+      setText($('ship-ability'), (factor === 1.6 ? 'Ultra Mode' : 'UFO') + ' · ' + status + ' · ' + factor + '× stats');
       $('ship-ability').title = 'E: Laser · Right-click: Shield · 1: Tractor Beam · 2: Plasma Cannon';
     }
     if (run.ship.ability && !run.ship.alien) {
@@ -1630,7 +1633,7 @@
       }
       detail.append(close, art, element('h3', ship.name), rarity, stats);
       if (ship.specialAbilityCount && (sortable || !ship.ufo)) detail.append(AG.specialAbilityLabel(ship.specialAbilityCount));
-      detail.append(element('p', ship.engines + (ship.engines === 1 ? ' engine' : ' engines') + ' · 2 wing · 1 weapon · 2 ability · 1 Ultimate', 'panel-note'));
+      detail.append(element('p', ship.engines + (ship.engines === 1 ? ' engine' : ' engines') + ' · 2 wing · 1 weapon · 2 ability' + (ship.ufo ? '' : ' · 1 Ultimate'), 'panel-note'));
       const abilities = [];
       const limits = [];
       if (ship.alien) {
@@ -1659,13 +1662,13 @@
         if (sortable) {
           abilities.push('Projectiles · 4.5 damage every 0.25s before energy bonuses.',
             'Laser (E) · Requires 100% energy. Deals 2, 3 or 4 damage per 0.1s by tier, before the tier damage multiplier. Reduces passive energy gain by 0.5 percentage points per second.',
-            'Energy shield · Right-click to toggle. Absorbs 3× current hull and locks energy and weapons while active.',
+            'Energy shield · Right-click to toggle. Absorbs 3× current hull and locks energy and weapons. Rearms after 3s and keeps remaining shield hull between uses. A full refill takes 30s, or 20s in Ultra Mode.',
             'Tractor beam (1) · Pick an enemy to pull in and stun for 3s. Costs 40% energy.',
             'Plasma cannon (2) · 600 base damage for 150% energy.',
             'At 100%, 200% and 300% energy, stats scale to 1.2×, 1.4× and 1.6×. The 1.6× bonus holds down to 285% after reaching 300%.');
           limits.push('The UFO uses its own abilities in place of boost slots.');
         }
-        limits.push('The UFO cannot be alienated.');
+        limits.push('The UFO has no Ultimate slot and cannot be alienated.');
       }
       for (const [heading, lines] of [['Abilities', abilities], ['Weaknesses and limits', limits]]) {
         detail.append(element('h4', heading));

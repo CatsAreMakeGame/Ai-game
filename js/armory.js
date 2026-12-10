@@ -1861,8 +1861,8 @@
           (effects.missile ? ' · ' + (effects.missile === 'homing' ? 'Heat-Seeking Missile' : 'Blast Missile') : '') +
           (effects.slimeMounts.length ? ' · Slime Cannon' + (effects.slimeMounts.length > 1 ? ' ×' + effects.slimeMounts.length : '') : '') +
           (effects.smoke ? ' · ' + (effects.radioactive ? 'Radioactive Smoke' : 'Smoke') + (effects.smoke > 1 ? ' ×' + effects.smoke : '') : '') +
-          (effects.laser ? ' · Lightning Beacon' : '') + (effects.magnet ? ' · Loot Magnet' : '') +
-          (effects.pickupReach ? ' · +' + effects.pickupReach + 'px pickup reach' : '') +
+          (effects.laser ? ' · Lightning Beacon' : '') +
+          (effects.lootPull ? ' · Loot pull ' + effects.lootPull.range + '× hitbox width' : '') +
           (effects.boostRelay ? ' · ' + AG.itemName(effects.boostRelay) : '');
       };
       preview.textContent = describe(current);

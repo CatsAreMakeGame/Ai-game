@@ -36,7 +36,7 @@ window.AG = (() => {
     enemySmokeNinja: ['Smoke Ninja', 195, 590, .185, 4.5, 3, 'enemySmokeNinja', '#cbb4e5', 'legendary', null],
     santa: ['Santa', 193.5, 544.5, .185, 4.5, 3, 'santa', '#e95f61', 'mythical', null],
     snowman: ['Snowman', 220, 610, .185, 5.5, 3, 'snowman', '#d9f7ff', 'godly', null],
-    ufo: ['UFO', 185, 550, .20, 4.5, 3, 'ufo', '#a9fb80', 'legendary', null],
+    ufo: ['UFO', 185, 550, .20, 4.5, 3, 'ufo', '#a9fb80', 'godly', null],
     supernova: ['Supernova', 245, 635, .165, 6, 3, 'supernova', '#b99aff', 'godly', null]
   };
   const SHIPS = Object.fromEntries(Object.entries(shipRows).map(([id, row]) => {
@@ -84,7 +84,7 @@ window.AG = (() => {
     smokeNinja: { name: 'Smoke Ninja', hp: 24, size: 24, unlock: 30, speed: .67, color: '#cbb4e5', score: 170 },
     ...BOSSES
   };
-  const releaseSchedule = {"revision":"2026-12-10-ufo-shield-laser-classic-ui-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00","ufoUpdate":"2026-12-09T11:30:00+11:00"};
+  const releaseSchedule = {"revision":"2026-12-10-ultra-salvage-1","qualityOfLife":"2026-11-29T18:50:00+11:00","alienEventRevamp":"2026-11-29T18:55:00+11:00","battlePass":"2026-11-29T17:00:00+11:00","computer":null,"refreshOpenTabs":true,"combatBalance":"2026-11-30T00:17:00+11:00","rewardsRefresh":"2026-11-30T00:20:00+11:00","pilotEconomy":"2026-11-30T00:23:00+11:00","hangarRefresh":"2026-11-30T00:26:00+11:00","alienSiege":"2026-11-30T00:30:00+11:00","ufoUpdate":"2026-12-09T11:30:00+11:00"};
   function releaseAt(key) {
     const value = releaseSchedule[key];
     return value === null ? null : Date.parse(value);
@@ -180,10 +180,11 @@ window.AG = (() => {
       description: 'Fires three parallel projectiles per shot with +2 damage per projectile (1.2× shot interval).' },
     beacon: { name: 'Lightning Beacon', slot: 'Special', rarity: 'godly', glyph: '⚡', laser: true,
       description: 'Giant piercing energy beam. Aim with the pointer. Right-click to toggle, or hold the Lightning Beacon key. Moves at 45% speed while firing. Each 0.1-second pulse uses 1% energy and deals 80% of shot damage to enemies and enemy projectiles. Charged Nexus projectiles are tougher.' },
-    salvageScanner: { name: 'Salvage Scanner', slot: 'Ability', rarity: 'epic', glyph: '⌖', pickupReach: 60,
-      description: 'Adds 60 pixels of pickup reach for ordinary loot. Additional copies do not stack.' },
-    magnet: { name: 'Loot Magnet', slot: 'Ability', rarity: 'legendary', glyph: '∪', magnet: true,
-      description: 'Reduces loot pause to 0.6s and rapidly pulls ordinary drops toward your ship.' },
+    salvageScanner: { name: 'Salvage Scanner', slot: 'Ability', rarity: 'rare', glyph: '⌖',
+      lootPull: { range: 5, delay: 1 }, tankDropChance: .02,
+      description: 'Pulls ordinary loot from within 5× your ship’s hitbox width. Sold by the Merchant and rarely dropped by Tanks.' },
+    magnet: { name: 'Loot Magnet', slot: 'Ability', rarity: 'legendary', glyph: '∪', lootPull: { range: 10, delay: .75 },
+      description: 'Pulls ordinary loot from within 10× your ship’s hitbox width after 0.75 seconds. Crafted from two Salvage Scanners and a Vector Engine.' },
     boostRelay: { name: 'Boost Cycle', slot: 'Ability', rarity: 'epic', glyph: '▣', boostRelay: { types: 3, capacity: 20, interval: 1.5 },
       description: 'Holds up to 20 each of three boost types, with 1.5 seconds between activations. Right-click its equipped slot in Ship Loadout to configure it. Switch it on manually during flight.' },
     boostCascade: { name: 'Boost Cascade', slot: 'Ability', rarity: 'legendary', glyph: '▣',
@@ -250,7 +251,7 @@ window.AG = (() => {
     nose: ['Weapon', 'Nose'], special: ['Special', 'Ultimate ability'], ability1: ['Ability', 'Ability 1'], ability2: ['Ability', 'Ability 2']
   };
   function slotAvailable(ship, slot) {
-    if (!Object.hasOwn(SLOTS, slot)) return false;
+    if (!Object.hasOwn(SLOTS, slot) || (ship.frame === 'ufo' && slot === 'special')) return false;
     if (!slot.startsWith('engine')) return true;
     return ship.engines === 3 || (ship.engines === 1 ? slot === 'engine1' : slot !== 'engine1');
   }
@@ -357,9 +358,9 @@ window.AG = (() => {
     if (id === 'alienToken' || id === 'alienChest') return alienTokenActive(now);
     return contentActive(now) || !newContent.has(id);
   }
-  const MERCHANT = { boostCascade: 3000, seeker: 2200, vector: 2200, magnet: 2000, salvageScanner: 1400 };
+  const MERCHANT = { boostCascade: 3000, seeker: 2200, vector: 2200, salvageScanner: 1400 };
   const merchantCatalog = (now = Date.now()) => ({
-    ...(contentActive(now) ? MERCHANT : { boostRelay: 1600, seeker: 2200, vector: 2200, magnet: 2000 })
+    ...(contentActive(now) ? MERCHANT : { boostRelay: 1600, seeker: 2200, vector: 2200, salvageScanner: 1400 })
   });
   const TARGET_MODES = { nearest: 'Closest to ship', bottom: 'Closest to bottom', strongest: 'Strongest', weakest: 'Weakest' };
   const SUPPLIES = {

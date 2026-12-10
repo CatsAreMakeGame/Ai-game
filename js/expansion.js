@@ -25,6 +25,7 @@
     twinCannon: { name: 'Twin Cannon', output: 'twinCannon', gems: 10, pattern: ['nova', 'rocket', 'nova', '', 'quickload', '', '', '', ''], shift: true },
     tripleCannon: { name: 'Triple Cannon', output: 'tripleCannon', gems: 22, pattern: ['nova', 'nova', 'nova', '', 'salvoAmmo', '', '', '', ''], shift: true },
     slimeCannon: { name: 'Slime Cannon', output: 'slimeCannon', gems: 2, ingredients: ['cannon', 'rocket', 'slime'] },
+    magnet: { name: 'Loot Magnet', output: 'magnet', pattern: ['', '', '', 'salvageScanner', 'vector', 'salvageScanner', '', '', ''] },
     radioactiveSmoke: { name: 'Radioactive Smoke Bomb', output: 'radioactiveSmoke', gems: 10, pattern: ['', 'nova', '', 'uranium', 'smokeBomb', 'uranium', '', '', ''] },
     ship: { name: 'Alien Ship', event: true, alien: true, gems: 25, pattern: ['alienCell', 'alienSerum', 'alienCell', 'alienCell', 'donor', 'alienCell', 'alienCell', 'alienMind', 'alienCell'] },
     mind: { name: 'Alien Mind', event: true, alien: true, gems: 4, pattern: Array(9).fill('alienCell') },
