@@ -203,6 +203,14 @@
     requestAnimationFrame(() => canvas.remove());
   }
 
+  function quantityBadge(element, tag, amount, extraClass = '') {
+    const exact = 'x' + amount.toLocaleString();
+    const badge = element(tag, amount >= 100000 ? 'x' + AG.formatCurrency(amount) : exact,
+      'inventory-count' + (extraClass ? ' ' + extraClass : ''));
+    badge.title = exact;
+    return badge;
+  }
+
   function revealBundleRewards(type, rewards, element, button) {
     const dialog = element('dialog', '', 'crate-reveal bundle-reveal');
     const title = element('h2', 'Rewards collected');
@@ -219,7 +227,7 @@
       decorateRarity(tile, ITEMS[id]);
       tile.tabIndex = 0;
       tile.setAttribute('aria-label', AG.itemName(id) + ', ' + amount.toLocaleString());
-      tile.append(graphic(id), element('span', '×' + amount.toLocaleString(), 'inventory-count'));
+      tile.append(graphic(id), quantityBadge(element, 'span', amount));
       grid.append(tile);
     }
     dialog.append(title, grid);
@@ -449,6 +457,8 @@
     const ingredients = element('div', '', 'ingredient-bank inventory-tiles');
     const cursor = element('span', '', 'craft-cursor');
     cursor.setAttribute('aria-hidden', 'true');
+    const held = element('div', '', 'craft-held');
+    held.setAttribute('role', 'status');
     ingredients.addEventListener('scroll', () => { state.ingredientScroll = ingredients.scrollTop; });
     const listeners = new AbortController();
     state.stopCraftPointer = () => listeners.abort();
@@ -456,7 +466,7 @@
 
     function drawStack(node, stack, hover = true) {
       node.replaceChildren();
-      if (stack) node.append(graphic(stack.id, hover), element('b', '×' + stack.count.toLocaleString(), 'inventory-count craft-count'));
+      if (stack) node.append(graphic(stack.id, hover), quantityBadge(element, 'b', stack.count, 'craft-count'));
     }
 
     function showCursor(stack, point) {
@@ -464,7 +474,11 @@
       if (cursor.dataset.stack !== key) {
         cursor.dataset.stack = key;
         drawStack(cursor, stack, false);
+        if (stack) held.replaceChildren(graphic(stack.id, false),
+          element('span', 'Holding ' + stack.count.toLocaleString() + ' × ' + AG.itemName(stack.id)));
+        else held.replaceChildren();
       }
+      held.hidden = !stack;
       cursor.hidden = !stack || !point;
       if (!cursor.hidden) {
         cursor.style.left = point.x + 'px';
@@ -756,7 +770,7 @@
     const arrow = element('span', '→', 'craft-arrow');
     arrow.setAttribute('aria-hidden', 'true');
     table.append(grid, arrow, result);
-    bank.append(tabs, ingredients);
+    bank.append(tabs, held, ingredients);
     layout.append(table, bank, cursor);
     body.append(layout);
     if (game.profile.bestPilotLevel >= 10 && recipes.length) {
@@ -807,7 +821,10 @@
     const actions = element('div', '', 'home-actions');
     actions.append(button('Return held stack', () => { state.heldStack = null; refresh(); }, { disabled: !state.heldStack }),
       button('Clear grid', () => { state.grid.fill(null); state.missing = []; state.craftQuantity = 1; refresh(); }));
-    body.append(actions, element('p', 'Click to pick up a stack. Shift-click to add one item to the cursor. Click a slot to place one, or hold left click and drag to spread the stack. Right-click to return items to inventory.', 'panel-note'));
+    const craftHelp = matchMedia('(pointer: coarse)').matches
+      ? 'Tap an item to pick up a stack, then tap a grid slot to place one.'
+      : 'Click to pick up a stack. Shift-click to add one item. Click a slot to place one or hold left click and drag to spread the stack. Right-click to return items.';
+    body.append(actions, element('p', craftHelp, 'panel-note'));
     drawOutput(state.grid);
     showCursor(state.heldStack, state.craftPointer);
     ingredients.scrollTop = state.ingredientScroll ?? 0;
@@ -1190,6 +1207,15 @@
       document.addEventListener('pointerdown', event => {
         if (!menu.contains(event.target)) closeInventoryContext();
       }, { signal: listeners.signal });
+      function closeAfterLayoutChange() {
+        const restoreFocus = menu.contains(document.activeElement);
+        closeInventoryContext();
+        if (restoreFocus) tile.focus({ preventScroll: true });
+      }
+      document.addEventListener('scroll', event => {
+        if (!menu.contains(event.target)) closeAfterLayoutChange();
+      }, { capture: true, signal: listeners.signal });
+      window.addEventListener('resize', closeAfterLayoutChange, { signal: listeners.signal });
       document.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;
         event.preventDefault();
@@ -1247,7 +1273,7 @@
       itemHover(tile, id, false);
       tile.setAttribute('aria-label', AG.itemName(id) + ', ' + rarity + (copy && count === 1 ? ', copy ' + copy : ', quantity ' + (count || 1)));
       tile.append(graphic(id));
-      if (!copy || count > 1) tile.append(element('b', '×' + (count || 1).toLocaleString(), 'inventory-count'));
+      if (!copy || count > 1) tile.append(quantityBadge(element, 'b', count || 1));
       if (copy && profile.ship === id && profile.shipCopy === copy) tile.classList.add('equipped-ship-copy');
       tile.draggable = true;
       tile.addEventListener('dragstart', event => {

@@ -153,6 +153,7 @@
   const body = $('panel-body');
   const note = $('panel-note');
   const indexSidecar = $('index-sidecar');
+  const wideIndex = matchMedia('(min-width: 900px)');
   const alert = $('alert');
   const banner = $('wave-message');
   let panelKind = '';
@@ -816,7 +817,8 @@
   function navigate(kind, values = {}) {
     if (kind !== panelKind) panelHistory.push({
       kind: panelKind, inventoryTab: armory.inventoryTab, shopTab: armory.shopTab,
-      part: armory.part, ship: armory.ship, copy: armory.copy, relayItem: armory.relayItem, focus: document.activeElement?.textContent
+      part: armory.part, ship: armory.ship, copy: armory.copy, relayItem: armory.relayItem,
+      scroll: body.scrollTop, focus: document.activeElement?.textContent
     });
     open(kind, false, values);
   }
@@ -846,7 +848,8 @@
         drawPanel();
         const focus = kind === 'modeRewards' ? body.querySelector('[data-mode-rewards="' + modeForRewards + '"]') :
           [...body.querySelectorAll('button')].find(control => !control.disabled && control.textContent === parent.focus);
-        (focus ?? $('close')).focus({ preventScroll: kind === 'modeRewards' });
+        body.scrollTop = parent.scroll;
+        (focus ?? $('close')).focus({ preventScroll: true });
       }
       return;
     }
@@ -1604,12 +1607,19 @@
     }
     const list = element('div', '', 'index-list');
     const selected = entries.find(([id]) => id === indexShip);
-    const closeDetails = () => { const last = indexShip; indexShip = ''; drawPanel();
-      body.querySelector('[data-ship-index-id="' + last + '"]')?.focus({ preventScroll: true }); };
+    const closeDetails = () => {
+      const last = indexShip;
+      indexShip = '';
+      drawPanel();
+      body.querySelector('[data-ship-index-id="' + last + '"]')?.focus();
+    };
     const alienList = separated ? element('div', '', 'index-list') : list;
     for (const [id, ship] of entries) {
-      const control = button('', () => { indexShip = id; drawPanel();
-        document.querySelector('.index-details button')?.focus({ preventScroll: true }); });
+      const control = button('', () => {
+        indexShip = id;
+        drawPanel();
+        document.querySelector('.index-details button')?.focus();
+      });
       control.dataset.shipIndexId = id;
       control.setAttribute('aria-pressed', String(indexShip === id));
       control.style.setProperty('--rarity', AG.RARITIES[ship.rarity]);
@@ -1685,13 +1695,21 @@
           detail.append(items);
         }
       }
-      if (separated) {
+      if (separated && wideIndex.matches) {
         indexSidecar.append(detail);
         indexSidecar.hidden = false;
       } else layout.append(detail);
     }
     body.append(layout, button('Back', dismiss));
   }
+
+  wideIndex.addEventListener('change', () => {
+    if (panelKind === 'shipIndex' && indexShip) {
+      const focusedDetail = document.activeElement?.closest('.index-details');
+      drawPanel(true);
+      if (focusedDetail) document.querySelector('.index-details button')?.focus();
+    }
+  });
 
   function drawPanel(restoreFocus = false) {
     const craftState = panelKind === 'craft' ? armory :
@@ -1702,10 +1720,10 @@
     const revision = ++panelRender;
     AG.hideItemTooltip();
     const buttonIndex = [...body.querySelectorAll('button')].indexOf(document.activeElement);
-    const priorScroll = overlay.scrollTop;
     const panelScroll = body.scrollTop;
     const partsScroll = body.querySelector('.outfit-parts')?.scrollTop;
     overlay.hidden = panel.hidden = false;
+    overlay.scrollTop = 0;
     overlay.classList.toggle('pause-overlay', panelKind === 'pause');
     $('home').hidden = true;
     note.hidden = true;
@@ -1820,7 +1838,7 @@
         button('How to play', () => { tutorialIndex = 0; navigate('tutorial'); }),
         button('Back', dismiss));
       if (canUseOwnerPanel()) actions.append(button('Owner Panel', () => navigate('owner')));
-      body.append(actions, element('p', 'Build 129 · ' + builtRevision, 'panel-note'));
+      body.append(actions, element('p', 'Build 130 · ' + builtRevision, 'panel-note'));
     } else if (panelKind === 'changelog') {
       setText(title, 'Changelog');
       for (const [date, message, url] of AG.CHANGELOG) {
@@ -2022,7 +2040,6 @@
       const candidate = body.querySelectorAll('button')[buttonIndex];
       (candidate && !candidate.disabled ? candidate : $('close')).focus({ preventScroll: true });
       const restoreScroll = () => {
-        overlay.scrollTop = priorScroll;
         body.scrollTop = panelScroll;
         const parts = body.querySelector('.outfit-parts');
         if (parts && partsScroll !== undefined) parts.scrollTop = partsScroll;
@@ -2031,10 +2048,7 @@
       if (panelKind === 'craft' || partsScroll !== undefined) requestAnimationFrame(() => {
         if (revision === panelRender) restoreScroll();
       });
-    } else {
-      overlay.scrollTop = 0;
-      body.scrollTop = 0;
-    }
+    } else body.scrollTop = 0;
   }
 
   function showSlide(index) {
