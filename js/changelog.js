@@ -1,4 +1,5 @@
 window.AG.CHANGELOG = [
+  ["2026-12-12T15:11:40.017Z","Stable Shop layout\nSpaceship Shop and Premium Shop now keep the same size and position when you switch tabs.",null],
   ["2026-12-12T15:08:46.855Z","Main menu and panel cleanup\nRestored the desktop title and Launch alignment. Index now sits beside Merchant in the last row. Menu buttons, tabs and panel headings have more consistent spacing across screen sizes.",null],
   ["2026-12-12T15:00:27Z","Shop, Recipe Book and UFO plasma\nShop now includes Premium, an hourly crate rotation, a VIP Shopper drawer and ship equipping. The admin preview has ended.\nRestored the Recipe Book and fixed snowball proportions. Supernova now costs three Energy Cores. UFO lasers follow shot counts. Hold E at 300% energy and fire the Plasma Cannon to clear the wave.",null],
   ["2026-12-12T14:15:03Z","Centered menus\nCentered panels and split long lists into pages to fit smaller screens.",null],

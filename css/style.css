@@ -1565,3 +1565,14 @@ body:not(.flight-ui) #flight-layout > .stage:has(.overlay:not([hidden]) .screen:
   #home .home-menu > button .menu-icon { width: 16px; height: 16px; }
   #panel .panel-head { margin-bottom: 7px; }
 }
+
+#overlay:has(> #panel:not([hidden]) .shop-tabs) { grid-template-rows: minmax(0, 1fr); }
+#overlay > #panel:has(.shop-tabs) {
+  width: min(100%, 820px);
+  height: min(100%, 780px);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#panel-body:has(.shop-tabs) { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
+#panel-body .shop-tabs { position: sticky; top: 0; z-index: 4; background: #142928; }
