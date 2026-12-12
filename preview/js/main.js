@@ -152,8 +152,6 @@
   const panel = $('panel');
   const body = $('panel-body');
   const note = $('panel-note');
-  const indexSidecar = $('index-sidecar');
-  const wideIndex = matchMedia('(min-width: 900px)');
   const alert = $('alert');
   const banner = $('wave-message');
   let panelKind = '';
@@ -176,13 +174,10 @@
   const eventArmory = { inventoryTab: 'items', alienEventView: true, grid: Array(9).fill(null) };
   let rewardTab = 'milestone';
   let modeForRewards = '';
-  let modeScroll = 0;
   let snowmanAnimatedFrom = null;
-  let snowmanRewardScroll = 0;
   let hitFlashUntil = 0;
   let healFlashUntil = 0;
   const adminRepeats = new Map();
-  let panelRender = 0;
   let hoveredDrop = null;
   const sideNotices = [];
   let shopSeen = false;
@@ -397,8 +392,8 @@
       return;
     }
     questPanelSignature = key;
-    const scroll = drawer.scrollTop;
     const close = button('Close', () => drawer.close());
+    close.dataset.menuPin = '';
     const reset = element('p', resetText, 'panel-note');
     reset.dataset.questReset = '';
     drawer.replaceChildren(element('h2', 'Quests'), close,
@@ -406,9 +401,8 @@
     const claimAll = button('Claim All', () => { if (game.claimAllQuests()) renderQuestPanel(); }, { primary: true, disabled: completed <= daily.claimed.filter(id => id <= completed).length });
     const actions = element('div', '', 'quest-actions');
     const viewReward = button('View reward', () => {
+      AG.menuPages.show(drawer, prize);
       prize.focus({ preventScroll: true });
-      drawer.scrollTo({ top: drawer.scrollHeight,
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     });
     const arrow = element('span', '↓');
     arrow.setAttribute('aria-hidden', 'true');
@@ -457,7 +451,7 @@
       }, { primary: true, disabled: !available }));
     drawer.append(prize);
     rotateQuestCrateIcon(drawer);
-    drawer.scrollTop = scroll;
+    AG.menuPages.fitDialog(drawer);
   }
 
   const questDrawer = $('quest-panel');
@@ -470,6 +464,7 @@
     $('quest-toggle').setAttribute('aria-expanded', 'true');
     renderQuestPanel();
     questDrawer.showModal();
+    AG.menuPages.fitDialog(questDrawer);
   });
 
   function renderHUD(now) {
@@ -744,7 +739,6 @@
   }
 
   function showHome() {
-    indexSidecar.hidden = true;
     panelHistory.length = 0;
     game.state = 'home';
     game.run = null;
@@ -781,7 +775,6 @@
   }
 
   function resumeFlight() {
-    indexSidecar.hidden = true;
     panelHistory.length = 0;
     adminReturn = null;
     if (game.profile.sound) audio.unlock();
@@ -816,7 +809,7 @@
     if (kind !== panelKind) panelHistory.push({
       kind: panelKind, inventoryTab: armory.inventoryTab, shopTab: armory.shopTab,
       part: armory.part, ship: armory.ship, copy: armory.copy, relayItem: armory.relayItem,
-      scroll: body.scrollTop, focus: document.activeElement?.textContent
+      focus: document.activeElement?.textContent
     });
     open(kind, false, values);
   }
@@ -834,7 +827,6 @@
       armory.missing = [];
       armory.heldStack = null;
       armory.craftQuantity = 1;
-      armory.ingredientScroll = 0;
     }
     if ((armoryPanels.includes(kind) || kind === 'account' || kind === 'owner' || kind === 'ownerReset' || kind === 'settings' || kind === 'changelog' || kind === 'keybinds' || kind === 'uiSettings' || kind === 'launchMode' || kind === 'modeRewards' || kind === 'tutorial' || kind === 'rewards' || kind === 'shipIndex') && panelHistory.length) {
       const parent = panelHistory.pop();
@@ -846,7 +838,7 @@
         drawPanel();
         const focus = kind === 'modeRewards' ? body.querySelector('[data-mode-rewards="' + modeForRewards + '"]') :
           [...body.querySelectorAll('button')].find(control => !control.disabled && control.textContent === parent.focus);
-        body.scrollTop = parent.scroll;
+        AG.menuPages.show(panel, focus);
         (focus ?? $('close')).focus({ preventScroll: true });
       }
       return;
@@ -891,7 +883,6 @@
 
   function closePanel() {
     stopCraftPointers();
-    indexSidecar.hidden = true;
     AG.closeInventoryContext();
     AG.hideItemTooltip();
     panelKind = '';
@@ -1096,18 +1087,13 @@
       list.append(row);
     }
     const arrows = element('div', '', 'home-actions alien-pass-nav');
-    function advance(direction) {
-      list.scrollBy({ left: direction * Math.max(190, list.clientWidth * .72),
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-    }
-    arrows.append(button('← Previous tiers', () => advance(-1)), button('Next tiers →', () => advance(1)), button('Back', dismiss));
+    arrows.append(button('Back', dismiss));
     if (AG.rewardsLive(game.now())) arrows.append(button('Claim all', () => {
       if (game.claimAllAlienQuests()) drawPanel(true);
     }, { disabled: !AG.ALIEN_QUESTS.some(quest => quest.id <= pass.completed && !pass.claimed.includes(quest.id)) }));
     if (revamp && pass.completed === total) {
       arrows.append(button('Replay · ' + AG.ALIEN_PASS_REPLAY_PRICE.toLocaleString() + ' Credits', () => {
         if (game.replayAlienPass()) {
-          eventArmory.passScroll = 0;
           drawPanel(true);
         } else if (AG.rewardsLive(game.now())) {
           sideNotice('Battle Pass', 'Some rewards could not fit in your inventory.');
@@ -1120,12 +1106,6 @@
     }
     body.append(list, arrows);
     rotateQuestCrateIcon(list, alienPassCrateIcons);
-    const remembered = eventArmory.passScroll;
-    if (remembered === undefined && current) {
-      const activeTier = list.querySelector('[aria-current="step"]');
-      if (activeTier) list.scrollLeft = activeTier.getBoundingClientRect().left - list.getBoundingClientRect().left;
-    } else list.scrollLeft = remembered ?? 0;
-    list.addEventListener('scroll', () => { eventArmory.passScroll = list.scrollLeft; }, { passive: true });
   }
 
   function snowmanTimeLeft(now) {
@@ -1206,7 +1186,6 @@
       tier.append(heading, items);
       levels.append(tier);
     }
-    levels.addEventListener('scroll', () => { snowmanRewardScroll = levels.scrollTop; }, { passive: true });
     const rewardHeader = element('div', '', 'snowman-milestone-heading');
     rewardHeader.append(element('h3', 'Milestone rewards'), AG.menuIcon(button('Claim All Rewards', () => {
       if (game.claimAllSnowmanMilestones()) drawPanel(true);
@@ -1215,7 +1194,6 @@
     reward.append(rewardHeader, levels);
     scene.append(view, reward);
     body.append(summary, scene);
-    levels.scrollTop = snowmanRewardScroll;
     function build(count) {
       if (!game.buildSnowman(count)) return;
       snowmanAnimatedFrom = built;
@@ -1317,6 +1295,7 @@
     }, { once: true });
     document.body.append(dialog);
     dialog.showModal();
+    AG.menuPages.fitDialog(dialog);
     cancel.focus();
   });
 
@@ -1377,6 +1356,7 @@
     dialog.append(heading, form);
     document.body.append(dialog);
     dialog.showModal();
+    AG.menuPages.fitDialog(dialog);
     current.focus();
   }
 
@@ -1585,7 +1565,9 @@
       const last = indexShip;
       indexShip = '';
       drawPanel();
-      body.querySelector('[data-ship-index-id="' + last + '"]')?.focus();
+      const opener = body.querySelector('[data-ship-index-id="' + last + '"]');
+      AG.menuPages.show(panel, opener);
+      opener?.focus({ preventScroll: true });
     };
     const alienList = separated ? element('div', '', 'index-list') : list;
     for (const [id, ship] of entries) {
@@ -1601,7 +1583,11 @@
       (separated && ship.alien ? alienList : list).append(control);
     }
     if (separated) {
-      catalogue.append(element('h3', 'Normal'), list, element('h3', 'Alienated'), alienList);
+      for (const [name, ships] of [['Normal', list], ['Alienated', alienList]]) {
+        const group = element('section', '', 'index-group');
+        group.append(element('h3', name), ships);
+        catalogue.append(group);
+      }
     } else catalogue.append(list);
     layout.append(catalogue);
     if (selected) {
@@ -1609,6 +1595,7 @@
       const detail = element('aside', '', 'index-details');
       detail.setAttribute('aria-label', ship.name + ' details');
       const close = button('Close details', closeDetails);
+      close.dataset.menuPin = '';
       const art = AG.shipGraphic(id, ship);
       const rarity = element('p', ship.rarity + (ship.alien ? ' · Alienated' : ''), 'index-rarity');
       rarity.style.color = AG.RARITIES[ship.rarity];
@@ -1660,44 +1647,29 @@
         limits.push('The UFO has no Ultimate slot and cannot be alienated.');
       }
       for (const [heading, lines] of [['Abilities', abilities], ['Weaknesses and limits', limits]]) {
-        detail.append(element('h4', heading));
-        if (!lines.length) detail.append(element('p', heading === 'Abilities' && ship.specialAbilityCount ?
+        const section = element('section', '', 'index-notes');
+        section.append(element('h4', heading));
+        if (!lines.length) section.append(element('p', heading === 'Abilities' && ship.specialAbilityCount ?
           'Ability details pending.' : 'None listed.', 'panel-note'));
         else {
           const items = element('ul');
           for (const line of lines) items.append(element('li', line));
-          detail.append(items);
+          section.append(items);
         }
+        detail.append(section);
       }
-      if (separated && wideIndex.matches) {
-        indexSidecar.append(detail);
-        indexSidecar.hidden = false;
-      } else layout.append(detail);
-    }
-    body.append(layout, button('Back', dismiss));
+      body.append(detail);
+    } else body.append(layout);
+    body.append(button('Back', dismiss));
   }
-
-  wideIndex.addEventListener('change', () => {
-    if (panelKind === 'shipIndex' && indexShip) {
-      const focusedDetail = document.activeElement?.closest('.index-details');
-      drawPanel(true);
-      if (focusedDetail) document.querySelector('.index-details button')?.focus();
-    }
-  });
 
   function drawPanel(restoreFocus = false) {
     const craftState = panelKind === 'craft' ? armory :
       panelKind === 'alienEvent' && alienEventTab === 'craft' ? eventArmory : undefined;
     stopCraftPointers(craftState);
-    indexSidecar.hidden = true;
-    indexSidecar.replaceChildren();
-    const revision = ++panelRender;
     AG.hideItemTooltip();
-    const buttonIndex = [...body.querySelectorAll('button')].indexOf(document.activeElement);
-    const panelScroll = body.scrollTop;
-    const partsScroll = body.querySelector('.outfit-parts')?.scrollTop;
+    const buttonIndex = [...body.querySelectorAll('button:not(.menu-page-button)')].indexOf(document.activeElement);
     overlay.hidden = panel.hidden = false;
-    overlay.scrollTop = 0;
     overlay.classList.toggle('pause-overlay', panelKind === 'pause');
     $('home').hidden = true;
     note.hidden = true;
@@ -1772,11 +1744,9 @@
         const actions = element('div', '', 'mode-card-actions');
         actions.append(button(siege ? 'Launch' : 'Launch ' + mode.name, () => {
           game.profile.mode = mode.id;
-          modeScroll = 0;
           start();
         }, { primary: true }), button('Rewards', () => {
           modeForRewards = mode.id;
-          modeScroll = modes.scrollLeft;
           navigate('modeRewards');
         }));
         actions.lastElementChild.dataset.modeRewards = mode.id;
@@ -1784,19 +1754,8 @@
         card.append(actions);
         modes.append(card);
       }
-      modes.tabIndex = 0;
-      modes.addEventListener('wheel', event => {
-        if (modes.scrollWidth <= modes.clientWidth || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
-        event.preventDefault();
-        const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? modes.clientWidth : 1;
-        modes.scrollLeft += event.deltaY * scale;
-      }, { passive: false });
-      modes.setAttribute('aria-label', 'Flight modes, scroll sideways');
-      const arrows = element('div', '', 'home-actions');
-      arrows.append(button('← Previous', () => modes.scrollBy({ left: -215, behavior: 'smooth' })),
-        button('Next →', () => modes.scrollBy({ left: 215, behavior: 'smooth' })), button('Back', dismiss));
-      body.append(modes, arrows);
-      modes.scrollLeft = modeScroll;
+      modes.setAttribute('aria-label', 'Flight modes');
+      body.append(modes, button('Back', dismiss));
     } else if (panelKind === 'modeRewards') {
       renderModeRewards(title, flightModes.find(mode => mode.id === modeForRewards));
     } else if (panelKind === 'settings') {
@@ -2008,19 +1967,10 @@
       }) : paused ? button('Quit run', () => { game.finish('quit'); open('result'); }) : button('Main menu', showHome));
       body.append(actions);
     }
-    if (restoreFocus) {
-      const candidate = body.querySelectorAll('button')[buttonIndex];
-      (candidate && !candidate.disabled ? candidate : $('close')).focus({ preventScroll: true });
-      const restoreScroll = () => {
-        body.scrollTop = panelScroll;
-        const parts = body.querySelector('.outfit-parts');
-        if (parts && partsScroll !== undefined) parts.scrollTop = partsScroll;
-      };
-      restoreScroll();
-      if (panelKind === 'craft' || partsScroll !== undefined) requestAnimationFrame(() => {
-        if (revision === panelRender) restoreScroll();
-      });
-    } else body.scrollTop = 0;
+    const candidate = restoreFocus ? body.querySelectorAll('button:not(.menu-page-button)')[buttonIndex] : null;
+    const menuKey = panelKind === 'shipIndex' && indexShip ? 'shipDetails' : panelKind;
+    AG.menuPages.fitPanel(menuKey, candidate, !restoreFocus);
+    if (restoreFocus) (candidate && !candidate.disabled ? candidate : $('close')).focus({ preventScroll: true });
   }
 
   function showSlide(index) {
@@ -2069,7 +2019,6 @@
   });
   $('christmas-event-open').addEventListener('click', () => {
     if (AG.snowSeason(game.now()) && game.canVisitBase()) {
-      snowmanRewardScroll = 0;
       open('christmasEvent');
     }
   });

@@ -235,6 +235,7 @@
     dialog.append(button('Done', () => dialog.close(), { primary: true }));
     document.body.append(dialog);
     dialog.showModal();
+    AG.menuPages.fitDialog(dialog);
     dialog.addEventListener('click', event => {
       if (event.target !== dialog) return;
       const bounds = dialog.getBoundingClientRect();
@@ -372,9 +373,11 @@
       message.textContent = AG.itemName(result.type) + ' ×' + result.amount.toLocaleString() + ' · ' + (item.rarity ?? 'common');
       summary.hidden = false;
       next.hidden = false;
+      AG.menuPages.fitDialog(dialog, next);
       next.focus({ preventScroll: true });
     }
     const next = button('Done', () => dialog.close(), { primary: true });
+    next.dataset.menuPin = '';
     next.hidden = true;
     dialog.addEventListener('cancel', event => { if (!revealed) event.preventDefault(); });
     dialog.append(title, viewport, message, next);
@@ -402,6 +405,7 @@
       }
     }, { once: true });
     dialog.showModal();
+    AG.menuPages.fitDialog(dialog);
     const end = centered(winner);
     track.style.transform = end;
     if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !track.animate) {
@@ -459,7 +463,6 @@
     cursor.setAttribute('aria-hidden', 'true');
     const held = element('div', '', 'craft-held');
     held.setAttribute('role', 'status');
-    ingredients.addEventListener('scroll', () => { state.ingredientScroll = ingredients.scrollTop; });
     const listeners = new AbortController();
     state.stopCraftPointer = () => listeners.abort();
     let gesture;
@@ -747,7 +750,7 @@
     });
     const tabs = element('div', '', 'inventory-tabs craft-tabs');
     for (const [id, label] of [['ships', 'Spaceships'], ['upgrades', 'Upgrades'], ['items', 'Items']]) {
-      const tab = button(label, () => { state.ingredientTab = id; state.ingredientScroll = 0; refresh(); });
+      const tab = button(label, () => { state.ingredientTab = id; refresh(); });
       tab.setAttribute('aria-pressed', String(category === id));
       tabs.append(tab);
     }
@@ -827,7 +830,6 @@
     body.append(actions, element('p', craftHelp, 'panel-note'));
     drawOutput(state.grid);
     showCursor(state.heldStack, state.craftPointer);
-    ingredients.scrollTop = state.ingredientScroll ?? 0;
   }
 
   function recipeResult(key, donor, element) {
@@ -1288,7 +1290,6 @@
         const name = AG.itemName(id);
         const star = button(copy ? '' : '★', () => {
           profile[favoriteKey] = starred ? profile[favoriteKey].filter(ship => ship !== key) : [...profile[favoriteKey], key];
-          if (copy && !starred && state.inventoryScroll) state.inventoryScroll.ships = 0;
           game.save();
           refresh();
           body.querySelector('[data-favorite-ship="' + key + '"]')?.focus({ preventScroll: true });
@@ -1686,7 +1687,6 @@
             const pages = element('div', '', 'home-actions ship-inventory-pages');
             function go(next) {
               state.shipPage = next;
-              if (state.inventoryScroll) state.inventoryScroll.ships = 0;
               refresh();
             }
             pages.append(button('Previous', () => go(page - 1), { disabled: page === 0 }),
@@ -1782,6 +1782,7 @@
             document.body.append(dialog);
             dialog.addEventListener('close', () => dialog.remove(), { once: true });
             dialog.showModal();
+            AG.menuPages.fitDialog(dialog);
           }, { disabled: !base });
           if (id === 'vipPassVoucher') {
             const access = AG.SHOP_ACCESS[game.vipVoucherAccess()];
@@ -1862,9 +1863,6 @@
           if (eventTiles.children.length) scroll.append(element('h3', 'Event', 'inventory-subsection'), eventTiles);
           shell.append(scroll);
           body.append(shell);
-          const positions = state.inventoryScroll ??= {};
-          scroll.scrollTop = positions[tab] ?? 0;
-          scroll.addEventListener('scroll', () => { positions[tab] = scroll.scrollTop; });
         } else {
           shell.append(element('p', 'No ' + tab + ' collected yet.', 'panel-note'));
           body.append(shell);
@@ -2001,7 +1999,9 @@
       }
       body.append(preview,
         element('p', 'Drag a part onto a matching mount, or select it and tap a mount. Select a fitted mount to remove the part.', 'panel-note'));
-      layout.append(diagram, parts);
+      const upgradeBank = element('div', '', 'outfit-bank');
+      upgradeBank.append(parts);
+      layout.append(diagram, upgradeBank);
       body.append(layout);
       body.append(presets);
       const equipped = profile.ship === ship && (!AG.siegeLive(game.now()) || profile.shipCopy === copy);

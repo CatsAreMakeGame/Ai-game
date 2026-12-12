@@ -6,7 +6,8 @@
   <meta name="description" content="A browser-based alien shooter with 50 escalating waves, Mothership bosses, pilot upgrades and unlockable ships.">
   <title>Alien Shooter</title>
   <link rel="stylesheet" href="css/style.css?v=flight-polish-2">
-  <script defer src="js/data.js?v=update-preview-1"></script>
+  <link rel="stylesheet" href="css/menu-fit.css?v=viewport-1">
+  <script defer src="js/data.js?v=viewport-1"></script>
   <script defer src="js/game.js?v=flight-polish-2"></script>
   <script defer src="js/expansion.js?v=winter-layout-1"></script>
   <script defer src="js/ufo.js?v=flight-polish-2"></script>
@@ -14,12 +15,13 @@
   <script defer src="js/christmas.js?v=winter-layout-1"></script>
   <script defer src="js/flight-view.js?v=flight-polish-2"></script>
   <script defer src="js/admin.js?v=update-preview-1"></script>
-  <script defer src="js/armory.js?v=flight-polish-2"></script>
+  <script defer src="js/armory.js?v=viewport-1"></script>
   <script defer src="js/changelog.js?v=volume-fire-rate-1"></script>
   <script defer src="js/save-storage.js?v=volume-fire-rate-1"></script>
   <script defer src="js/cloud-config.js?v=volume-fire-rate-1"></script>
   <script defer src="js/cloud-auth.js?v=nexus-core-unlock-1"></script>
-  <script defer src="js/main.js?v=update-preview-1"></script>
+  <script defer src="js/menu-pages.js?v=viewport-1"></script>
+  <script defer src="js/main.js?v=viewport-1"></script>
 </head>
 <body class="is-game-loading">
   <section id="game-loading" class="game-loading" aria-labelledby="game-loading-title">
@@ -97,11 +99,6 @@
             </aside>
           </div>
           <div class="home-events">
-          <aside id="fixes-update-banner" class="ufo-update-banner" hidden>
-            <img src="icons/game-icons/vector-icons/upgrades/magnet.png" alt="">
-            <div><strong>Fixes &amp; New Features</strong><time id="fixes-update-clock"></time></div>
-            <span class="ufo-banner-stars" aria-hidden="true">✦</span>
-          </aside>
           <aside id="ufo-update-banner" class="ufo-update-banner" hidden>
             <img src="icons/game-icons/spaceships/normal/event/ufo.svg" alt="">
             <div><strong>UFO Update</strong><time id="ufo-update-clock"></time></div>
@@ -177,41 +174,7 @@
       </div>
       <button id="pause">Pause</button>
     </section>
-    <aside id="index-sidecar" class="index-sidecar" hidden></aside>
   </main>
 <div id="loot-strip" class="loot-strip" aria-live="polite"></div>
-<script>
-(() => {
-  const banner = document.getElementById('fixes-update-banner');
-  const clock = document.getElementById('fixes-update-clock');
-  async function showUpdate() {
-    try {
-      const response = await fetch('release.json', { cache: 'no-store' });
-      if (!response.ok) return;
-      const release = await response.json();
-      const startsAt = Date.parse(release.fixesUpdate);
-      if (!Number.isFinite(startsAt)) return;
-      clock.dateTime = new Date(startsAt).toISOString();
-      const live = release.revision.endsWith('fixes-new-features-1');
-      function tick() {
-        const left = startsAt - Date.now();
-        banner.hidden = live && left <= -86400000;
-        if (banner.hidden) {
-          clearInterval(timer);
-          return;
-        }
-        banner.classList.toggle('is-live', live && left <= 0);
-        const seconds = Math.max(0, Math.ceil(left / 1000));
-        const count = Math.floor(seconds / 60) + 'm ' + seconds % 60 + 's';
-        const text = left > 0 ? 'Starts in ' + count : live ? 'Now live' : 'Deploying…';
-        if (clock.textContent !== text) clock.textContent = text;
-      }
-      const timer = setInterval(tick, 1000);
-      tick();
-    } catch {}
-  }
-  showUpdate();
-})();
-</script>
 </body>
 </html>

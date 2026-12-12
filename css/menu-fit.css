@@ -1,0 +1,194 @@
+/* The flight deck owns the viewport. Menus fit within it above the flight controls. */
+body:has(#overlay:not([hidden]) > .screen:not([hidden])) { overflow: hidden; }
+.console { max-inline-size: calc(100% - 12px); }
+.console > .top { min-inline-size: 0; }
+.console-actions { min-inline-size: 0; }
+#flight-layout > .stage:has(#overlay:not([hidden]) > .screen:not([hidden])) > #overlay {
+  position: absolute; inset: 0; z-index: 9;
+  display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  align-items: center; align-items: safe center; overflow: hidden;
+  padding: clamp(6px, 1.6vmin, 16px);
+}
+#overlay > #panel {
+  display: flex; flex-direction: column;
+  min-inline-size: 0; max-block-size: 100%; margin: 0 auto;
+  padding: clamp(8px, 2vmin, 18px);
+}
+.panel-head { flex: none; gap: 8px; margin-bottom: 7px; }
+.panel-head h2 { min-inline-size: 0; overflow-wrap: anywhere; }
+.panel-head .close, #panel-note { flex: none; }
+.panel-head .close { min-width: 36px; min-height: 36px; }
+#panel-note { margin-bottom: 7px; }
+#panel-body, .menu-dialog-content {
+  display: flow-root; min-inline-size: 0; min-block-size: 0;
+  overflow: hidden; padding: 4px; overflow-wrap: anywhere;
+}
+#panel-body :is(button, input, select), .menu-dialog-content :is(button, input, select) { max-inline-size: 100%; }
+#panel-body.menu-page-fallback, .menu-dialog-content.menu-page-fallback { overflow: auto; }
+[data-menu-page-hidden] { display: none !important; }
+.menu-pagination {
+  display: flex; flex: none; align-items: center; justify-content: center; gap: 8px;
+  padding: 4px; margin-top: 4px; color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums;
+}
+.menu-pagination button { padding: 4px 8px; min-height: 34px; font-size: .78rem; }
+.menu-pagination span { text-align: center; }
+.menu-local-navigation { margin-top: 2px; }
+.menu-local-navigation button { min-height: 30px; }
+
+/* These lists are paged in place, so their full height is measured by the menu. */
+:is(#panel-body, .menu-dialog-content) :is(
+  .inventory-scroll, .ingredient-bank, .outfit-parts, .index-list, .index-catalogue,
+  .snowman-milestones, .alien-pass-list, .mode-carousel
+) {
+  max-block-size: none; min-inline-size: 0; overflow: visible;
+  scroll-snap-type: none; scrollbar-gutter: auto;
+}
+:is(.alien-pass-list, .mode-carousel) {
+  display: grid; grid-auto-flow: row; grid-auto-columns: auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+}
+.inventory-scroll .inventory-tiles { margin-block: 2px; }
+#panel-body .inventory-tiles, .menu-dialog-content .inventory-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(52px, 100%), 1fr)); align-items: start;
+}
+#panel-body .ingredient-bank { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.inventory-tiles .inventory-tile { max-inline-size: 82px; }
+.inventory-tiles .ship-inventory-entry { max-inline-size: 82px; }
+.inventory-tabs { margin-block-end: 8px; padding-block-end: 5px; gap: 5px; }
+.inventory-tabs button { min-block-size: 36px; padding: 5px 8px; }
+.craft-table { grid-template-columns: minmax(0, min(176px, 54%)) auto minmax(0, 125px); }
+.ship-diagram { grid-template-rows: auto clamp(42px, 9vh, 92px) auto auto auto; }
+.ship-diagram .diagram-art { max-height: 100%; }
+.index-details .ship-graphic { float: right; margin-inline-start: 8px; }
+.index-stats { margin-block: 5px; }
+.mode-card { min-inline-size: 0; }
+.snowman-view { height: clamp(86px, 22dvh, 220px); }
+.snowman-reward-list { grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); }
+.snowman-milestone { min-inline-size: 0; }
+.reel-rewards { min-inline-size: 0; }
+.menu-paged-dialog[open] {
+  display: flex; flex-direction: column; max-block-size: min(740px, calc(100dvh - 20px));
+  overflow: hidden; padding: clamp(8px, 2.3vmin, 16px);
+}
+.quest-panel .menu-dialog-content > h2 { margin: 0 0 6px; }
+.quest-panel .quest-actions { margin-block-start: 5px; }
+.quest-panel .quest-row { padding-block: 5px; }
+
+/* Keep the corner controls anchored and center the launch and icon menu below. */
+#overlay > .home:not([hidden]) {
+  block-size: 100%; min-block-size: 0; inline-size: 100%; padding: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "events tools"
+    ". ."
+    "title title"
+    "launch launch"
+    "links links"
+    ". ."
+    "record record";
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: clamp(3px, 1vmin, 10px);
+}
+#overlay .home #title, #overlay .home #record { text-align: center; }
+#overlay .home .launch-options { justify-content: center; }
+#overlay .home .home-link-row { inline-size: min(100%, 680px); justify-self: center; gap: 8px; }
+#overlay .home :is(.home-menu, .alien-event-callout, #alien-event-open, #christmas-event-open) { min-inline-size: 0; }
+#overlay .home .home-tools { justify-self: end; }
+#overlay .home .home-wallet { justify-self: end; }
+
+@media (max-width: 620px) {
+  .console > .top { flex-wrap: wrap; gap: 4px; min-height: 0; }
+  .inventory-tabs button { font-size: .78rem; }
+  #panel-body .inventory-tiles { grid-template-columns: repeat(auto-fill, minmax(min(43px, 100%), 1fr)); }
+  #panel-body .ingredient-bank { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .recipe-list { grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); }
+  .snowman-scene { grid-template-columns: minmax(0, 1fr); }
+  #overlay .home .home-link-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-height: 540px) {
+  #overlay > #panel { padding-block: 6px; }
+  .panel-head { margin-bottom: 4px; }
+  .panel-head h2 { font-size: clamp(1.1rem, 2.75vw, 1.75rem); }
+  .panel-head .close { min-height: 32px; }
+  .inventory-tabs button, .menu-pagination button { min-height: 30px; }
+  .menu-pagination { margin-top: 1px; padding-block: 2px; }
+  .index-layout { gap: 4px; margin-block-end: 4px; }
+  .index-catalogue h3 { margin: 2px 4px; }
+  .index-list button { min-height: 30px; padding: 3px; }
+  .index-list .ship-graphic { width: 27px; height: 27px; }
+  .mode-card { padding: 7px; gap: 3px; }
+  .mode-card-actions button { min-height: 32px; padding: 4px 6px; }
+  .admin-category { padding: 6px; }
+  .admin-group h3, .admin-group h4 { margin-block: 4px; }
+  .admin-group :is(input, select) { min-height: 33px; padding: 4px 7px; }
+  .boost-assign button { min-height: 35px; padding-block: 2px; }
+  .boost-assign .item-icon, .boost-assign .ship-graphic { width: 22px; height: 22px; }
+  .boost-assign img { width: 17px; height: 17px; }
+  #overlay .home #title { font-size: clamp(1.65rem, 6.1vmin, 3.4rem); }
+  #overlay .home #title br { display: none; }
+  #overlay .home .home-actions.home-menu > button, #overlay .home .launch-options button {
+    min-height: 32px; padding-block: 4px;
+  }
+  #overlay .home :is(#alien-event-open, #christmas-event-open) { min-height: 42px; padding-block: 4px; }
+  #overlay .home .home-wallet { padding-block: 3px; gap: 1px; }
+  .craft-grid { gap: 3px; }
+  .craft-table { grid-template-columns: minmax(0, min(128px, 54%)) auto minmax(0, 125px); }
+  .mount { min-height: 32px; padding: 2px; }
+  .mount small { font-size: .57rem; }
+  .ship-diagram { gap: 3px; padding: 4px; }
+  .outfit-parts button { min-height: 32px; padding: 3px 5px; }
+  .snowman-view { height: clamp(66px, 20dvh, 102px); }
+  .recipe-card { padding: 6px; }
+  .recipe-card h3, .recipe-card p { margin-block-end: 4px; }
+  .recipe-grid { width: min(100%, 104px); }
+  .recipe-legend { margin-block-start: 4px; gap: 2px; font-size: .73rem; }
+  .recipe-result { margin-block: 4px; padding: 4px; }
+  :is(.overdrive-feature, .shop-crate, .flagship) { min-height: 0; }
+  :is(.overdrive-info, .shop-crate-info, .flagship-details) { padding: 7px; gap: 4px; }
+  :is(.overdrive-art, .shop-crate-art, .flagship-visual) { min-height: 52px; }
+  :is(.shop-access-card, .update-gifts) { margin-block: 4px; padding: 6px; }
+  .gift-items { gap: 2px; }
+  .snowman-milestone .snowman-reward-list { gap: 2px; font-size: .68rem; }
+  .snowman-milestone { padding-block: 2px; }
+}
+
+@media (max-height: 470px) and (min-width: 535px) {
+  #overlay .home .home-link-row:has(.alien-event-callout:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 29%);
+  }
+  #overlay .home .home-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #overlay .home .home-menu > button { white-space: normal; }
+  .craft-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .outfit-layout { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; }
+  .loadout-presets > div { padding: 3px 5px; gap: 4px; }
+  .account-card { padding: 6px; }
+  .account-form { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .account-form :is(input, button) { min-height: 30px; }
+  .account-form input { min-width: 0; padding: 4px 6px; font-size: .8rem; }
+  .account-form .account-checkbox, .account-form button { grid-column: 1 / -1; }
+  .recipe-card:has(.recipe-grid) {
+    display: grid; grid-template-columns: minmax(76px, 20%) minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 3px 6px; align-content: start; align-items: start;
+  }
+  .recipe-card:has(.recipe-grid) > :is(h3, p) { grid-column: 1 / -1; }
+  .recipe-card .recipe-grid { width: min(100%, 88px); }
+  .recipe-card .recipe-result { align-items: start; margin: 0; font-size: .77rem; }
+  .recipe-result :is(.item-icon, .ship-graphic) { width: 26px; height: 26px; flex: none; }
+  .recipe-result .item-icon img { width: 18px; height: 18px; }
+  .recipe-list { grid-template-columns: minmax(0, 1fr); }
+  :is(.overdrive-feature, .shop-crate, .flagship) { grid-template-columns: minmax(60px, 20%) minmax(0, 1fr); }
+  :is(.overdrive-art, .flagship-visual) { grid-column: 1; }
+  :is(.overdrive-info, .flagship-details) { grid-column: 2; }
+  .overdrive-feature:has(> .overdrive-art[data-menu-page-hidden]) .overdrive-info,
+  .flagship:has(> .flagship-visual[data-menu-page-hidden]) .flagship-details { grid-column: 1 / -1; }
+  .premium-trails .card { padding: 5px; gap: 4px 6px; }
+  .premium-trails .card button { min-height: 32px; padding: 3px 6px; }
+  .gift-steps { grid-template-columns: minmax(0, 1fr); margin-block-start: 5px; }
+  .gift-step { padding: 5px; gap: 4px; }
+  .gift-items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gift-items .item-icon { width: 18px; height: 18px; flex-basis: 18px; }
+  .gift-items img { width: 13px; height: 13px; }
+  .index-stats { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; }
+  .snowman-scene { grid-template-columns: minmax(0, .6fr) minmax(120px, 1fr); }
+}
