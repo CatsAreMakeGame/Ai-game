@@ -7,7 +7,8 @@
 
   function createUfoState() {
     return { laserEnabled: false, peakTier: false, hullMultiplier: 1, shield: 0, shieldStored: null, shieldRearm: 0, shieldSinceFill: 0, targetMode: false,
-      fireIn: 0, beamVisible: false };
+      fireIn: 0, beamVisible: false, beamCount: 1, laserCooldown: 0, tractorCooldown: 0, plasmaCooldown: 0,
+      shieldCooldown: 0, waveBeam: null, blasts: [] };
   }
 
   function tierForEnergy(energy, peakTier = false) {
@@ -40,8 +41,10 @@
     toggleUfoMode() {
       if (!this.canUseUfo() || this.run.ufo.shield > 0) return false;
       const { ufo, energy } = this.run;
+      if (ufo.waveBeam || ufo.laserCooldown > epsilon) return false;
       if (!ufo.laserEnabled && energy + epsilon < 100) return false;
       ufo.laserEnabled = !ufo.laserEnabled;
+      ufo.laserCooldown = 1;
       ufo.beamVisible = false;
       return true;
     },
@@ -60,6 +63,7 @@
     toggleUfoShield() {
       if (!this.canUseUfo()) return false;
       const { ufo, player, ship } = this.run;
+      if (ufo.waveBeam || ufo.shieldCooldown > epsilon) return false;
       if (ufo.shield > 0) {
         this.lowerUfoShield();
         return true;
@@ -73,6 +77,7 @@
       }
       if (!(ufo.shieldStored > 0)) return false;
       ufo.shield = ufo.shieldStored;
+      ufo.shieldCooldown = 1;
       player.regenDelay = 0;
       ufo.targetMode = false;
       ufo.beamVisible = false;
@@ -82,7 +87,7 @@
     toggleUfoTractor() {
       if (!this.canUseUfo()) return false;
       const { ufo, ship, energy } = this.run;
-      if (ufo.shield > 0) return false;
+      if (ufo.shield > 0 || ufo.waveBeam || ufo.tractorCooldown > epsilon) return false;
       if (!ufo.targetMode && (this.state !== 'playing' || energy + epsilon < ship.ufo.tractor.cost)) return false;
       ufo.targetMode = !ufo.targetMode;
       return true;
@@ -102,6 +107,7 @@
       }
       if (!target) return false;
       run.ufo.targetMode = false;
+      run.ufo.tractorCooldown = 1;
       run.energy = Math.max(0, run.energy - spec.cost);
       this.syncUfoHull();
       target.ufoStun = spec.seconds;
@@ -131,20 +137,76 @@
       const run = this.run;
       const { ufo, ship, player } = run;
       const spec = ship.ufo.plasma;
+      if (ufo.waveBeam || ufo.plasmaCooldown > epsilon || ufo.shield > 0) return false;
+      if (this.keys.has('e')) {
+        if (this.state !== 'playing' || run.energy !== spec.beamCost) return false;
+        ufo.waveBeam = { wave: run.wave, left: spec.duration };
+        ufo.targetMode = ufo.beamVisible = ufo.laserEnabled = false;
+        ufo.plasmaCooldown = 1;
+        run.energy = 0;
+        this.syncUfoHull();
+        run.hostile.length = 0;
+        this.notify('fire');
+        return true;
+      }
       const freeCast = adminRepeat && this.testing;
-      if (ufo.shield > 0 || (!freeCast && run.energy + epsilon < spec.cost)) return false;
+      if (!freeCast && run.energy + epsilon < spec.cost) return false;
+      ufo.plasmaCooldown = 1;
       const multiplier = this.ufoStatMultiplier();
       if (!freeCast) run.energy = Math.max(0, run.energy - spec.cost);
       this.syncUfoHull();
-      run.shots.push({ x: player.x, y: player.y - 18, vx: 0, vy: -950, size: 25,
+      run.shots.push({ x: player.x, y: player.y - 18, vx: 0, vy: -950, size: 39, radius: spec.radius,
         ufoShot: 'pulse', damage: spec.damage * multiplier * 2 ** this.boostCount('doubleDamage') * this.snowflakeMultiplier() });
       this.notify('fire');
       return true;
     },
 
+    detonatePlasma(shot) {
+      const { enemies, asteroids, ufo } = this.run;
+      const { x, y, radius, damage } = shot;
+      const inside = object => Math.hypot(object.x - x, object.y - y) <= radius + object.size;
+      ufo.blasts.push({ x, y, radius, life: .48 });
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        if (!enemies[i].allied && inside(enemies[i])) this.hitEnemy(i, damage, 'plasma');
+      }
+      for (const rock of asteroids) if (rock.hp > 0 && inside(rock)) this.hitAsteroid(rock, damage);
+    },
+
+    resolveWaveBeam() {
+      const run = this.run;
+      const { ufo, player } = run;
+      const wave = ufo.waveBeam.wave;
+      ufo.waveBeam = null;
+      if (wave !== run.wave || this.state !== 'playing') return;
+      ufo.blasts.push({ x: player.x, y: player.y * .5, radius: Math.hypot(WIDTH, HEIGHT), life: .72, wave: true });
+      // Use the regular spawning and kill paths for bosses, quest credit and loot rolls.
+      for (const prior of run.carryWaves) this.spawnPendingTogether(prior);
+      run.carryWaves.length = 0;
+      this.spawnPendingTogether();
+      run.hostile.length = 0;
+      const firstDrop = run.drops.length;
+      for (let i = run.enemies.length - 1; i >= 0; i--) {
+        const enemy = run.enemies[i];
+        if (enemy.allied || enemy.bornWave > wave) continue;
+        enemy.x = clamp(enemy.x, 90, WIDTH - 90);
+        if (enemy.y < 75) enemy.y = 90 + (i * 73 % 170);
+        enemy.y = Math.min(enemy.y, HEIGHT - 100);
+        this.removeEnemy(i, true);
+      }
+      if (wave === this.waveLimit) {
+        for (let i = firstDrop; i < run.drops.length; i++) run.drops[i].waveBeamLoot = true;
+      }
+    },
+
     updateUfo(dt) {
       const run = this.run;
       if (!run.ufo) return;
+      const { ufo } = run;
+      for (const key of ['laserCooldown', 'shieldCooldown', 'tractorCooldown', 'plasmaCooldown']) {
+        ufo[key] = Math.max(0, ufo[key] - dt);
+      }
+      if (ufo.blasts.length) ufo.blasts = ufo.blasts.filter(blast => (blast.life -= dt) > 0);
+      if (ufo.waveBeam && (ufo.waveBeam.left -= dt) <= epsilon) this.resolveWaveBeam();
       run.ufo.shieldRearm = Math.max(0, (run.ufo.shieldRearm ?? 0) - dt);
       run.ufo.shieldSinceFill = Math.min(30, (run.ufo.shieldSinceFill ?? 0) + dt);
       run.ufo.beamVisible = false;
@@ -152,28 +214,36 @@
       this.syncUfoHull();
     },
 
-    hitUfoBeam(halfWidth, damage) {
+    ufoBeamX(index) {
+      const { player, ufo } = this.run;
+      const span = (ufo.beamCount - 1) * 16;
+      // Shift the entire bank at screen edges so every beam stays distinct and playable.
+      return clamp(player.x - span / 2, 8, WIDTH - 8 - span) + index * 16;
+    },
+
+    hitUfoBeam(x, halfWidth, damage) {
       const run = this.run;
       const { player } = run;
       for (let index = run.enemies.length - 1; index >= 0; index--) {
         const enemy = run.enemies[index];
         if (enemy.allied || enemy.y >= player.y || enemy.y < -enemy.size ||
-            Math.abs(enemy.x - player.x) > halfWidth + enemy.size) continue;
+            Math.abs(enemy.x - x) > halfWidth + enemy.size) continue;
         this.hitEnemy(index, damage, 'ufoBeam', enemy.x);
       }
       for (const rock of run.asteroids) {
-        if (rock.y < player.y && Math.abs(rock.x - player.x) <= halfWidth + rock.size) this.hitAsteroid(rock, damage);
+        if (rock.y < player.y && Math.abs(rock.x - x) <= halfWidth + rock.size) this.hitAsteroid(rock, damage);
       }
     },
 
     fireUfoPrimary(dt) {
       const run = this.run;
       const { ufo, ship, player } = run;
-      if (ufo.shield > 0) return;
+      if (ufo.shield > 0 || ufo.waveBeam) return;
       const laser = ufo.laserEnabled && run.energy + epsilon >= 100;
       const spec = laser ? ship.ufo.beam : ship.ufo.shooter;
       const multiplier = this.ufoStatMultiplier();
       ufo.beamVisible = laser;
+      if (laser) ufo.beamCount = this.primaryProjectileCount(this.upgradeEffects().barrels);
       ufo.fireIn -= dt;
       if (ufo.fireIn > epsilon) return;
       const interval = spec.interval * this.fireIntervalMultiplier() / ((laser ? 1 : multiplier) * this.snowflakeMultiplier());
@@ -188,7 +258,10 @@
         }
         this.notify('fire');
       } else {
-        this.hitUfoBeam(14, this.shotDamage() * .5);
+        const damage = this.shotDamage() * .5;
+        for (let index = 0; index < ufo.beamCount; index++) {
+          this.hitUfoBeam(this.ufoBeamX(index), 14, damage);
+        }
       }
     }
   });

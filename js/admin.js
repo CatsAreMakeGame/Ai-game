@@ -2,50 +2,20 @@
   'use strict';
 
   const AG = window.AG;
-  const UNLOCK_CODE = 'ADMIN99';
+  // This check only controls local testing. Account permissions are handled separately.
+  async function matchesTestingCode(value) {
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', encoder.encode(value), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({
+      name: 'PBKDF2', hash: 'SHA-256', iterations: 600000,
+      salt: encoder.encode('b13b54469397753a88e80446962cb12e')
+    }, key, 256);
+    return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('') ===
+      'b301696097ac0ad2668e7c1f343ceb5d0d4fff1cc5864abc57a737f576d5ff4e';
+  }
   let adminTab = 'main';
 
   function renderAdmin({ body, game, button, element, dismiss, resumeFlight, enterTesting, exitTesting, refresh, shop, inventory, clearPlayerData }) {
-    function updatePreviewForm() {
-      if (AG.updatePreview) return;
-      const form = element('form', '', 'admin-group');
-      const label = element('label', 'Update access code');
-      const input = element('input');
-      input.type = 'password';
-      input.autocomplete = 'off';
-      input.spellcheck = false;
-      input.required = true;
-      label.append(input);
-      const launch = button('Open update preview', () => {});
-      launch.type = 'submit';
-      const actions = element('div', '', 'admin-actions');
-      const status = element('p', '', 'admin-status');
-      status.setAttribute('role', 'status');
-      actions.append(launch);
-      form.append(element('h3', 'New update preview'), label, actions, status);
-      form.addEventListener('submit', event => {
-        event.preventDefault();
-        if (input.value.trim() !== UNLOCK_CODE) {
-          status.textContent = 'Incorrect update access code.';
-          input.select();
-          return;
-        }
-        if (game.state !== 'home' || (game.liveSession && game.liveSession.state !== 'home')) {
-          status.textContent = 'Return to the main menu before opening the preview.';
-          return;
-        }
-        try {
-          sessionStorage.setItem('alien-shooter.update-preview', 'ui-polish-1');
-        } catch {
-          status.textContent = 'Allow session storage in this browser to open the preview.';
-          return;
-        }
-        input.value = '';
-        location.assign(new URL('preview/', document.baseURI));
-      });
-      body.append(form);
-    }
-
     if (!game.testing) {
       const form = element('form', '', 'admin-group');
       const label = element('label', 'Access code');
@@ -62,9 +32,23 @@
       const actions = element('div', '', 'admin-actions');
       actions.append(submit);
       form.append(label, actions, status);
-      form.addEventListener('submit', event => {
+      form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (input.value.trim() !== UNLOCK_CODE) {
+        if (submit.disabled) return;
+        submit.disabled = true;
+        const value = input.value.trim();
+        input.value = '';
+        let correct;
+        try {
+          correct = await matchesTestingCode(value);
+        } catch {
+          status.textContent = 'Open the game over HTTPS to use local testing.';
+          return;
+        } finally {
+          submit.disabled = false;
+        }
+        if (!form.isConnected) return;
+        if (!correct) {
           status.textContent = 'Incorrect access code.';
           input.focus();
           return;
@@ -73,7 +57,6 @@
         enterTesting();
       });
       body.append(form);
-      updatePreviewForm();
       if (clearPlayerData) body.append(button('Clear player data', clearPlayerData));
       return;
     }
@@ -163,7 +146,6 @@
       tabs.append(tab);
     }
     body.append(intro, tabs);
-    updatePreviewForm();
 
     if (adminTab === 'events') {
       const alien = category('Alien Event');

@@ -77,7 +77,7 @@
     if (!SHIPS[id]) return item.description ?? '';
     if (item.ufo && AG.ufoUpdateActive(AG.game?.now())) {
       return item.hull + ' hull · ' + Math.round(item.speed) + ' speed · 300% energy · 4.5 damage at 4 shots/s before energy bonuses. ' +
-        'E toggles laser at 100% energy. Right-click locks energy and weapons behind a shield. 1 aims Tractor Beam and 2 fires Plasma Cannon.';
+        'E toggles laser at 100% energy. Right-click locks energy and weapons behind a shield. 1 aims Tractor Beam and 2 fires a 100% energy splash pulse. Hold E and press 2 at 300% to clear the wave.';
     }
     const barrage = AG.contentActive() && !item.alien && item.barrage;
     return item.description + ' · ' + AG.energyCapacity(item) + '% energy' +
@@ -227,7 +227,6 @@
     dialog.append(button('Done', () => dialog.close(), { primary: true }));
     document.body.append(dialog);
     dialog.showModal();
-    AG.menuPages.fitDialog(dialog);
     dialog.addEventListener('click', event => {
       if (event.target !== dialog) return;
       const bounds = dialog.getBoundingClientRect();
@@ -365,11 +364,9 @@
       message.textContent = AG.itemName(result.type) + ' ×' + result.amount.toLocaleString() + ' · ' + (item.rarity ?? 'common');
       summary.hidden = false;
       next.hidden = false;
-      AG.menuPages.fitDialog(dialog, next);
       next.focus({ preventScroll: true });
     }
     const next = button('Done', () => dialog.close(), { primary: true });
-    next.dataset.menuPin = '';
     next.hidden = true;
     dialog.addEventListener('cancel', event => { if (!revealed) event.preventDefault(); });
     dialog.append(title, viewport, message, next);
@@ -397,7 +394,6 @@
       }
     }, { once: true });
     dialog.showModal();
-    AG.menuPages.fitDialog(dialog);
     const end = centered(winner);
     track.style.transform = end;
     if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !track.animate) {
@@ -424,6 +420,8 @@
     const catalog = [...new Set([...donors, ...parts, ...products])].filter(id => ITEMS[id] &&
       (!SHIPS[id] || SHIPS[id].alien || AG.canAlienateShip(SHIPS[id])));
     if (state.craftScope !== scope) {
+      state.recipeQuery = '';
+      state.craftableOnly = false;
       state.craftScope = scope;
       state.craftQuantity = 1;
       state.grid.fill(null);
@@ -453,6 +451,7 @@
     const ingredients = element('div', '', 'ingredient-bank inventory-tiles');
     const cursor = element('span', '', 'craft-cursor');
     cursor.setAttribute('aria-hidden', 'true');
+    ingredients.addEventListener('scroll', () => { state.ingredientScroll = ingredients.scrollTop; });
     const listeners = new AbortController();
     state.stopCraftPointer = () => listeners.abort();
     let gesture;
@@ -736,7 +735,7 @@
     });
     const tabs = element('div', '', 'inventory-tabs craft-tabs');
     for (const [id, label] of [['ships', 'Spaceships'], ['upgrades', 'Upgrades'], ['items', 'Items']]) {
-      const tab = button(label, () => { state.ingredientTab = id; refresh(); });
+      const tab = button(label, () => { state.ingredientTab = id; state.ingredientScroll = 0; refresh(); });
       tab.setAttribute('aria-pressed', String(category === id));
       tabs.append(tab);
     }
@@ -758,61 +757,114 @@
     result.append(output, outputNote, quantityControls, craftButton);
     const arrow = element('span', '→', 'craft-arrow');
     arrow.setAttribute('aria-hidden', 'true');
-    table.append(grid, arrow, result);
+    const workspace = element('div', '', 'craft-workspace');
+    const clear = button('Clear grid', () => {
+      state.grid.fill(null);
+      state.result = '';
+      state.missing = [];
+      state.craftQuantity = 1;
+      state.heldStack = null;
+      refresh();
+    });
+    clear.className = 'quiet clear-craft';
+    workspace.append(grid, clear);
+    table.append(workspace, arrow, result);
     bank.append(tabs, ingredients);
     layout.append(table, bank, cursor);
     body.append(layout);
     if (game.profile.bestPilotLevel >= 10 && recipes.length) {
-      const controls = element('div', '', 'recipe-autofill');
-      const picker = element('select');
-      picker.setAttribute('aria-label', 'Recipe to autofill');
-      for (const [id, recipe] of recipes) {
-        const option = element('option', recipe.name);
-        option.value = id;
-        picker.append(option);
-      }
-      picker.value = recipes.some(([id]) => id === state.autofillRecipe) ? state.autofillRecipe : recipes[0][0];
-      const ships = element('select');
-      ships.setAttribute('aria-label', 'Spaceship for recipe');
-      function shipChoices() {
-        const mode = picker.value;
-        ships.hidden = !['ship', 'control'].includes(mode);
-        ships.replaceChildren();
-        for (const id of game.profile.unlocked.filter(id => mode === 'ship' ? AG.canAlienateShip(SHIPS[id]) : SHIPS[id].alien && !SHIPS[id].mindControl)) {
+      const book = element('section', '', 'quick-recipes');
+      const tools = element('div', '', 'recipe-tools');
+      const search = element('input');
+      search.type = 'search';
+      search.placeholder = 'Find a recipe';
+      search.setAttribute('aria-label', 'Find a recipe');
+      search.value = state.recipeQuery ?? '';
+      const filter = button('Craftable only', () => {
+        state.craftableOnly = !state.craftableOnly;
+        drawChoices();
+      });
+      tools.append(element('strong', 'Fill recipe'), search, filter);
+      const choices = element('div', '', 'recipe-choices');
+      const donors = {};
+      for (const mode of ['ship', 'control']) {
+        if (!recipes.some(([id]) => id === mode)) continue;
+        const select = element('select');
+        const label = element('label', mode === 'ship' ? 'Donor ship ' : 'Alien ship ');
+        const ids = game.profile.unlocked.filter(id => mode === 'ship'
+          ? AG.canAlienateShip(SHIPS[id]) : SHIPS[id].alien && !SHIPS[id].mindControl);
+        for (const id of ids) {
           const option = element('option', AG.itemName(id));
           option.value = id;
-          ships.append(option);
+          select.append(option);
         }
-        ships.value = Array.from(ships.options).some(option => option.value === state.autofillShip) ?
-          state.autofillShip : Array.from(ships.options).some(option => option.value === game.profile.ship) ?
-            game.profile.ship : ships.options[0]?.value ?? '';
-      }
-      picker.addEventListener('change', () => { state.autofillRecipe = picker.value; shipChoices(); });
-      ships.addEventListener('change', () => { state.autofillShip = ships.value; });
-      shipChoices();
-      controls.append(picker, ships, button('Fill recipe', () => {
-        const recipe = AG.RECIPES[picker.value];
-        const allocated = {};
-        state.grid.fill(null);
-        state.heldStack = null;
-        state.missing = [];
-        (recipe.pattern ?? recipe.ingredients).forEach((part, index) => {
-          if (!part) return;
-          const id = ['donor', 'alienShip'].includes(part) ? ships.value || part : part;
-          allocated[id] = (allocated[id] ?? 0) + 1;
-          if (allocated[id] <= stock(id)) state.grid[index] = makeCraftStack(id, 1);
-          else state.missing[index] = id;
+        if (!ids.length) {
+          select.disabled = true;
+          select.append(element('option', 'None available'));
+        }
+        const selected = state.recipeDonors?.[mode] ?? game.profile.ship;
+        if (ids.includes(selected)) select.value = selected;
+        donors[mode] = select;
+        select.addEventListener('change', () => {
+          (state.recipeDonors ??= {})[mode] = select.value;
+          drawChoices();
         });
-        refresh();
-      }));
-      body.append(controls);
+        label.append(select);
+        tools.append(label);
+      }
+      function drawChoices() {
+        choices.replaceChildren();
+        filter.setAttribute('aria-pressed', String(Boolean(state.craftableOnly)));
+        const query = search.value.trim().toLowerCase();
+        for (const [key, recipe] of recipes) {
+          if (!recipe.name.toLowerCase().includes(query)) continue;
+          const donor = donors[key];
+          const ship = donor && !donor.disabled ? donor.value : '';
+          const pattern = recipe.pattern ?? recipe.ingredients;
+          const ids = Array.from({ length: 9 }, (_, i) => {
+            const part = pattern[i] || '';
+            return ['donor', 'alienShip'].includes(part) ? ship || part : part;
+          });
+          const limit = donor?.disabled ? 0 : game.craftPlan(ids, scope).limit;
+          if (!limit && state.craftableOnly) continue;
+          const choice = button('', event => {
+            const count = event.shiftKey && limit ? Math.min(64, limit) : 1;
+            const allocated = {};
+            state.heldStack = null;
+            state.missing = [];
+            state.grid = ids.map((id, i) => {
+              if (!id) return null;
+              allocated[id] = (allocated[id] ?? 0) + count;
+              if (ITEMS[id] && allocated[id] <= stock(id)) return makeCraftStack(id, count);
+              state.missing[i] = id;
+              return null;
+            });
+            state.craftPattern = ids.join('|');
+            state.craftQuantity = count;
+            state.result = limit ? '' : state.missing.some(Boolean) ? 'Missing ingredients are marked in red.' : 'Requires ' + recipeCostLabel(key) + '.';
+            refresh();
+          });
+          choice.className = 'recipe-choice';
+          choice.dataset.recipe = key;
+          const icon = recipe.output ?? ({ mind: 'alienMind', serum: 'alienSerum' })[key] ?? (ship || game.profile.ship);
+          const copy = element('span', recipe.name);
+          copy.append(element('small', limit ? 'Can make ' + limit.toLocaleString() : 'View requirements'));
+          choice.classList.toggle('recipe-short', !limit);
+          choice.append(graphic(icon, false), copy);
+          choices.append(choice);
+        }
+        if (!choices.childElementCount) choices.append(element('small', 'No matching recipes.'));
+      }
+      search.addEventListener('input', () => { state.recipeQuery = search.value; drawChoices(); });
+      drawChoices();
+      book.append(tools, choices);
+      if (AG.showHints(game.profile)) book.append(element('small', 'Select a recipe to fill the grid. Shift-click to fill up to 64.'));
+      layout.insertBefore(book, bank);
     }
-    const actions = element('div', '', 'home-actions');
-    actions.append(button('Return held stack', () => { state.heldStack = null; refresh(); }, { disabled: !state.heldStack }),
-      button('Clear grid', () => { state.grid.fill(null); state.missing = []; state.craftQuantity = 1; refresh(); }));
-    body.append(actions, element('p', 'Click to pick up a stack. Shift-click to add one item to the cursor. Click a slot to place one, or hold left click and drag to spread the stack. Right-click to return items to inventory.', 'panel-note'));
+    if (AG.showHints(game.profile)) body.append(element('p', 'Click to pick up a stack. Shift-click to add one item to the cursor. Click a slot to place one, or hold left click and drag to spread the stack. Right-click to return items to inventory.', 'panel-note'));
     drawOutput(state.grid);
     showCursor(state.heldStack, state.craftPointer);
+    ingredients.scrollTop = state.ingredientScroll ?? 0;
   }
 
   function recipeResult(key, donor, element) {
@@ -953,8 +1005,22 @@
     const shelf = element('div', '', 'shop-crates');
     const flash = state.crateFlash;
     state.crateFlash = '';
-    for (const id of ['enemyCrate', 'shipCrate', 'upgradeCrate']) {
-      if (!AG.itemAvailable(id, game.now())) continue;
+    const featured = AG.featuredCrate(game.now());
+    const clock = element('small', '', 'rotation-clock');
+    const updateClock = () => {
+      const now = game.now();
+      const remaining = Math.ceil((3600000 - now % 3600000) / 1000);
+      const next = AG.featuredCrate(now + 3600000);
+      clock.textContent = 'Next · ' + CRATES[next].name + ' in ' + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0');
+    };
+    updateClock();
+    const timer = setInterval(() => {
+      if (!shelf.isConnected) clearInterval(timer);
+      else if (featured !== AG.featuredCrate(game.now())) { clearInterval(timer); refresh(); }
+      else updateClock();
+    }, 1000);
+    if (AG.itemAvailable(featured, game.now())) {
+      const id = featured;
       const crate = CRATES[id];
       const limit = game.cratePurchaseLimit(id);
       const card = element('article', '', 'shop-crate');
@@ -1004,7 +1070,7 @@
           (price === 0 ? ' free with Alien Token' : ' for ' + price + ' Star Gems'));
         quick.append(choice);
       }
-      info.append(title, pricing);
+      info.append(title, pricing, clock);
       info.append(quick);
       if (id === 'enemyCrate' && AG.enemyCrateDealActive(game.now())) {
         info.append(element('p', '25% off Buy 1, Buy 4 and Buy 10', 'sale-note'));
@@ -1130,7 +1196,7 @@
     if (vip) {
       const perks = element('ul', '', 'shop-access-perks');
       perks.append(element('li', Math.round(AG.VIP_GEM_DISCOUNT * 100) + '% off Star Gem prices in the Premium Shop'),
-        element('li', 'Free gift daily'));
+        element('li', 'Instant daily Small Gift'));
       section.append(element('strong', 'Perks'), perks);
     } else section.append(element('p', 'Unlock the Premium Shop and its daily gifts.'));
     const owned = game.profile[key];
@@ -1264,6 +1330,7 @@
         const name = AG.itemName(id);
         const star = button(copy ? '' : '★', () => {
           profile[favoriteKey] = starred ? profile[favoriteKey].filter(ship => ship !== key) : [...profile[favoriteKey], key];
+          if (copy && !starred && state.inventoryScroll) state.inventoryScroll.ships = 0;
           game.save();
           refresh();
           body.querySelector('[data-favorite-ship="' + key + '"]')?.focus({ preventScroll: true });
@@ -1388,7 +1455,7 @@
         const action = button(unloading ? 'Unload' : 'Load', () => {
           if (game.adjustBoostReserve(id, unloading ? -1 : 1, relay)) refresh();
         }, { disabled: !unloading && (stored >= capacity || (!stored && types >= maxTypes)) });
-        action.title = unloading ? 'Right-click to unload all' : 'Right-click to load as many as fit';
+        if (AG.showHints(profile)) action.title = unloading ? 'Right-click to unload all' : 'Right-click to load as many as fit';
         action.addEventListener('contextmenu', event => {
           event.preventDefault();
           if (game.adjustBoostReserve(id, unloading ? -capacity : capacity, relay)) refresh();
@@ -1419,7 +1486,35 @@
         footer();
         return;
       }
-      if (AG.economyLive(game.now())) body.append(shopAccessCard(game, 'vipShopAccess', element, button, refresh));
+      if (AG.economyLive(game.now())) {
+        const drawer = element('aside', '', 'vip-drawer');
+        const toggle = button('', event => {
+          setOpen(event.pointerType === 'mouse' || !drawer.classList.contains('expanded'));
+        });
+        toggle.className = 'vip-toggle';
+        toggle.setAttribute('aria-label', 'VIP Shopper');
+        toggle.setAttribute('aria-controls', 'vip-offer');
+        const crown = element('img');
+        crown.alt = '';
+        crown.src = 'icons/game-icons/vector-icons/ui/vip-crown.png';
+        toggle.append(crown);
+        const offer = shopAccessCard(game, 'vipShopAccess', element, button, refresh);
+        offer.id = 'vip-offer';
+        function setOpen(value) {
+          drawer.classList.toggle('expanded', value);
+          toggle.setAttribute('aria-expanded', String(value));
+          offer.inert = !value;
+        }
+        setOpen(false);
+        drawer.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') setOpen(true); });
+        drawer.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !offer.contains(document.activeElement)) setOpen(false); });
+        drawer.addEventListener('focusout', e => { if (!drawer.contains(e.relatedTarget)) setOpen(false); });
+        drawer.addEventListener('keydown', e => {
+          if (e.key === 'Escape') { e.stopPropagation(); toggle.focus(); setOpen(false); }
+        });
+        drawer.append(toggle, offer);
+        (body.querySelector('.shop-tabs') ?? body).append(drawer);
+      }
       if (AG.alienTokenActive(game.now()) && profile.alienTokenUntil > game.now()) {
         const tokenStatus = element('p', '', 'panel-note');
         const resetAt = AG.nextDailyReset(game.now());
@@ -1436,155 +1531,109 @@
           else updateTokenStatus();
         }, 1000);
       }
-      const options = element('div', '', 'inventory-tabs');
-      for (const [id, name] of [['flagship', 'Deals'], ['crates', 'Crates']]) {
-        const tab = menuIcon(button(name, () => { state.shopTab = id; refresh(); }), id);
-        tab.setAttribute('aria-pressed', String(state.shopTab === id));
-        options.append(tab);
+      body.append(renderCrateShop(game, state, element, button, refresh));
+      if (AG.SUPERNOVA_SHOP_LISTED) {
+        const shipGroup = element('section', '', 'supernova-shop');
+        const ship = SHIPS.supernova;
+        const ability = ship.ability;
+        const featured = element('article', '', qol ? 'flagship shop-lift' : 'flagship');
+        const visual = element('div', '', 'flagship-visual');
+        visual.append(graphic('supernova'));
+        const details = element('div', '', 'flagship-details');
+        const stats = element('dl', '', 'flagship-stats');
+        for (const [label, value] of [['Hull', ship.hull], ['Speed', ship.speed], ['Shot damage', ship.damage],
+          ['Fire rate', AG.formatFireRate(ship.delay)], ['Shot interval', ship.delay + 's'], ['Engine mounts', ship.engines]]) {
+          const stat = element('div');
+          stat.append(element('dt', label), element('dd', String(value)));
+          stats.append(stat);
+        }
+        let price = game.flagshipPrice('supernova');
+        const savings = element('progress');
+        savings.max = Number.isSafeInteger(price) && price > 0 ? price : 100;
+        savings.hidden = price === 0;
+        savings.value = Math.min(profile.gems, savings.max);
+        savings.setAttribute('aria-label', 'Star Gems saved toward next Supernova');
+        const buy = button((Number.isSafeInteger(price) ? gemLabel(price) : 'Maximum price'), async () => {
+          const quotedPrice = price;
+          if (!await confirmPremiumPurchase(ship.name, quotedPrice)) return;
+          if (game.unlockFlagship('supernova', quotedPrice)) state.result = 'Supernova acquired. Equip it in Inventory.';
+          refresh();
+        }, { primary: true, disabled: !game.canUnlockFlagship('supernova') });
+        const wait = element('p');
+        const status = () => {
+          price = game.flagshipPrice('supernova');
+          const seconds = Math.ceil(game.flagshipWait() / 1000);
+          wait.textContent = seconds ? 'Next purchase in ' + premiumTime(seconds * 1000) : 'Available to purchase';
+          buy.disabled = !game.canUnlockFlagship('supernova');
+          buy.textContent = seconds ? 'Out of stock' : (Number.isSafeInteger(game.flagshipPrice('supernova')) ? gemLabel(game.flagshipPrice('supernova')) : 'Maximum price');
+          return seconds;
+        };
+        if (status()) {
+          const timer = setInterval(() => {
+            if (!wait.isConnected || !status()) clearInterval(timer);
+          }, 1000);
+        }
+        details.append(element('span', 'Godly', 'flagship-rarity'), element('h3', ship.name), stats,
+          element('h4', ability.name), element('p', 'Absorbs up to ' + AG.aegisCapacity(ship) + ' damage. Recharges ' + ability.interval + ' seconds after the shield breaks. Requires an empty Ultimate slot.'),
+          element('p', 'Owned ×' + game.shipCount('supernova') + ' · ' + AG.formatCurrency(profile.gems) + ' Star Gems saved'),
+          savings, wait, buy);
+        featured.append(visual, details);
+        shipGroup.append(featured);
+        body.append(shipGroup);
       }
-      body.append(options, element('p', AG.formatCurrency(game.credits) + ' Credits · ' + AG.formatCurrency(profile.gems) + ' Star Gems', 'panel-note'));
-      if (state.shopTab === 'flagship') {
-        if (AG.SUPERNOVA_SHOP_LISTED) {
-          const shipGroup = element('section', '', 'supernova-shop');
-          const ship = SHIPS.supernova;
-          const ability = ship.ability;
-          const featured = element('article', '', qol ? 'flagship shop-lift' : 'flagship');
-          const visual = element('div', '', 'flagship-visual');
-          visual.append(graphic('supernova'));
-          const details = element('div', '', 'flagship-details');
-          const stats = element('dl', '', 'flagship-stats');
-          for (const [label, value] of [['Hull', ship.hull], ['Speed', ship.speed], ['Shot damage', ship.damage],
-            ['Fire rate', AG.formatFireRate(ship.delay)], ['Shot interval', ship.delay + 's'], ['Engine mounts', ship.engines]]) {
-            const stat = element('div');
-            stat.append(element('dt', label), element('dd', String(value)));
-            stats.append(stat);
-          }
-          let price = game.flagshipPrice('supernova');
-          const savings = element('progress');
-          savings.max = Number.isSafeInteger(price) && price > 0 ? price : 100;
-          savings.hidden = price === 0;
-          savings.value = Math.min(profile.gems, savings.max);
-          savings.setAttribute('aria-label', 'Star Gems saved toward next Supernova');
-          const buy = button((Number.isSafeInteger(price) ? gemLabel(price) : 'Maximum price'), async () => {
-            const quotedPrice = price;
-            if (!await confirmPremiumPurchase(ship.name, quotedPrice)) return;
-            if (game.unlockFlagship('supernova', quotedPrice)) state.result = 'Supernova acquired. Equip it in Inventory.';
-            refresh();
-          }, { primary: true, disabled: !game.canUnlockFlagship('supernova') });
-          const wait = element('p');
-          const status = () => {
-            price = game.flagshipPrice('supernova');
-            const seconds = Math.ceil(game.flagshipWait() / 1000);
-            wait.textContent = seconds ? 'Next purchase in ' + premiumTime(seconds * 1000) : 'Available to purchase';
-            buy.disabled = !game.canUnlockFlagship('supernova');
-            buy.textContent = seconds ? 'Out of stock' : (Number.isSafeInteger(game.flagshipPrice('supernova')) ? gemLabel(game.flagshipPrice('supernova')) : 'Maximum price');
-            return seconds;
-          };
-          if (status()) {
-            const timer = setInterval(() => {
-              if (!wait.isConnected || !status()) clearInterval(timer);
-            }, 1000);
-          }
-          details.append(element('span', 'Godly', 'flagship-rarity'), element('h3', ship.name), stats,
-            element('h4', ability.name), element('p', 'Absorbs up to ' + AG.aegisCapacity(ship) + ' damage. Recharges ' + ability.interval + ' seconds after the shield breaks. Requires an empty Ultimate slot.'),
-            element('p', 'Owned ×' + game.shipCount('supernova') + ' · ' + AG.formatCurrency(profile.gems) + ' Star Gems saved'),
-            savings, wait, buy);
-          featured.append(visual, details);
-          shipGroup.append(featured);
-          body.append(shipGroup);
+      if (AG.contentActive()) {
+        const id = 'boostOverdrive';
+        const item = UPGRADES[id];
+        const feature = element('article', '', 'overdrive-feature');
+        const art = element('div', '', 'overdrive-art');
+        art.append(graphic(id));
+        const info = element('div', '', 'overdrive-info');
+        const benefits = element('ul', '', 'overdrive-benefits');
+        const { types, capacity } = item.boostRelay;
+        for (const benefit of [
+          'Loads up to ' + types + ' different boost types',
+          'Stores up to ' + capacity + ' boosts of each type',
+          'Activates eligible boosts with no delay'
+        ]) benefits.append(element('li', benefit));
+        const rarity = element('span', 'Mythical · Ability upgrade', 'overdrive-rarity');
+        const wait = element('p', '', 'panel-note');
+        let price = game.premiumUpgradePrice(id);
+        const buy = button(gemLabel(price), async () => {
+          const quotedPrice = price;
+          if (!await confirmPremiumPurchase(item.name, quotedPrice)) return;
+          if (game.buyPremiumUpgrade(id, quotedPrice)) state.result = item.name + ' purchased.';
+          refresh();
+        }, { primary: true, disabled: !game.canBuyPremiumUpgrade(id) });
+        function refreshCooldown() {
+          price = game.premiumUpgradePrice(id);
+          const seconds = Math.ceil(game.premiumUpgradeWait() / 1000);
+          wait.textContent = seconds ? 'Next purchase in ' + premiumTime(seconds * 1000) : 'Available to purchase';
+          buy.disabled = !game.canBuyPremiumUpgrade(id);
+          buy.textContent = seconds ? 'Out of stock' : gemLabel(price);
+          return seconds;
         }
-        if (AG.contentActive()) {
-          const id = 'boostOverdrive';
-          const item = UPGRADES[id];
-          const feature = element('article', '', 'overdrive-feature');
-          const art = element('div', '', 'overdrive-art');
-          art.append(graphic(id));
-          const info = element('div', '', 'overdrive-info');
-          const benefits = element('ul', '', 'overdrive-benefits');
-          const { types, capacity } = item.boostRelay;
-          for (const benefit of [
-            'Loads up to ' + types + ' different boost types',
-            'Stores up to ' + capacity + ' boosts of each type',
-            'Activates eligible boosts with no delay'
-          ]) benefits.append(element('li', benefit));
-          const rarity = element('span', 'Mythical · Ability upgrade', 'overdrive-rarity');
-          const wait = element('p', '', 'panel-note');
-          let price = game.premiumUpgradePrice(id);
-          const buy = button(gemLabel(price), async () => {
-            const quotedPrice = price;
-            if (!await confirmPremiumPurchase(item.name, quotedPrice)) return;
-            if (game.buyPremiumUpgrade(id, quotedPrice)) state.result = item.name + ' purchased.';
-            refresh();
-          }, { primary: true, disabled: !game.canBuyPremiumUpgrade(id) });
-          function refreshCooldown() {
-            price = game.premiumUpgradePrice(id);
-            const seconds = Math.ceil(game.premiumUpgradeWait() / 1000);
-            wait.textContent = seconds ? 'Next purchase in ' + premiumTime(seconds * 1000) : 'Available to purchase';
-            buy.disabled = !game.canBuyPremiumUpgrade(id);
-            buy.textContent = seconds ? 'Out of stock' : gemLabel(price);
-            return seconds;
-          }
-          if (refreshCooldown()) {
-            const timer = setInterval(() => {
-              if (!wait.isConnected || !refreshCooldown()) clearInterval(timer);
-            }, 1000);
-          }
-          info.append(rarity, element('h3', item.name), benefits, wait, buy);
-          feature.append(art, info);
-          body.append(feature);
+        if (refreshCooldown()) {
+          const timer = setInterval(() => {
+            if (!wait.isConnected || !refreshCooldown()) clearInterval(timer);
+          }, 1000);
         }
-        if (AG.trailsActive(game.now())) {
-          const trailShop = element('section', '', 'premium-trails');
-          const trailTitle = element('h3', 'Cosmetic Trails');
-          trailTitle.id = 'premium-trails-title';
-          trailShop.setAttribute('aria-labelledby', trailTitle.id);
-          for (const id of ['bubbleTrail', 'rainbowTrail']) {
-            card(id, AG.TRAILS[id].description, trailPurchase(id, () => game.premiumTrailPrice(id),
-              () => game.canBuyPremiumTrail(id), async price => await confirmPremiumPurchase(AG.itemName(id), price) && game.buyPremiumTrail(id, price), gemLabel), game.itemCount(id));
-          }
-          trailShop.append(trailTitle, cards);
-          body.append(trailShop);
-        }
-        if (AG.contentActive(game.now())) body.append(renderUpdateGifts(game, state, element, button, refresh));
-      } else if (AG.contentActive(game.now())) {
-        body.append(renderCrateShop(game, state, element, button, refresh));
-      } else {
-        for (const id of Object.keys(CRATES)) {
-          const crate = AG.liveCrate(id, game.now());
-          if (!crate.price || !AG.itemAvailable(id, game.now())) continue;
-          const limit = game.cratePurchaseLimit(id);
-          const controls = element('div', '', 'crate-batch-controls');
-          const quantity = element('input');
-          quantity.type = 'number';
-          quantity.min = '1';
-          quantity.max = String(limit);
-          quantity.step = '1';
-          quantity.value = '1';
-          quantity.disabled = limit < 1;
-          quantity.setAttribute('aria-label', crate.name + ' purchase quantity');
-          const buy = button('Buy', async () => {
-            const count = quantity.valueAsNumber;
-            const price = game.cratePurchasePrice(id, count);
-            if (!await confirmPremiumPurchase(count + ' × ' + crate.name, price) || !game.buyCrates(id, count, price)) return;
-            state.result = count.toLocaleString() + ' crates saved in Inventory.';
-            refresh();
-          }, { disabled: limit < 1 });
-          function updateTotal() {
-            const count = quantity.valueAsNumber;
-            const valid = Number.isSafeInteger(count) && count >= 1 && count <= limit;
-            buy.disabled = !valid;
-            if (limit < 1) buy.textContent = 'Need ' + crate.price + ' Star Gems';
-            else if (valid) buy.textContent = 'Buy · ' + AG.formatCurrency(count * crate.price) + ' Star Gems';
-            else buy.textContent = 'Choose 1–' + limit.toLocaleString();
-          }
-          quantity.addEventListener('input', updateTotal);
-          updateTotal();
-          controls.append(quantity, buy);
-          card(id, crate.price + ' Star Gems each', controls);
-        }
-        body.append(element('p', 'Duplicate ships and upgrades add to the copies you own.', 'panel-note'));
+        info.append(rarity, element('h3', item.name), benefits, wait, buy);
+        feature.append(art, info);
+        body.append(feature);
       }
-      if (state.shopTab === 'crates' && !AG.contentActive()) body.append(cards);
+      if (AG.trailsActive(game.now())) {
+        const trailShop = element('section', '', 'premium-trails');
+        const trailTitle = element('h3', 'Cosmetic Trails');
+        trailTitle.id = 'premium-trails-title';
+        trailShop.setAttribute('aria-labelledby', trailTitle.id);
+        for (const id of ['bubbleTrail', 'rainbowTrail']) {
+          card(id, AG.TRAILS[id].description, trailPurchase(id, () => game.premiumTrailPrice(id),
+            () => game.canBuyPremiumTrail(id), async price => await confirmPremiumPurchase(AG.itemName(id), price) && game.buyPremiumTrail(id, price), gemLabel), game.itemCount(id));
+        }
+        trailShop.append(trailTitle, cards);
+        body.append(trailShop);
+      }
+      if (AG.contentActive(game.now())) body.append(renderUpdateGifts(game, state, element, button, refresh));
       footer();
     } else if (kind === 'hangar') {
         const prices = Object.keys(AG.BASE_SHIPS).map(id => [id, AG.creditShipPrice(id)])
@@ -1592,12 +1641,17 @@
           .sort(([a, priceA], [b, priceB]) => rarityRank(a) - rarityRank(b) || priceA - priceB);
         for (const [id, price] of prices) {
           const ship = SHIPS[id];
-          if (!price && game.shipCount(id)) continue;
           const owned = profile.unlocked.includes(id);
-          card(id, ship.description, button(owned ? 'Owned' : price ? AG.formatCurrency(price) + ' Credits' : 'Reclaim Scout', () => {
-            game.unlockShip(id);
+          const equipped = profile.ship === id;
+          const action = owned ? button(equipped ? 'Equipped' : 'Equip', () => {
+            if (game.equip(id, 1)) game.notify('ship-equipped', id);
             refresh();
-          }, { disabled: !game.canUnlockShip(id) }));
+          }, { disabled: equipped || !base }) :
+            button(price ? AG.formatCurrency(price) + ' Credits' : 'Reclaim Scout', () => {
+              game.unlockShip(id);
+              refresh();
+            }, { disabled: !game.canUnlockShip(id) });
+          card(id, ship.description, action);
         }
         body.append(cards);
         footer();
@@ -1661,6 +1715,7 @@
             const pages = element('div', '', 'home-actions ship-inventory-pages');
             function go(next) {
               state.shipPage = next;
+              if (state.inventoryScroll) state.inventoryScroll.ships = 0;
               refresh();
             }
             pages.append(button('Previous', () => go(page - 1), { disabled: page === 0 }),
@@ -1735,7 +1790,8 @@
           });
           assigned.append(slot);
         });
-        body.append(assigned, element('p', 'Drag, select, or right-click a boost or item to place it in a slot. Right-click a slot to clear it.', 'panel-note'));
+        body.append(assigned);
+        if (AG.showHints(profile)) body.append(element('p', 'Drag, select, or right-click a boost or item to place it in a slot. Right-click a slot to clear it.', 'panel-note'));
         if (tab === 'boosts') for (const id of sortItems(BOOSTS, boost => boost.repair ?? boost.duration)) {
           if (!profile.boosts[id]) continue;
           card(id, BOOSTS[id].description, placement(id), profile.boosts[id]);
@@ -1756,7 +1812,6 @@
             document.body.append(dialog);
             dialog.addEventListener('close', () => dialog.remove(), { once: true });
             dialog.showModal();
-            AG.menuPages.fitDialog(dialog);
           }, { disabled: !base });
           if (id === 'vipPassVoucher') {
             const access = AG.SHOP_ACCESS[game.vipVoucherAccess()];
@@ -1837,6 +1892,9 @@
           if (eventTiles.children.length) scroll.append(element('h3', 'Event', 'inventory-subsection'), eventTiles);
           shell.append(scroll);
           body.append(shell);
+          const positions = state.inventoryScroll ??= {};
+          scroll.scrollTop = positions[tab] ?? 0;
+          scroll.addEventListener('scroll', () => { positions[tab] = scroll.scrollTop; });
         } else {
           shell.append(element('p', 'No ' + tab + ' collected yet.', 'panel-note'));
           body.append(shell);
@@ -1845,9 +1903,11 @@
       
       footer();
     } else if (kind === 'craft') {
-      renderCraft({ game, state, element, button, body, refresh });
       const bookIcon = state.alienEventView && AG.alienRevampActive(game.now()) ? 'alienRecipes' : 'recipes';
-      body.append(menuIcon(button('Recipes', () => open('recipes')), bookIcon));
+      const book = menuIcon(button('Recipe Book', () => open('recipes')), bookIcon);
+      book.classList.add('open-recipe-book');
+      body.append(book);
+      renderCraft({ game, state, element, button, body, refresh });
       footer();
     } else if (kind === 'recipes') {
       renderRecipes(body, element, button, game, state, refresh);
@@ -1971,11 +2031,9 @@
         }, { disabled: !profile.presets[i] }));
         presets.append(row);
       }
-      body.append(preview,
-        element('p', 'Drag a part onto a matching mount, or select it and tap a mount. Select a fitted mount to remove the part.', 'panel-note'));
-      const upgradeBank = element('div', '', 'outfit-bank');
-      upgradeBank.append(parts);
-      layout.append(diagram, upgradeBank);
+      body.append(preview);
+      if (AG.showHints(profile)) body.append(element('p', 'Drag a part onto a matching mount, or select it and tap a mount. Select a fitted mount to remove the part.', 'panel-note'));
+      layout.append(diagram, parts);
       body.append(layout);
       body.append(presets);
       const equipped = profile.ship === ship && (!AG.siegeLive(game.now()) || profile.shipCopy === copy);

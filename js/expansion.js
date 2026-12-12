@@ -11,7 +11,7 @@
     alienCore: { name: 'Alien Energy Core', rarity: 'mythical', icon: 'icons/game-icons/items/alien_energy_core.svg', glyph: '◆', description: 'A 50% reward on every Alien Siege Defense victory. Quest 15 consumes one each time you complete the Alien Battle Pass.' },
     alienPermit: { name: 'Alien Crafter', rarity: 'exclusive', icon: 'icons/game-icons/items/xeno_crafter_permit.svg', glyph: '◆', description: 'Use once to permanently unlock Alien Recipes in the Crafter.' },
     vipPassVoucher: { name: 'VIP Pass Voucher', rarity: 'exclusive', icon: 'icons/game-icons/items/vip_pass_voucher.svg', glyph: '◆', description: 'Redeem to unlock Premium Shop access, or VIP Shopper if you already have Premium Shop access.' + (AG.VIP_VOUCHER_CLAIM_ENABLED ? ' Earn one from your Pilot Profile at level ' + AG.VIP_VOUCHER_LEVEL + '.' : '') },
-    snowball: { name: 'Snowball', rarity: 'common', icon: 'icons/game-icons/items/snowball.svg', glyph: '❄', description: 'Crafted from nine Snowflakes. Spend it to build the giant Christmas snowman.' },
+    snowball: { name: 'Snowball', rarity: 'common', icon: 'icons/game-icons/vector-icons/source-pack/Holiday/Snowball/Snowball%2064.png', glyph: '❄', description: 'Crafted from nine Snowflakes. Spend it to build the giant Christmas snowman.' },
     snowflake: { name: 'Snowflake', rarity: 'common', glyph: '❄', description: 'Craft a Snow Crystal with four Snowflakes and a Snowball, or use a Snowflake in flight for a 10% combat stat boost for 8 seconds. Energy is unaffected.' },
     slime: { name: 'Slime', rarity: 'common', glyph: '●', description: 'Dropped by green Grunts. Used to craft a Slime Cannon.' },
     uranium: { name: 'Uranium Ore', rarity: 'epic', glyph: '◆', description: 'Found in green asteroids. Used to craft a Radioactive Smoke Bomb.' },
@@ -407,7 +407,8 @@
       }
       this.run.energy = clamp(this.run.energy, 0, this.run.energyCap);
       if (this.run.ufo) {
-        this.run.ufo.targetMode = false;
+        // Restore saves from before Plasma Cannon cooldowns were tracked.
+        this.run.ufo = { ...AG.createUfoState(), ...this.run.ufo, targetMode: false, blasts: [], waveBeam: null };
         this.run.ufo.laserEnabled = this.run.ufo.laserEnabled === true;
         this.syncUfoHull();
       }

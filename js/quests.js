@@ -310,14 +310,14 @@
     },
 
     canClaimQuestSupernova() {
-      return this.now() >= AG.SNOW_START && this.questDay().completed === 30 && this.itemCount('energyCore') > 0 &&
+      return this.now() >= AG.SNOW_START && this.questDay().completed === 30 && this.itemCount('energyCore') >= 3 &&
         !this.run?.practice && this.now() - this.profile.questSupernovaTime >= 86400000 &&
         Number.isSafeInteger(this.itemCount('supernova') + 1);
     },
 
     claimQuestSupernova() {
       if (!this.canClaimQuestSupernova()) return false;
-      this.profile.materials.energyCore--;
+      this.profile.materials.energyCore -= 3;
       this.profile.questSupernovaTime = this.now();
       return this.grantItem('supernova');
     },

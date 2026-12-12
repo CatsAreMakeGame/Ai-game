@@ -24,7 +24,9 @@
   const spriteCache = new Map();
   const assetName = id => id.replace(/[A-Z]/g, letter => '_' + letter.toLowerCase());
 
+  const enemyPath = type => shipDirectory + 'enemies/' + assetName(type) + '.svg';
   function shipPath(id, ship = AG.SHIPS[id]) {
+    if (ship.enemyFrame && !ship.alien) return enemyPath(ship.frame[5].toLowerCase() + ship.frame.slice(6));
     const base = ship.alien ? shipByFrame[ship.frame] : id;
     const original = AG.BASE_SHIPS[base];
     const category = ['snowman', 'computer', 'quantum', 'supercomputer'].includes(base) ? 'unreleased' :
@@ -71,7 +73,7 @@
       for (const id of Object.keys(AG.BASE_SHIPS)) loadSprite(shipPath(id));
       for (const type of Object.keys(ENEMIES)) {
         if (type === 'alienKing') continue;
-        this.images['enemies/' + type] = loadSprite(shipDirectory + 'enemies/' + assetName(type) + '.svg');
+        this.images['enemies/' + type] = loadSprite(enemyPath(type));
       }
       for (const [id, item] of Object.entries(AG.ITEMS)) {
         if (item.icon || item.file && (id === 'credit' || id === 'gem')) {
@@ -482,6 +484,90 @@
       }
     }
 
+    drawUfoBeam(x, player, multiple) {
+      const ctx = this.ctx;
+      const top = Math.max(0, player.y - 12);
+      ctx.save();
+      const radius = multiple ? 13 : 33;
+      const glow = ctx.createLinearGradient(x - radius, 0, x + radius, 0);
+      glow.addColorStop(0, '#74ff6500');
+      glow.addColorStop(.34, '#45fc4c39');
+      glow.addColorStop(.5, '#b3ffa4dc');
+      glow.addColorStop(.66, '#45fc4c39');
+      glow.addColorStop(1, '#74ff6500');
+      ctx.fillStyle = glow;
+      ctx.fillRect(x - radius, 0, radius * 2, top);
+      ctx.strokeStyle = '#e4ffcb';
+      ctx.shadowColor = '#70ff58';
+      ctx.shadowBlur = multiple ? 5 : 13;
+      ctx.lineWidth = 4 + Math.sin(this.time * 21);
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, 0);
+      ctx.stroke();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#8dff86a0';
+      for (const direction of [-1, 1]) {
+        ctx.beginPath();
+        for (let y = 0; y <= top; y += 9) {
+          const at = x + direction * ((multiple ? 5 : 8) + Math.sin(y * .1 + this.time * 26) * (multiple ? 1 : 3));
+          if (y === 0) ctx.moveTo(at, y);
+          else ctx.lineTo(at, y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    drawPlasma(run, reduced) {
+      const { ctx, time } = this;
+      const { waveBeam, blasts } = run.ufo;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      if (waveBeam) {
+        const { x, y } = run.player;
+        const t = reduced ? 0 : time;
+        const width = 95 + (3 - waveBeam.left) * 14 + 6 * Math.sin(t * 24);
+        const beam = ctx.createLinearGradient(x - width, 0, x + width, 0);
+        for (const [offset, color] of [[0, '#12ff7200'], [.18, '#00cd5a99'], [.28, '#41ff7b'],
+          [.43, '#e1ffdf'], [.57, '#e1ffdf'], [.72, '#41ff7b'], [.82, '#00cd5a99'], [1, '#12ff7200']]) {
+          beam.addColorStop(offset, color);
+        }
+        ctx.fillStyle = beam;
+        ctx.fillRect(x - width, -15, width * 2, y + 2);
+        disc(ctx, x, y - 15, width * .58, '#72ff9060');
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          for (let j = 0; j <= y; j += 5) {
+            ctx.lineTo(x + side * width * (.56 + .09 * Math.sin(j * .06 + t * 14)), j);
+          }
+          ctx.strokeStyle = '#9affa3';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+        if (!reduced) for (let i = 0; i < 140; i++) {
+          const progress = (t * (1 + i % 5 * .26) + i * .618) % 1;
+          const offset = (i % 2 ? 1 : -1) * (width * .38 + progress * (50 + i * 31 % 410));
+          disc(ctx, x + offset, y - ((i * 67 + progress * 270) % y), (1 - progress) * 4 + 1, '#57ff9ec0');
+        }
+      }
+      for (const blast of blasts) {
+        const fade = blast.life / (blast.wave ? .72 : .48);
+        const radius = blast.radius * (reduced ? 1 : 1 - fade ** 3);
+        ctx.globalAlpha = fade;
+        disc(ctx, blast.x, blast.y, radius, '#2aff6c44');
+        ctx.strokeStyle = '#caffb9';
+        ctx.lineWidth = 4 + 10 * fade;
+        ctx.stroke();
+        if (!reduced) for (let i = 0; i < 54; i++) {
+          const angle = i * 2.4;
+          const r = radius * (.32 + (i % 9) / 12);
+          disc(ctx, blast.x + r * Math.cos(angle), blast.y + r * Math.sin(angle), fade * 5, '#7dff87');
+        }
+      }
+      ctx.restore();
+    }
+
     draw(game, dt) {
       const ctx = this.ctx;
       this.time += dt;
@@ -498,7 +584,10 @@
         return;
       }
       ctx.save();
-      if (dt > 0 && game.laserActive() && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (dt > 0 && !reduced && (run.ufo?.waveBeam || run.ufo?.blasts.some(b => b.wave))) {
+        ctx.translate(Math.sin(this.time * 95) * 6, Math.cos(this.time * 123) * 4);
+      } else if (dt > 0 && game.laserActive() && !reduced) {
         ctx.translate(Math.sin(this.time * 43) * 1.65, Math.cos(this.time * 37) * 1.25);
       }
       for (const puff of run.enemySmoke) {
@@ -570,9 +659,9 @@
         for (const shot of shots) {
           if (shot.ufoShot) {
             const pulse = shot.ufoShot === 'pulse';
-            const width = pulse ? 26 : 4;
-            const trail = pulse ? 86 : 33;
-            const leading = pulse ? 33 : 12;
+            const width = pulse ? 42 : 4;
+            const trail = pulse ? 125 : 33;
+            const leading = pulse ? 46 : 12;
             ctx.save();
             ctx.translate(shot.x, shot.y);
             const length = ctx.createLinearGradient(0, -leading, 0, trail);
@@ -597,7 +686,7 @@
             if (pulse) {
               ctx.strokeStyle = '#b0ff9de0';
               ctx.lineWidth = 2;
-              for (const [rx, ry, y] of [[30, 9, 4], [21, 6, 22]]) {
+              for (const [rx, ry, y] of [[47, 14, 4], [35, 10, 27]]) {
                 ctx.beginPath();
                 ctx.ellipse(0, y, rx, ry, 0, 0, Math.PI * 2);
                 ctx.stroke();
@@ -900,6 +989,9 @@
             ctx.stroke();
             ctx.restore();
           }
+        } else if (drop.type === 'snowball') {
+          // Both weather events use the same square vector-pack sprite and hitbox.
+          this.sprite('snowball', drop.size);
         } else if (AG.SHIPS[drop.type]) {
           if (!this.drawSprite(loadSprite(shipPath(drop.type)), 17)) disc(ctx, 0, 0, 8, AG.SHIPS[drop.type].color);
         } else if (!this.sprite(drop.type, 16)) {
@@ -924,38 +1016,11 @@
       for (const shot of run.missiles) this.missile(shot);
       if (game.laserActive()) this.beacon(game);
       const { player } = run;
+      if (run.ufo?.waveBeam || run.ufo?.blasts.length) this.drawPlasma(run, reduced);
       if (run.ufo?.beamVisible) {
-        const x = player.x;
-        const top = Math.max(0, player.y - 12);
-        ctx.save();
-        const glow = ctx.createLinearGradient(x - 33, 0, x + 33, 0);
-        glow.addColorStop(0, '#74ff6500');
-        glow.addColorStop(.34, '#45fc4c39');
-        glow.addColorStop(.5, '#b3ffa4dc');
-        glow.addColorStop(.66, '#45fc4c39');
-        glow.addColorStop(1, '#74ff6500');
-        ctx.fillStyle = glow;
-        ctx.fillRect(x - 33, 0, 66, top);
-        ctx.strokeStyle = '#e4ffcb';
-        ctx.shadowColor = '#70ff58';
-        ctx.shadowBlur = 13;
-        ctx.lineWidth = 4 + Math.sin(this.time * 21);
-        ctx.beginPath();
-        ctx.moveTo(x, top);
-        ctx.lineTo(x, 0);
-        ctx.stroke();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = '#8dff86a0';
-        for (const direction of [-1, 1]) {
-          ctx.beginPath();
-          for (let y = 0; y <= top; y += 9) {
-            const at = x + direction * (8 + Math.sin(y * .1 + this.time * 26) * 3);
-            if (y === 0) ctx.moveTo(at, y);
-            else ctx.lineTo(at, y);
-          }
-          ctx.stroke();
+        for (let i = 0; i < run.ufo.beamCount; i++) {
+          this.drawUfoBeam(game.ufoBeamX(i), player, run.ufo.beamCount > 1);
         }
-        ctx.restore();
       }
       if (run.ufo?.shield > 0) {
         ctx.save();
