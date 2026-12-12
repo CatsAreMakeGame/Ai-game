@@ -1529,8 +1529,14 @@ body:not(.flight-ui) #flight-layout > .stage:has(.overlay:not([hidden]) .screen:
 
 .open-recipe-book {
   display: flex; align-items: center; justify-content: center; gap: 7px;
-  margin: 0 auto 10px; min-height: 34px; padding: 5px 14px;
+  position: absolute; top: clamp(14px, 4vw, 25px); right: calc(clamp(14px, 4vw, 25px) + 52px);
+  margin: 0; min-height: 42px; padding: 5px 14px;
   background: #183632; color: #daffb6; border-color: #628d6b;
+}
+#panel:has(.open-recipe-book) .panel-head h2 { margin-right: 165px; }
+@media (max-width: 455px) {
+  #panel:has(.open-recipe-book) .panel-head h2 { margin-right: 52px; }
+  .open-recipe-book { font-size: 0; gap: 0; width: 42px; padding: 0; }
 }
 .open-recipe-book .menu-icon { margin: 0; width: 20px; height: 20px; }
 
