@@ -1410,11 +1410,10 @@ body:not(.flight-ui) #flight-layout > .stage:has(.overlay:not([hidden]) .screen:
   align-items: safe center; grid-template-columns: minmax(0,1fr);
 }
 #overlay > .panel { min-width: 0; justify-self: center; }
-#home #title, #home #record { text-align: center; }
-#home .launch-options { justify-content: center; }
-#home .home-menu { display: flex; flex-wrap: wrap; justify-content: center; }
-#home .home-menu button { flex: 1 0 110px; max-width: 190px; padding-inline: 6px; flex-direction: row; }
-#home .home-link-row { align-items: center; }
+#home #record { text-align: center; }
+#home .home-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+#home .home-menu button { min-height: 46px; min-width: 0; padding: 7px 5px; flex-direction: row; }
+#home .home-link-row { align-items: stretch; }
 #home .home-tools { justify-self: end; }
 #home .home-wallet { width: auto; min-width: 0; }
 .console > .top { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 6px; }
@@ -1434,7 +1433,7 @@ body:not(.flight-ui) #flight-layout > .stage:has(.overlay:not([hidden]) .screen:
   .corner-wallet { display: flex; padding: 4px; gap: 7px; font-size: .72rem; }
   .corner-wallet span { gap: 3px; }
   .console > .top .brand { font-size: .78rem; letter-spacing: .02em; gap: 2px; }
-  #home .home-menu > button { flex-basis: 42%; }
+
 }
 @media(max-width: 420px) {
   .console > .top .brand-end { display: none; }
@@ -1486,7 +1485,6 @@ body:not(.flight-ui) #flight-layout > .stage:has(.overlay:not([hidden]) .screen:
 #home .home-tools { position: absolute; top: 0; right: 0; }
 #home .home-events { position: absolute; top: 0; left: 0; max-width: calc(100% - 195px); }
 #home .home-menu > button { font-size: clamp(.75rem, 1.5vw, .87rem); gap: 4px; white-space: nowrap; }
-#home .home-menu #outfit-open { flex-grow: 1.5; flex-basis: 134px; }
 #home .home-menu > button .menu-icon { margin: 0; }
 #home .home-link-row:not(:has(.alien-event-callout:not([hidden]))) { grid-template-columns: minmax(0,1fr); }
 #overlay:has(#panel:not([hidden])) { z-index: 7; }
@@ -1495,9 +1493,8 @@ body:not(.flight-ui) #flight-layout > .stage:has(.overlay:not([hidden]) .screen:
 .recipe-tools input { background: #152d31; color: var(--ink); padding: 7px; border: 1px solid #43666b; border-radius: 6px; }
 .recipe-tools input::placeholder { color: #b1cbca; }
 @media(max-width: 740px) {
-  #home .home-menu #outfit-open { flex: 1 0 42%; }
   #home .home-menu { gap: 6px; }
-  #home .home-menu > button { padding: 4px; }
+  #home .home-menu > button { padding: 4px; min-height: 38px; }
   #home:not([hidden]) { padding-block: 68px 16px; }
   #home .home-link-row .alien-event-callout { justify-self: center; }
 }
@@ -1521,7 +1518,7 @@ body:not(.flight-ui) #flight-layout > .stage:has(.overlay:not([hidden]) .screen:
   #home #title br { display: none; }
   #home #title { font-size: min(7vw,11vh); line-height: 1; }
   #home .home-link-row { grid-template-columns: minmax(0,1fr) 30%; gap: 7px; }
-  #home .home-menu > button, #home .home-menu #outfit-open { flex: 1 0 28%; white-space: normal; min-height: 31px; line-height: 1.1; }
+  #home .home-menu > button { min-height: 31px; font-size: .7rem; line-height: 1.1; }
   #home .home-menu .menu-icon { width: 16px; height: 16px; }
   #home .launch-options > button { min-height: 30px; padding: 4px 12px; }
   #home #christmas-event-open { padding: 4px; gap: 4px; font-size: .74rem; }
@@ -1536,3 +1533,35 @@ body:not(.flight-ui) #flight-layout > .stage:has(.overlay:not([hidden]) .screen:
   background: #183632; color: #daffb6; border-color: #628d6b;
 }
 .open-recipe-book .menu-icon { margin: 0; width: 20px; height: 20px; }
+
+/* Keep the menu in reading order and pair Merchant with Index on narrow screens. */
+#home .home-menu > button { gap: 7px; }
+#home .home-menu > button .menu-icon { width: 22px; height: 22px; object-fit: contain; }
+#home .home-link-row .alien-event-callout { min-width: 0; }
+#home .home-link-row .alien-event-callout > button { height: 100%; }
+#home .launch-options button { min-width: 136px; }
+#home .home-tools { align-items: center; }
+#home .home-tools .home-wallet { justify-self: end; }
+#panel .panel-head { gap: 10px; margin-bottom: 14px; }
+#panel .panel-head h2 { min-width: 0; overflow-wrap: anywhere; }
+#panel .panel-head .close { flex-shrink: 0; }
+#panel-body > .inventory-tabs:not(.shop-tabs) { gap: 6px; }
+#panel-body > .inventory-tabs:not(.shop-tabs) button { min-height: 36px; padding: 6px 10px; }
+#panel-body > .home-actions:last-child { gap: 8px; margin-top: 12px; }
+#panel-body > :is(.overdrive-feature,.premium-trails,.update-gifts) { margin-block: 16px; }
+#panel-body > .premium-trails h3 { margin-bottom: 10px; }
+#panel-body :is(button,select,input):focus-visible, #home button:focus-visible { outline: 2px solid #ceff87; outline-offset: 2px; }
+@media (max-width: 529px) {
+  #home .home-menu { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #home .home-link-row { gap: 9px; }
+  #home .home-link-row .alien-event-callout { justify-self: stretch; }
+  #home .home-menu > button { gap: 5px; }
+  #home .home-menu > button .menu-icon { width: 18px; height: 18px; }
+  #home #christmas-event-open { padding: 6px 10px; }
+  #panel-body > .inventory-tabs:not(.shop-tabs) button { flex: 1 1 28%; font-size: .76rem; padding: 5px 4px; }
+}
+@media (max-height: 480px) and (min-width: 530px) {
+  #home .home-menu > button { gap: 3px; padding-inline: 2px; }
+  #home .home-menu > button .menu-icon { width: 16px; height: 16px; }
+  #panel .panel-head { margin-bottom: 7px; }
+}
